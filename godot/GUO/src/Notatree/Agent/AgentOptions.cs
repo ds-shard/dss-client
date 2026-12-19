@@ -11,9 +11,11 @@ namespace GUO.Notatree.Agent
     /// does not know, so each one is a single <c>--name=value</c> token.
     ///
     /// Logging in is GUO's own job: <c>--host</c>, <c>--port</c>, <c>--account</c>,
-    /// <c>--password</c>, <c>--autologin</c> and <c>--character</c>. The launcher
-    /// <c>launchers/notatree/agent.sh</c> reads the account from the repo-root <c>.env</c>
-    /// (<c>UO_USER</c>, <c>UO_PASS</c>) and passes it on, as notatree-cuo's <c>AgentSettings</c> did.
+    /// <c>--autologin</c> and <c>--character</c>, with the password from <c>--password</c> or, kept
+    /// out of <c>ps</c>, from <c>UO_SHARD_OWNER</c>/<c>UO_SHARD_OWNER_PASSWORD</c> in the environment.
+    /// The launcher <c>launchers/notatree/agent.sh</c> reads the account from the repo-root
+    /// <c>.env</c> (<c>UO_USER</c>, <c>UO_PASS</c>) and passes it on that way, as notatree-cuo's
+    /// <c>AgentSettings</c> did.
     /// </summary>
     internal static class AgentOptions
     {

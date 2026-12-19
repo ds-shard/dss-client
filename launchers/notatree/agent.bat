@@ -16,8 +16,8 @@ goto args
 :run
 if exist "%UO_ROOT%\.env" (
     for /f "usebackq tokens=1,* delims==" %%a in ("%UO_ROOT%\.env") do (
-        if /i "%%a"=="UO_USER" set "ARGS=!ARGS! --account %%b --autologin"
-        if /i "%%a"=="UO_PASS" set "ARGS=!ARGS! --password %%b"
+        if /i "%%a"=="UO_USER" (set "ARGS=!ARGS! --account %%b --autologin" & set "UO_SHARD_OWNER=%%b")
+        if /i "%%a"=="UO_PASS" set "UO_SHARD_OWNER_PASSWORD=%%b"
     )
 ) else (
     echo [agent] No .env at the repo root: starting without an account.

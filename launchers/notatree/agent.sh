@@ -6,7 +6,8 @@
 #
 # The agent reads commands from /tmp/cuocmd and writes /tmp/cuolog, /tmp/cuostate.json and
 # /tmp/cuoworld.json (cli/notatree drives them). The repo-root .env holds UO_USER and UO_PASS,
-# as it did for notatree-cuo; they become GUO's --account/--password/--autologin.
+# as it did for notatree-cuo; they become GUO's --account/--autologin, with the password passed
+# in the environment (UO_SHARD_OWNER/UO_SHARD_OWNER_PASSWORD) so it never shows in `ps`.
 set -euo pipefail
 . "$(dirname "$0")/../_shared/common.sh" || exit 1
 
@@ -33,7 +34,9 @@ if [ -f "$env_file" ]; then
     user="$(sed -n 's/^[[:space:]]*UO_USER[[:space:]]*=[[:space:]]*//p' "$env_file" | tail -n 1 | tr -d "\"'")"
     pass="$(sed -n 's/^[[:space:]]*UO_PASS[[:space:]]*=[[:space:]]*//p' "$env_file" | tail -n 1 | tr -d "\"'")"
     if [ -n "$user" ]; then args+=(--account "$user" --autologin); fi
-    if [ -n "$pass" ]; then args+=(--password "$pass"); fi
+    # The password goes through GUO's own environment lookup for the owner account
+    # (InputProbe.DevShardPassword), not --password, so it stays out of `ps`.
+    if [ -n "$user" ] && [ -n "$pass" ]; then export UO_SHARD_OWNER="$user" UO_SHARD_OWNER_PASSWORD="$pass"; fi
 else
     echo "[agent] No .env at the repo root: starting without an account (the login screen waits)."
 fi
