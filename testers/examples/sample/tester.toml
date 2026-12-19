@@ -1,0 +1,11 @@
+# The smallest tester: one client logs in and the shard saved where it stood.
+name = "sample"
+tags = ["example"]
+rfcs = ["RFC-0012", "RFC-0013"]
+paths = ["testers/"]
+timeout = 60
+
+[[clients]]
+account = "sample1"
+password = "sample1"
+character = "Sample One"

@@ -1,0 +1,95 @@
+# Game testers
+
+Headless `notatree-guo` clients that play the game on an isolated test shard and check what
+happened (notatree-cuo [RFC-0002](https://github.com/wramalho/notatree-cuo/blob/main/docs/rfcs/0002-game-testers.md)).
+They moved here from notatree-cuo unchanged, except for how a client starts (below). Run
+everything from the repository root.
+
+You need what the client needs: .NET, Godot 4.7.2 .NET (`launchers/dev/fetch_godot.sh`, or
+`NOTATREE_GODOT`), and your own EA client data (`UO_CLIENT_DATA` in
+`launchers/_shared/config.local.sh`, or `--uo-directory`). You also need a notatree-uo `uo-server` that has test shards (`[test]` in its config) and
+`--replay-from` (notatree-uo PRs #57 and #54). The runner finds it at `--server`,
+`$NOTATREE_UO_SERVER`, or `target/debug/uo-server` of `$NOTATREE_UO` or of a `notatree-uo`
+checkout beside this one; build it there with `cargo build -p uo-server`.
+
+## Running testers
+
+```bash
+python3 -m testers --list           # every tester, its tags and RFCs
+python3 -m testers                  # all of them but the examples
+python3 -m testers --tag core       # the core set
+python3 -m testers speak walk       # by name
+python3 -m testers --tag example    # the sample, which passes, and its broken copy, which fails
+```
+
+For each tester, in its own directory, the runner boots a test shard on a free loopback port and
+a fresh database with the tester's accounts and characters, starts one headless client per
+account, waits until each is in the world, runs the script, stops the clients and then the shard
+(SIGINT, so it saves), checks the saved world, and always ends with
+`uo-server --replay-from 0`: the run's commands, replayed from the boot checkpoint, must cause the
+logged facts again and rebuild the saved world. It prints one verdict per tester, `PASS` or `FAIL`
+with the reasons, and exits 1 if any failed. The run directory (printed first) keeps everything:
+`shard/shard.toml`, `shard/shard.log`, `shard/world.db`, `clients/<account>/` and `verdict.json`.
+
+By default the shard uses the same client data as the clients for its terrain; `--flat` runs it
+on a flat world.
+
+## The core set
+
+`--tag core` runs the three testers that always run (RFC-0002 §5), in `core/`:
+
+- **login**: the client enters the world as the character the shard made, alive on Felucca; the
+  shard saves it offline where the client last saw it.
+- **walk**: from where the character enters, it finds flat ground, a slope and stairs on the
+  tiles around it (`tiles x y`), walks each, checks that the height changes where the ground
+  does, and that the shard saved the character exactly where the client stands. It needs the
+  shard on the real terrain, so not `--flat`. A leg can be pinned to a tile in `ROUTE`.
+- **speak**: two clients see each other, one speaks, and the other's log has the line.
+
+## Items
+
+`python3 -m testers items` runs the items tester, in `items/`: one client drops a deed five tiles
+away, which the shard refuses (the deed comes back where it lay, for both clients), then drops it
+on its own tile, which lands, and puts on a cap from the ground. The saved world must have the
+deed on that tile and the cap worn on the helm layer. It needs a notatree-uo with lifting and
+dropping within reach, wearing with `0x13`, ground drops on container `0` and ground items shown
+as movable (notatree-uo PRs #76, #78, #79 and #80).
+
+## Writing a tester
+
+A tester is a folder anywhere under `testers/` with a `tester.toml` (what it covers, its clients,
+extra shard config) and a `test.py` with `run(t)` and, optionally, `check_saved(t, world)`. The
+format is in the docstring of `tester.py`; `examples/sample` is the smallest one. Checks are about
+outcomes, with bounded waits (`t.wait_until(..., timeout, "what did not happen")`), never exact
+ticks (RFC-0002 §3). A tester that fails only sometimes is a
+bug to find, not a run to retry.
+
+## Clients side by side (`launcher.py`)
+
+Each client is `godot --headless` on `godot/GUO` with `--agent`, and gets a working directory of
+its own for its four agent files (`cuocmd`, `cuolog`, `cuostate.json`, `cuoworld.json`). The
+player's files in `/tmp` are never touched. The shard, the client data and the account go on the
+client's command line, and `--scratch-profile` gives each client a GUO home of its own. The
+password goes in the client's environment (`UO_SHARD_OWNER_PASSWORD`, GUO's own lookup), never on
+its command line.
+
+```bash
+# in notatree-uo, a test shard with two accounts, one character each:
+cargo run -p uo-server -- --config test-shard.toml --port 2601
+# here:
+# accounts.txt holds one name:password line per client, as in the shard's [test] table
+python3 -m testers.launcher --port 2601 --accounts accounts.txt
+```
+
+The passwords are read from the file, so they stay out of `ps` and the shell history. A client
+directory is replaced only if the launcher made it.
+
+It builds the client once, starts one headless client per account (`--window` for windowed ones),
+waits until each is in the world, prints where its files are, and stops them all on Ctrl-C. From
+Python, `TestClient(...).uo` is a `cli/uo` `Client` bound to that client's files.
+
+## Tests
+
+```bash
+python3 -m unittest discover -s testers -t . -p 'test_*.py'
+```

@@ -1,0 +1,118 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Tests for the tester runner. The end-to-end ones boot a real uo-server (found as the runner
+finds it) and play fake clients that never connect, so they need no client data; they are
+skipped when no uo-server is built."""
+
+import tempfile
+import unittest
+from pathlib import Path
+
+from testers.runner import RunOptions, discover, run_tester, select
+from testers.shard import ShardError, server_command
+
+SPAWN = (1495, 1629, 10)
+
+
+class FakeUo:
+    def __init__(self, name):
+        self.name = name
+        self.max_hp = 100
+        self.pos = SPAWN
+
+
+class FakeClient:
+    """Stands in for a headless client: 'in the world' at the spawn point at once."""
+
+    def __init__(self, workdir, account, password, *, shard, uo_directory, window):
+        self.account = account
+        self.shard = shard
+        characters = {"sample1": "Sample One"}
+        self.uo = FakeUo(characters.get(account, account))
+        self.started = self.stopped = False
+
+    def start(self):
+        self.started = True
+
+    def wait_in_world(self, timeout):
+        assert self.started
+
+    def stop(self):
+        self.stopped = True
+
+
+def server_or_skip():
+    try:
+        return server_command()
+    except ShardError as err:
+        raise unittest.SkipTest(str(err))
+
+
+class SelectTest(unittest.TestCase):
+    def test_examples_run_only_when_asked_for(self):
+        testers = discover()
+        names = {t.name for t in testers}
+        self.assertTrue({"sample", "sample-broken"} <= names)
+        self.assertNotIn("sample", {t.name for t in select(testers, [], [])})
+        self.assertEqual([t.name for t in select(testers, ["sample"], [])], ["sample"])
+        self.assertEqual({t.name for t in select(testers, [], ["example"])},
+                         {"sample", "sample-broken"})
+        with self.assertRaises(ValueError):
+            select(testers, ["nope"], [])
+
+
+class CoreTest(unittest.TestCase):
+    def test_the_core_set_is_login_walk_and_speak(self):
+        core = select(discover(), [], ["core"])
+        self.assertEqual([t.name for t in core], ["login", "speak", "walk"])
+        for tester in core:
+            self.assertTrue(callable(tester.module.run), tester.name)
+
+    def test_the_walk_tester_reads_a_tile(self):
+        walk = next(t for t in discover() if t.name == "walk").module
+
+        class Uo:
+            def call(self, line):
+                return [
+                    "Tile (1, 2):",
+                    "  land   0x0003 z=10   None",
+                    "  static 0x0758 z=12  h=5   Surface, Bridge",
+                    "  mobile 0x0190 z=10   serial=0x00000001",
+                ]
+
+        land_z, land_flags, statics = walk.tile(Uo(), 1, 2)
+        self.assertEqual((land_z, statics), (10, [(12, {"Surface", "Bridge"})]))
+        self.assertFalse(walk.bare((land_z, land_flags, statics)))
+        self.assertTrue(walk.bare((10, {"None"}, [])))
+        self.assertFalse(walk.bare((10, {"Wet"}, [])))
+
+
+class RunTest(unittest.TestCase):
+    def setUp(self):
+        self.options = RunOptions(server=server_or_skip(), uo_directory="", data_dir=None,
+                                  client_factory=FakeClient)
+        self.tmp = tempfile.TemporaryDirectory()
+        self.testers = {t.name: t for t in discover()}
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_one(self, name):
+        workdir = Path(self.tmp.name) / name
+        workdir.mkdir()
+        return run_tester(self.testers[name], workdir, self.options)
+
+    def test_the_sample_passes_and_is_replayed(self):
+        verdict = self.run_one("sample")
+        self.assertTrue(verdict.passed, verdict.line())
+        self.assertTrue(verdict.replayed)
+        self.assertIn("Sample One entered at (1495, 1629, 10)", verdict.notes)
+
+    def test_the_broken_copy_fails_with_its_reason_and_is_replayed(self):
+        verdict = self.run_one("sample-broken")
+        self.assertFalse(verdict.passed)
+        self.assertTrue(verdict.replayed)
+        self.assertEqual(verdict.reasons, ["the client plays 'Sample One', not 'Somebody Else'"])
+
+
+if __name__ == "__main__":
+    unittest.main()

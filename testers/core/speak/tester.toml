@@ -1,0 +1,21 @@
+# Speak, and a second client hears it (RFC-0002 §5: always runs).
+name = "speak"
+tags = ["core"]
+rfcs = ["RFC-0014"]
+paths = [
+    "notatree-uo:crates/uo-world/src/lib.rs",
+    "notatree-uo:crates/uo-protocol/",
+    "notatree-cuo:src/ClassicUO.Client/Notatree/Agent/Files/Narrator.cs",
+]
+timeout = 60
+
+# Both characters start on the shard's spawn point, well within hearing range.
+[[clients]]
+account = "speaker"
+password = "speaker"
+character = "Speaker"
+
+[[clients]]
+account = "listener"
+password = "listener"
+character = "Listener"

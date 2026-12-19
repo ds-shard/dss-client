@@ -1,0 +1,48 @@
+# Pick up, drop and wear items: drops within reach land, a drop too far comes back, and a cap
+# taken from the ground is worn. Needs notatree-uo #76, #78, #79 and #80.
+name = "items"
+tags = ["items"]
+rfcs = ["RFC-0021"]
+paths = [
+    "notatree-uo:crates/uo-world/src/lib.rs",
+    "notatree-uo:crates/uo-protocol/",
+    "notatree-uo:crates/uo-ecsr/",
+    "notatree-cuo:src/ClassicUO.Client/Notatree/Agent/Commands/CommandEngine.Actions.cs",
+]
+timeout = 120
+
+# Both start on the shard's spawn point (1495, 1629); the items lie on tiles next to it.
+[[clients]]
+account = "mover"
+password = "mover"
+character = "Mover"
+
+[[clients]]
+account = "watcher"
+password = "watcher"
+character = "Watcher"
+
+[shard]
+config = '''
+[[item_types]]
+type = "TesterDeed"
+name = "deed"
+graphic = 0x14EF
+weight = 1
+
+[[item_types]]
+type = "TesterCap"
+name = "cap"
+graphic = 0x1715
+weight = 1
+
+[[items]]
+type = "TesterDeed"
+x = 1496
+y = 1629
+
+[[items]]
+type = "TesterCap"
+x = 1495
+y = 1630
+'''

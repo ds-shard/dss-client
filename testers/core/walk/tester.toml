@@ -1,0 +1,17 @@
+# Walk a short route over flat ground, a slope and stairs (RFC-0002 §5: always runs). Needs the
+# shard on the client data's terrain (the runner's default; not --flat).
+name = "walk"
+tags = ["core"]
+rfcs = ["RFC-0001"]
+paths = [
+    "notatree-uo:crates/uo-data/",
+    "notatree-uo:crates/uo-world/src/lib.rs",
+    "notatree-uo:crates/uo-ecsr/",
+    "notatree-cuo:src/ClassicUO.Client/Notatree/Agent/Capabilities/Movement/",
+]
+timeout = 240
+
+[[clients]]
+account = "walker"
+password = "walker"
+character = "Walker"
