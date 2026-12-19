@@ -109,6 +109,7 @@ public partial class Main : Node
     public override void _Ready()
     {
         Automation.McpHost.Attach(this);
+        Notatree.Agent.AgentNode.Attach(this); // notatree #4
         if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--hd-content-probe") >= 0) Store.StoreHdProbe.Run();
         if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--realtime-lights-probe") >= 0) Renderer.Lights.RealtimeLightsProbe.Run();
         if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--spell-lighting-probe") >= 0) Renderer.Lights.SpellLightingProbe.Run();

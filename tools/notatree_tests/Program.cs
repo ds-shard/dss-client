@@ -3,6 +3,7 @@
 // Moved from notatree-cuo 9387b92 tests/ClassicUO.UnitTests/Notatree/CapabilityHandshakeTests.cs,
 // rewritten in the console style of GUO's own tools/*_tests.
 using GUO.IO;
+using GUO.Notatree.Agent;
 using GUO.Notatree.Capabilities;
 
 int checks = 0;
@@ -29,13 +30,12 @@ void Check(bool condition, string message) { checks++; if (!condition) throw new
         "announcement bytes match the server codec");
 }
 
-// Nothing is supported until a shard feature lands (the agent surface is notatree-guo #4),
-// so the announcement carries no bits and forgets any earlier answer.
+// The client announces the agent surface, and a new announcement forgets any earlier answer.
 {
-    Check(CapabilityHandshake.Supported == Capability.None, "no bits are supported yet");
+    Check(CapabilityHandshake.Supported == Capability.AgentSurface, "the client announces the agent surface");
     CapabilityHandshake.Apply(Capability.AgentSurface);
     byte[] start = CapabilityHandshake.StartAnnouncement();
-    Check(start.SequenceEqual(new byte[] { 0xBF, 0x00, 0x09, 0x4E, 0x54, 0x00, 0x00, 0x00, 0x00 }), "the announcement is empty");
+    Check(start.SequenceEqual(new byte[] { 0xBF, 0x00, 0x09, 0x4E, 0x54, 0x00, 0x00, 0x00, 0x40 }), "the announcement carries bit 6");
     Check(!CapabilityHandshake.Answered, "a new announcement forgets the last answer");
 }
 
@@ -56,8 +56,7 @@ void Check(bool condition, string message) { checks++; if (!condition) throw new
     Check(p.ReadUInt16BE() == CapabilityHandshake.Subcommand, "subcommand is NT");
     CapabilityHandshake.OnAnswer(ref p);
     Check(CapabilityHandshake.Answered, "the answer is recorded");
-    // The server offered the agent surface, but this client did not announce it.
-    Check(!CapabilityHandshake.Has(Capability.AgentSurface), "an unannounced bit is dropped");
+    Check(CapabilityHandshake.Has(Capability.AgentSurface), "the agent surface is accepted");
 }
 
 // An empty answer leaves the client plain.
@@ -72,8 +71,7 @@ void Check(bool condition, string message) { checks++; if (!condition) throw new
 {
     CapabilityHandshake.Reset();
     CapabilityHandshake.Apply(Capability.UiTree | Capability.AgentSurface | (Capability) (1u << 20));
-    Check(CapabilityHandshake.Accepted == (CapabilityHandshake.Supported & (Capability.UiTree | Capability.AgentSurface)),
-        "accepted is narrowed to the supported set");
+    Check(CapabilityHandshake.Accepted == Capability.AgentSurface, "accepted is narrowed to the supported set");
     Check(!CapabilityHandshake.Has(Capability.UiTree), "ui_tree is not accepted");
 }
 
@@ -91,6 +89,18 @@ foreach (int payloadLength in new[] { 0, 3, 5 })
     Check(CapabilityHandshake.Describe(Capability.None) == "none", "describe none");
     Check(CapabilityHandshake.Describe(Capability.UiTree | Capability.AgentSurface | (Capability) (1u << 9)) == "ui_tree,agent_surface,bit9",
         "describe names bits and falls back to bitN");
+}
+
+// Agent options come from Godot's user arguments, one --name=value token each, beside GUO's own.
+// Parse is one-shot static state, so this block runs it once with every option.
+{
+    Environment.SetEnvironmentVariable("NOTATREE_POI_DIR", "/from/env");
+    AgentOptions.Parse(new[] { "--account", "bob", "--cmdfile=/tmp/a", "--logfile=/tmp/b", "--statefile=/tmp/c",
+        "--worldfile=/tmp/d", "--poi-dir=", "--autologin" });
+    Check(AgentOptions.Enabled, "a file option turns the agent on");
+    Check(AgentOptions.CommandFile == "/tmp/a" && AgentOptions.LogFile == "/tmp/b", "command and log files");
+    Check(AgentOptions.StateFile == "/tmp/c" && AgentOptions.WorldFile == "/tmp/d", "state and world files");
+    Check(AgentOptions.PoiDirectory == "/from/env", "an empty --poi-dir= falls back to NOTATREE_POI_DIR");
 }
 
 Console.WriteLine($"notatree_tests: {checks} checks passed");

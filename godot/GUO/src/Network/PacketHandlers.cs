@@ -53,6 +53,9 @@ namespace GUO.Network
         // override (ADR-0038).
         internal bool HasHandler(byte id) => _handlers[id] != null;
 
+        // notatree #4: the agent's narrator wraps a handler at run time (Notatree/Agent/Files/Narrator.cs).
+        internal OnPacketBufferReader Get(byte id) => _handlers[id];
+
         private byte[] _readingBuffer = new byte[4096];
         private readonly PacketLogger _packetLogger = new PacketLogger();
         private readonly CircularBuffer _buffer = new CircularBuffer();
