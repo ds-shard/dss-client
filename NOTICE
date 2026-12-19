@@ -1,0 +1,22 @@
+notatree-guo
+============
+
+This repository combines code under several licenses. The combined work is distributed under
+the GNU Affero General Public License, version 3 or (at your option) any later version; the full
+text is in COPYING.
+
+Parts and their licenses:
+
+- Godot Ultima Online (https://github.com/DatMoshu/Godot-Ultima-Online): BSD 2-Clause License,
+  text in LICENSE, which also lists the parts of GUO under other licenses (the GPL-3.0 ModernUO
+  patches in tools/modernuo/patches/ and the MIT agent kit in .claude/). Every file that came
+  from GUO keeps its notice.
+- ClassicUO (https://github.com/ClassicUO/ClassicUO): BSD 2-Clause License, through GUO; text in
+  docs/upstream/LICENSE-ClassicUO-BSD-2. Ported ClassicUO files keep their SPDX headers.
+- notatree-cuo (https://github.com/wramalho/notatree-cuo): files moved from it keep the header
+  they carry there: BSD 2-Clause for code that came from ClassicUO or Navrey
+  (https://github.com/johnpwrs/navrey), AGPL-3.0-or-later for notatree's own code.
+- New files written for notatree-guo: AGPL-3.0-or-later.
+
+Ultima Online is a trademark of Electronic Arts. No Electronic Arts client data is distributed
+in this repository.
