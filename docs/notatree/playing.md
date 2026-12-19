@@ -376,3 +376,18 @@ write with `Utf8JsonWriter` directly, as `StateFile` does.
   unchanging target HP usually means your swings aren't landing, not that the reading is stale.
 - Container contents are empty until the container has been double-clicked open once this session.
   An empty `inv` backpack listing is not evidence that gear was lost.
+
+## The client MCP
+
+GUO's client MCP (`tools/guo_mcp/`, `godot/GUO/src/Automation/McpHost.cs`) lets an agent see and
+drive the real UI: `guo_ui`, `guo_input`, `guo_wait`, `guo_state` and `guo_screenshot`, among
+others. GUO's [MCP guide](../wiki/AI-and-MCP.md) covers starting it (`GUO_MCP_PORT`,
+`GUO_MCP_TOKEN`) and the bridge. notatree adds one tool to it:
+
+| Tool | Does |
+| :--- | :--- |
+| `notatree_command` | One agent command (`help` lists them) and the lines it printed. `timeout` is 1..120 seconds, default 15. Needs the client started with `--agent` |
+
+It is the MCP form of appending to `/tmp/cuocmd` and reading `/tmp/cuolog`: one command at a
+time, with `ok` meaning the handler finished, not that the server agreed. `guo_screenshot` needs a
+window; a `godot --headless` client cannot capture pixels.

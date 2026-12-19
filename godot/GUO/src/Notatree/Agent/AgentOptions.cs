@@ -22,10 +22,10 @@ namespace GUO.Notatree.Agent
         /// <summary>Host the command engine and its file daemon (<c>--agent</c>).</summary>
         public static bool Enabled { get; private set; }
 
-        /// <summary><c>--cmdfile=PATH</c>; null means <see cref="Files.Daemon.DEFAULT_COMMAND_FILE"/>.</summary>
+        /// <summary><c>--cmdfile=PATH</c>; null means <c>Daemon.DEFAULT_COMMAND_FILE</c>.</summary>
         public static string CommandFile { get; private set; }
 
-        /// <summary><c>--logfile=PATH</c>; null means <see cref="Files.Daemon.DEFAULT_LOG_FILE"/>.</summary>
+        /// <summary><c>--logfile=PATH</c>; null means <c>Daemon.DEFAULT_LOG_FILE</c>.</summary>
         public static string LogFile { get; private set; }
 
         /// <summary><c>--statefile=PATH</c>; null keeps the state file's default.</summary>

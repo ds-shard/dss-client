@@ -5,6 +5,7 @@
 using GUO.IO;
 using GUO.Notatree.Agent;
 using GUO.Notatree.Capabilities;
+using GUO.Notatree.Mcp;
 
 int checks = 0;
 void Check(bool condition, string message) { checks++; if (!condition) throw new Exception("FAIL: " + message); }
@@ -101,6 +102,29 @@ foreach (int payloadLength in new[] { 0, 3, 5 })
     Check(AgentOptions.CommandFile == "/tmp/a" && AgentOptions.LogFile == "/tmp/b", "command and log files");
     Check(AgentOptions.StateFile == "/tmp/c" && AgentOptions.WorldFile == "/tmp/d", "state and world files");
     Check(AgentOptions.PoiDirectory == "/from/env", "an empty --poi-dir= falls back to NOTATREE_POI_DIR");
+}
+
+// The MCP agent command reads its output back out of the agent log (moved from notatree-cuo's
+// McpProtocolTests).
+{
+    var reader = new AgentCommandLog.Reader("  where  ");
+    Check(!reader.Feed("[10:00:00.000] earlier output"), "output before the echo is skipped");
+    Check(!reader.Feed("[10:00:00.001] [CMD] where"), "the echo starts the command");
+    Check(!reader.Feed("[10:00:00.002] 1000 2000 0"), "a printed line is collected");
+    Check(reader.Feed("[10:00:00.003] [CMD-END] where ok"), "the end bracket finishes it");
+    Check(reader.Error == null && reader.Lines.SequenceEqual(new[] { "1000 2000 0" }), "ok with the printed line");
+}
+{
+    var reader = new AgentCommandLog.Reader("bogus");
+    reader.Feed("[10:00:00.000] [CMD] bogus");
+    Check(reader.Feed("[10:00:00.001] [CMD-END] bogus error: unknown command"), "an error ends the command");
+    Check(reader.Error == "unknown command", "the error text is kept");
+}
+{
+    var reader = new AgentCommandLog.Reader("say hi");
+    reader.Feed("[10:00:00.000] [CMD] say hi");
+    Check(!reader.Feed("[10:00:00.001] Someone: [CMD-END] say hi ok"), "the marker inside server text is not the end");
+    Check(reader.Feed("[10:00:00.002] [CMD-END] say hi ok") && reader.Lines.Count == 1, "the real end bracket is");
 }
 
 Console.WriteLine($"notatree_tests: {checks} checks passed");
