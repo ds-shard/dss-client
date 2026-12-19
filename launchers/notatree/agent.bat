@@ -1,0 +1,25 @@
+@echo off
+rem Runs the client for an AI agent: no window (godot --headless), notatree's agent surface on, logged in with the account in the repo-root .env.
+rem args: --window | --cmdfile=PATH | --logfile=PATH | --statefile=PATH | --worldfile=PATH | --poi-dir=PATH | <client flags>
+rem SPDX-License-Identifier: AGPL-3.0-or-later
+setlocal EnableDelayedExpansion
+call "%~dp0..\_shared\common.bat" || exit /b 1
+
+set "ENGINE=--headless"
+set "ARGS=--agent --host %UO_SHARD_HOST% --port %UO_SHARD_PORT%"
+:args
+if "%~1"=="" goto run
+if "%~1"=="--window" (set "ENGINE=") else (set "ARGS=!ARGS! %1")
+shift
+goto args
+
+:run
+if exist "%UO_ROOT%\.env" (
+    for /f "usebackq tokens=1,* delims==" %%a in ("%UO_ROOT%\.env") do (
+        if /i "%%a"=="UO_USER" set "ARGS=!ARGS! --account %%b --autologin"
+        if /i "%%a"=="UO_PASS" set "ARGS=!ARGS! --password %%b"
+    )
+) else (
+    echo [agent] No .env at the repo root: starting without an account.
+)
+"%GODOT_CONSOLE%" %ENGINE% --path "%UO_GODOT_PROJECT%" -- %ARGS%
