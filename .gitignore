@@ -230,3 +230,8 @@ tools/pixelorama/src/
 tools/pixelorama/bin/
 # Fit Lab browser runtime: installed automatically, editor only.
 godot/GUO/addons/godot_cef/
+
+# notatree (#9): GUO's publishing workflows (site, releases, wiki) stay out of the fork.
+.github/workflows/pages.yml
+.github/workflows/release.yml
+.github/workflows/wiki.yml
