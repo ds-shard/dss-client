@@ -40,6 +40,9 @@ for engine work, except where this file says otherwise.
 | `godot/GUO/`, `tools/`, `launchers/`, `docs/` (except below) | The client, its tools and their docs | GUO (BSD-2) |
 | `godot/GUO/src/Notatree/` | Shard features: capability handshake, agent surface | ours (AGPL; files moved from notatree-cuo keep their header) |
 | `tools/notatree_tests/` | Tests for `Notatree/`, run by `scripts/check.sh` | ours (AGPL) |
+| `launchers/notatree/` | `agent.sh`/`.bat`: start the client for an agent (`--agent`, `.env` account) | ours (AGPL) |
+| `cli/`, `.claude/skills/uo-*` | Shell CLI (`cli/notatree`), the `uo` Python library, and agent play skills | ours (moved from notatree-cuo) |
+| `docs/notatree/` | `playing.md` (the agent play manual) and `client.md` (the player guide) | ours (moved from notatree-cuo) |
 | `docs/rfcs/` | Rationale for rules that are only ours | ours |
 | `docs/UPSTREAM_TOUCHES.md` | Every GUO file we changed, and why | ours |
 | `docs/upstream/GUO-AGENTS.md`, `GUO-CLAUDE.md` | GUO's own agent guide, moved aside | GUO |
@@ -68,7 +71,8 @@ for engine work, except where this file says otherwise.
 
 ```bash
 scripts/check.sh guards   # ratchets only: upstream touches, doc budgets, CLAUDE.md pointer
-scripts/check.sh          # guards + build the client + tools/notatree_tests (what our CI runs)
+scripts/check.sh          # guards + build the client and the CLI + tools/notatree_tests (what our CI runs)
+cli/notatree help         # the agent command list (see docs/notatree/playing.md)
 ```
 
 Building needs .NET SDK 10 with the .NET 8 runtime, and ClassicUO at GUO's pin in
