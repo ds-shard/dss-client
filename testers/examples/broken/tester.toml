@@ -1,0 +1,11 @@
+# A broken copy of `sample`: it expects another name, so it must fail and say why.
+name = "sample-broken"
+tags = ["example"]
+rfcs = ["RFC-0012", "RFC-0013"]
+paths = ["testers/"]
+timeout = 60
+
+[[clients]]
+account = "sample1"
+password = "sample1"
+character = "Sample One"

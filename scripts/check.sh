@@ -59,6 +59,8 @@ guards
 dotnet build godot/GUO/GUO.csproj -c Release --nologo
 dotnet build cli/Notatree.Cli.csproj --nologo
 (cd cli && python3 -m unittest discover -q -s uo -t . -p "test_*.py")
+# The testers' launcher; the runner tests need a notatree-uo uo-server and run with python3 -m testers.
+python3 -m unittest -q testers.test_launcher
 if [ -f tools/notatree_tests/NotatreeTests.csproj ]; then
   dotnet run --project tools/notatree_tests/NotatreeTests.csproj -c Release --nologo
 fi

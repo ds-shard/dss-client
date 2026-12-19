@@ -43,6 +43,7 @@ for engine work, except where this file says otherwise.
 | `launchers/notatree/` | `agent.sh`/`.bat`: start the client for an agent (`--agent`, `.env` account) | ours (AGPL) |
 | `cli/`, `.claude/skills/uo-*` | Shell CLI (`cli/notatree`), the `uo` Python library, and agent play skills | ours (moved from notatree-cuo) |
 | `docs/notatree/` | `playing.md` (the agent play manual) and `client.md` (the player guide) | ours (moved from notatree-cuo) |
+| `testers/` | Game testers: headless clients on a test shard, their runner and checks (notatree-cuo RFC-0002) | ours (AGPL, moved from notatree-cuo) |
 | `docs/rfcs/` | Rationale for rules that are only ours | ours |
 | `docs/UPSTREAM_TOUCHES.md` | Every GUO file we changed, and why | ours |
 | `docs/upstream/GUO-AGENTS.md`, `GUO-CLAUDE.md` | GUO's own agent guide, moved aside | GUO |
