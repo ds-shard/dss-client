@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # The one gate for notatree-guo. Our CI job runs exactly this.
 #   scripts/check.sh guards   ratchets only (no .NET needed)
-#   scripts/check.sh          guards, then build the client and run tools/notatree_tests
+#   scripts/check.sh          guards, then build the client and the CLI, and run tools/notatree_tests
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -57,6 +57,8 @@ guards
 [ -f sources/ClassicUO/external/cuoapi/cuoapi.dll ] \
   || { echo "check: ClassicUO is missing from sources/ClassicUO; run launchers/pipeline/00_bootstrap.sh" >&2; exit 1; }
 dotnet build godot/GUO/GUO.csproj -c Release --nologo
+dotnet build cli/Notatree.Cli.csproj --nologo
+(cd cli && python3 -m unittest discover -q -s uo -t . -p "test_*.py")
 if [ -f tools/notatree_tests/NotatreeTests.csproj ]; then
   dotnet run --project tools/notatree_tests/NotatreeTests.csproj -c Release --nologo
 fi

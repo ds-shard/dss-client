@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the client for an AI agent: no window (godot --headless), notatree's agent surface on, logged in with the account in the repo-root .env.
-# args: --window | --cmdfile=PATH | --logfile=PATH | --statefile=PATH | --worldfile=PATH | --poi-dir=PATH | <client flags>
+# args: --window | --no-autologin | --cmdfile=PATH | --logfile=PATH | --statefile=PATH | --worldfile=PATH | --poi-dir=PATH | <client flags>
 # Example: launchers/notatree/agent.sh --poi-dir="$HOME/uo-poi"
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
@@ -20,17 +20,21 @@ data_env="$UO_BUILD/datasources/play_env.sh"
 . "$data_env"
 
 engine=(--headless)
+autologin=1
 args=(--agent --host "$UO_SHARD_HOST" --port "$UO_SHARD_PORT")
 if [ -n "${UO_FILES_OVERRIDE:-}" ]; then args+=(--files-override "$UO_FILES_OVERRIDE"); fi
 for a in "$@"; do
     case "$a" in
         --window) engine=() ;;
+        --no-autologin) autologin=0 ;;
         *) args+=("$a") ;;
     esac
 done
 
 env_file="$UO_ROOT/.env"
-if [ -f "$env_file" ]; then
+if [ "$autologin" -eq 0 ]; then
+    echo "[agent] --no-autologin: the login screen waits for you."
+elif [ -f "$env_file" ]; then
     user="$(sed -n 's/^[[:space:]]*UO_USER[[:space:]]*=[[:space:]]*//p' "$env_file" | tail -n 1 | tr -d "\"'")"
     pass="$(sed -n 's/^[[:space:]]*UO_PASS[[:space:]]*=[[:space:]]*//p' "$env_file" | tail -n 1 | tr -d "\"'")"
     if [ -n "$user" ]; then args+=(--account "$user" --autologin); fi
