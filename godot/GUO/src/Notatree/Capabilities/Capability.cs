@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Moved from notatree-cuo 9387b92 src/ClassicUO.Client/Notatree/Capabilities/Capability.cs
+
+using System;
+
+namespace GUO.Notatree.Capabilities
+{
+    /// <summary>
+    /// Shard capability bits, as notatree-uo RFC-0017 §3 numbers them. Bit <c>n</c> is
+    /// <c>1 &lt;&lt; n</c>. The server keeps the same set in <c>uo-types</c>.
+    /// </summary>
+    [Flags]
+    internal enum Capability : uint
+    {
+        None = 0,
+
+        /// <summary>Bit 0: renders the rich UI tier (server-driven UI).</summary>
+        UiTree = 1u << 0,
+
+        /// <summary>Bit 1: accepts <c>0x10</c> server map definitions.</summary>
+        MapDefs = 1u << 1,
+
+        /// <summary>Bit 2: fetches content-addressed client-data patches.</summary>
+        Patches = 1u << 2,
+
+        /// <summary>Bit 3: accepts skill ids of 58 and above from the skills patch.</summary>
+        SkillsExt = 1u << 3,
+
+        /// <summary>Bit 4: accepts a view range above 18.</summary>
+        ViewExt = 1u << 4,
+
+        /// <summary>Bit 5: accepts the Unicode name packets.</summary>
+        UnicodeNames = 1u << 5,
+
+        /// <summary>Bit 6: exposes state and commands to a local agent (`Notatree/Agent/`).</summary>
+        AgentSurface = 1u << 6,
+
+        /// <summary>Bit 7: accepts more than 7 character slots.</summary>
+        SlotsExt = 1u << 7
+    }
+}

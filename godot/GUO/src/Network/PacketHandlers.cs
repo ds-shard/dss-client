@@ -4812,6 +4812,11 @@ namespace GUO.Network
 
                     break;
 
+                case Notatree.Capabilities.CapabilityHandshake.Subcommand: // notatree #2
+                    Notatree.Capabilities.CapabilityHandshake.OnAnswer(ref p);
+
+                    break;
+
                 default:
                     Log.Warn($"Unhandled 0xBF - sub: {cmd.ToHex()}");
 
