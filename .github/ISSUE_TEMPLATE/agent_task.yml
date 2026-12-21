@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+name: Agent Task / Slice
+description: Scoped client task or RFC-0005 slice for an agent or contributor
+title: "Slice / <scope>: "
+labels: ["area:client-guo"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One issue per PR. Once scoped and ready to execute, add the `agent-ready` label (or move it to `Ready` on the **ds-shard** board).
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - slice (RFC-0005 port from notatree-cuo)
+        - shard (capability-gated extension)
+        - infra (build, CI, testers, repository)
+        - upstream (merging GUO)
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options:
+        - P0 Urgent
+        - P1 High
+        - P2 Medium
+        - P3 Low
+    validations:
+      required: true
+  - type: input
+    id: capability
+    attributes:
+      label: Capability bit / Server dependency
+      placeholder: "None, or bit N / ds-shard/dss#..."
+  - type: input
+    id: rfc
+    attributes:
+      label: RFC reference
+      placeholder: "RFC-0005"
+  - type: textarea
+    id: goal
+    attributes:
+      label: Outcome & Acceptance Criteria
+      description: What this task delivers and how it is verified (`scripts/check.sh`).
+    validations:
+      required: true
