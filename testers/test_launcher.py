@@ -66,6 +66,15 @@ class LauncherTest(unittest.TestCase):
             command = client.command()
         self.assertNotIn("--headless", command)
 
+    def test_replaced_client_files_are_named_to_the_client(self):
+        client = self.clients[0]
+        with mock.patch.object(launcher, "godot", return_value="godot"):
+            self.assertNotIn("--files-override", client.command())
+            client.files_override = Path("/maps/override.txt")
+            command = client.command()
+        self.assertEqual(command[command.index("--files-override") + 1], "/maps/override.txt")
+        self.assertGreater(command.index("--files-override"), command.index("--"))
+
     def test_a_refused_login_ends_the_wait_with_the_reason(self):
         client = self.clients[0]
         with mock.patch.object(client, "running", return_value=True):

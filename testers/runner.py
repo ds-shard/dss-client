@@ -82,6 +82,26 @@ class RunOptions:
     window: bool = False
     login_timeout: float = 120.0
     client_factory: ClientFactory = TestClient
+    shard_maps: Optional[Path] = None
+
+
+def map_override(tester: Tester, folder: Optional[Path], workdir: Path) -> Optional[Path]:
+    """GUO's files_override for a tester whose shard grows facets of its own, or None. A client
+    walks on its own map files, so on such a facet it needs the ones the shard's terrain makes."""
+    if not tester.shard_maps:
+        return None
+    names = [f"{kind}{facet}.mul" for facet in tester.shard_maps
+             for kind in ("map", "staidx", "statics")]
+    missing = [n for n in names if folder is None or not (Path(folder) / n).is_file()]
+    if missing:
+        raise ShardError(
+            f"the clients need {', '.join(missing)} as this shard grows them: pass --shard-maps "
+            "or set NOTATREE_SHARD_MAPS to their folder (testers/README.md, Rafdonia)"
+        )
+    path = workdir / "files_override.txt"
+    path.write_text("".join(f"{n}={(Path(folder) / n).resolve()}\n" for n in names),
+                    encoding="utf-8")
+    return path
 
 
 def run_tester(tester: Tester, workdir: Path, options: RunOptions) -> Verdict:
@@ -103,6 +123,8 @@ def run_tester(tester: Tester, workdir: Path, options: RunOptions) -> Verdict:
 
     try:
         module = tester.module
+        override = map_override(tester, options.shard_maps, workdir)
+        extra = {"files_override": override} if override else {}
         shard.start()
         booted = True
         for spec in tester.clients:
@@ -113,6 +135,7 @@ def run_tester(tester: Tester, workdir: Path, options: RunOptions) -> Verdict:
                 shard=shard.address,
                 uo_directory=options.uo_directory,
                 window=options.window,
+                **extra,
             )
         for client in clients.values():
             client.start()
