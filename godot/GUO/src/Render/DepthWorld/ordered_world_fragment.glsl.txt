@@ -57,6 +57,39 @@ float get_light() {
     return base + ((brightlight * (base - 0.85355339)) - (base - 0.85355339));
 }
 
+// notatree #20: a body at a fractional scale, as sharp_bilinear.gdshaderinc samples it (the
+// reasons are there; change them together). land_normal.xy is the page's texel size.
+bool is_sharp_body() {
+    return (int(floor(packed_hue.b * 255.0 + 0.5)) & 0x60) == 0x20;
+}
+
+vec4 body_tap(uint slot, vec2 texel, float hue, int mode) {
+    vec2 at = (texel + 0.5) * land_normal.xy;
+    vec4 c;
+    if (slot == 0u) c = textureLod(art_texture0, at, 0.0);
+    else if (slot == 1u) c = textureLod(art_texture1, at, 0.0);
+    else if (slot == 2u) c = textureLod(art_texture2, at, 0.0);
+    else c = textureLod(art_texture3, at, 0.0);
+    if (mode == HUED || (mode == PARTIAL_HUED && c.r == c.g && c.r == c.b)) c.rgb = get_rgb(c.r, hue);
+    return vec4(c.rgb * c.a, c.a);
+}
+
+vec4 body_texel(uint slot, vec2 uv_dx, vec2 uv_dy) {
+    float hue = floor(packed_hue.r * 255.0 + 0.5) * 256.0 + floor(packed_hue.g * 255.0 + 0.5);
+    int mode = int(floor(packed_hue.b * 255.0 + 0.5)) & 0x1F;
+    vec2 texel = uv / land_normal.xy;
+    vec2 texels_per_pixel = clamp((abs(uv_dx) + abs(uv_dy)) / land_normal.xy, vec2(0.0001), vec2(1.0));
+    vec2 edge = floor(texel + 0.5);
+    vec2 at = edge + clamp((texel - edge) / texels_per_pixel, vec2(-0.5), vec2(0.5)) - 0.5;
+    vec2 corner = floor(at);
+    vec2 w = at - corner;
+    vec4 c = mix(
+        mix(body_tap(slot, corner, hue, mode), body_tap(slot, corner + vec2(1.0, 0.0), hue, mode), w.x),
+        mix(body_tap(slot, corner + vec2(0.0, 1.0), hue, mode), body_tap(slot, corner + vec2(1.0, 1.0), hue, mode), w.x),
+        w.y);
+    return c.a < 0.5 ? vec4(0.0) : vec4(c.rgb / c.a, 1.0);
+}
+
 void main() {
     // Literal bindings require no nonuniform descriptor-indexing feature.
     // Explicit gradients, taken here in uniform control
@@ -73,6 +106,7 @@ void main() {
     else if (slot == 1u) color = textureGrad(art_texture1, uv, uv_dx, uv_dy);
     else if (slot == 2u) color = textureGrad(art_texture2, uv, uv_dx, uv_dy);
     else color = textureGrad(art_texture3, uv, uv_dx, uv_dy);
+    if (is_sharp_body()) color = body_texel(slot, uv_dx, uv_dy); // notatree #20
     if (color.a == 0.0) discard;
     // ADR-0044 item 5, filtered slots: every drawn texel writes depth, so a
     // filtered texture's soft edge would block the neighbour drawn after it
@@ -89,6 +123,7 @@ void main() {
     float alpha = packed_hue.a;
     bool use_trans = (raw_mode & 0x80) != 0;
     int mode = raw_mode & 0x3F;
+    if (is_sharp_body()) mode = NONE; // notatree #20: body_texel hued it
     // CPU rejects styled water, unsupported modes and non-premultiplied states
     // for the WHOLE frame before this shader is used. No silent shader fallback.
     if (alpha == 0.0) discard;

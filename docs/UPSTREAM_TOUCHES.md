@@ -9,11 +9,22 @@ file that no longer differs. Keep each change as small as a hook into our own co
 | `AGENTS.md` | Our constitution. GUO's guide moved to `docs/upstream/GUO-AGENTS.md` |
 | `CLAUDE.md` | The one-line pointer to `AGENTS.md`. GUO's moved to `docs/upstream/GUO-CLAUDE.md` |
 | `godot/GUO/src/Game/Scenes/LoginScene.cs` | One hook after `0x91` that announces the shard capability bits (`Notatree/Capabilities/`, #2) |
-| `godot/GUO/src/Network/PacketHandlers.cs` | One `0xBF` case that hands the capability answer to `Notatree/Capabilities/` (#2); `Get(id)` so the agent's narrator can wrap a handler at run time (#4) |
+| `godot/GUO/src/Network/PacketHandlers.cs` | One `0xBF` case that hands the capability answer to `Notatree/Capabilities/` (#2), and one that hands a body scale to `Notatree/Body/` (#20); `Get(id)` so the agent's narrator can wrap a handler at run time (#4) |
 | `godot/GUO/src/Bootstrap/Main.cs` | One line in `_Ready` that attaches the agent node (`Notatree/Agent/AgentNode`, #4) |
 | `godot/GUO/src/Game/UI/Gumps/TradingGump.cs` | Exposes the other trader's name to the agent (#4) |
 | `godot/GUO/src/Network/OutgoingPackets.cs` | Gump replies with no switches or text entries send zero counts instead of crashing (#4) |
 | `godot/GUO/src/Automation/McpHost.cs` | Lists and dispatches the `notatree_command` MCP tool (`Notatree/Mcp/AgentCommandTool`, #6) |
+| `godot/GUO/src/Game/GameObjects/Views/MobileView.cs` | Draws, bounds and picks a mobile at its body scale, around the feet, through the helpers in `Notatree/Body/Mobile.BodyScale.cs` (#20) |
+| `godot/GUO/src/Render/UltimaBatcher2D.cs` | An optional `scale` on `DrawShadow` and `DrawCharacterSitted`, as `Draw` has (#20) |
+| `godot/GUO/src/Render/shaders/uo_hue_core.gdshaderinc` | Includes `Notatree/Body/sharp_bilinear.gdshaderinc` and skips hueing a sprite it already hued (#20) |
+| `godot/GUO/src/Render/shaders/uo_hue.gdshader` | One `NT_SHARP_BODY` line after the art is sampled (#20) |
+| `godot/GUO/src/Render/shaders/uo_hue_cover.gdshader` | One `NT_SHARP_BODY` line after the art is sampled (#20) |
+| `godot/GUO/src/Render/shaders/uo_hue_multimesh.gdshader` | One `NT_SHARP_BODY` line after the art is sampled (#20) |
+| `godot/GUO/src/Render/shaders/world_sprite.gdshaderinc` | One `NT_SHARP_BODY` line after the art is sampled (#20) |
+| `godot/GUO/src/Render/DepthWorld/ordered_world_fragment.glsl.txt` | The same sharp bilinear sampling in the Depth World program (#20) |
+| `godot/GUO/src/Render/SpeedMode/surface_fragment.glsl.txt` | The same coverage in the lighting surface pass (#20) |
+| `godot/GUO/src/Render/DepthWorld/OrderedWorldCapture.cs` | Admits the sharp bilinear mode bit, so a scaled body does not reject the frame (#20) |
+| `godot/GUO/src/Render/DepthWorld/UltimaBatcher2D.OrderedWorld.cs` | Carries the page's texel size in a scaled body's unused normal (#20) |
 | `.gitignore` | Ignores GUO's publishing workflows, which are removed from the fork (#9) |
 | `.github/workflows/pages.yml` | Removed and ignored: it publishes GUO's site (#9) |
 | `.github/workflows/release.yml` | Removed and ignored: it publishes GUO's releases (#9) |

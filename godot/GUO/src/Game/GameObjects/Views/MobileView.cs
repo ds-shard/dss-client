@@ -77,6 +77,10 @@ namespace GUO.Game.GameObjects
                 );
             }
 
+            // notatree #20: the body scales around this point (Notatree/Body/Mobile.BodyScale.cs).
+            _feetX = drawX;
+            _feetY = drawY;
+
             bool isHuman = IsHuman;
 
             bool isGargoyle =
@@ -310,6 +314,9 @@ namespace GUO.Game.GameObjects
                     {
                         charSitting = true;
                     }
+
+                    _feetX = drawX; // notatree #20: a seat moves the feet
+                    _feetY = drawY;
                 }
                 else if (hasShadow)
                 {
@@ -760,14 +767,19 @@ namespace GUO.Game.GameObjects
 
             SKIP:
 
+            Vector2 corner = owner.ScaledCorner(x, y); // notatree #20
+            Vector2 pos = corner;
+            float bodyScale = owner.BodyScaleFactor;
+
             if (hasShadow)
             {
                 batcher.DrawShadow(
                     spriteInfo.Texture,
-                    new Vector2(x, y),
+                    pos,
                     spriteInfo.UV,
                     mirror,
-                    depth
+                    depth,
+                    bodyScale
                 );
             }
             else
@@ -799,11 +811,10 @@ namespace GUO.Game.GameObjects
                     }
                 }
 
-                hueVec = ShaderHueTranslator.GetHueVector(hue, partialHue, hueVec.Z);
+                hueVec = owner.ScaledHue(ShaderHueTranslator.GetHueVector(hue, partialHue, hueVec.Z));
 
                 if (spriteInfo.Texture != null)
                 {
-                    Vector2 pos = new Vector2(x, y);
                     Rectangle rect = spriteInfo.UV;
 
                     if (charIsSitting)
@@ -817,7 +828,8 @@ namespace GUO.Game.GameObjects
                             mod,
                             hueVec,
                             mirror,
-                            depth + 1f
+                            depth + 1f,
+                            bodyScale
                         );
                     }
                     else
@@ -841,12 +853,12 @@ namespace GUO.Game.GameObjects
                                 hueVec,
                                 0f,
                                 Vector2.Zero,
-                                1f,
+                                bodyScale,
                                 mirror ? SpriteEffects.FlipHorizontally : SpriteEffects.None,
                                 depth + 1f + (i * tiles)
                             );
 
-                            pos.Y += rect.Height;
+                            pos.Y += rect.Height * bodyScale;
                             rect.Y += rect.Height;
                             rect.Height = remains;
                             remains -= rect.Height;
@@ -856,7 +868,7 @@ namespace GUO.Game.GameObjects
                     int xx = -spriteInfo.Center.X;
 #if GUO_LABS
                     // PORT DEVIATION (GUO): bounded UO+ drops sample this frame's body silhouette.
-                    if (!charIsSitting && owner == owner.World.Player)
+                    if (!charIsSitting && owner == owner.World.Player && bodyScale == 1f) // notatree #20: drops know only the unscaled body
                         GUO.Labs.Weather.WeatherLab.CollectBody(owner, id, animGroup, dir,
                             weatherUop, frameIndex, mirror, x, y, spriteInfo.UV.Width, spriteInfo.UV.Height, depth + 1f);
 #endif
@@ -866,6 +878,11 @@ namespace GUO.Game.GameObjects
                     {
                         xx = -(spriteInfo.UV.Width - spriteInfo.Center.X);
                     }
+
+                    int right = xx + spriteInfo.UV.Width;
+                    int bottom = yy + spriteInfo.UV.Height;
+                    Notatree.Body.BodyScale.ScaleSpan(ref xx, ref right, owner.BodyScalePercent); // notatree #20
+                    Notatree.Body.BodyScale.ScaleSpan(ref yy, ref bottom, owner.BodyScalePercent);
 
                     if (xx < owner.FrameInfo.X)
                     {
@@ -877,14 +894,14 @@ namespace GUO.Game.GameObjects
                         owner.FrameInfo.Y = yy;
                     }
 
-                    if (owner.FrameInfo.Width < xx + spriteInfo.UV.Width)
+                    if (owner.FrameInfo.Width < right)
                     {
-                        owner.FrameInfo.Width = xx + spriteInfo.UV.Width;
+                        owner.FrameInfo.Width = right;
                     }
 
-                    if (owner.FrameInfo.Height < yy + spriteInfo.UV.Height)
+                    if (owner.FrameInfo.Height < bottom)
                     {
-                        owner.FrameInfo.Height = yy + spriteInfo.UV.Height;
+                        owner.FrameInfo.Height = bottom;
                     }
                 }
 
@@ -892,7 +909,7 @@ namespace GUO.Game.GameObjects
                 {
                     Client.Game
                         .GetScene<GameScene>()
-                        .AddLight(owner, entity, mirror ? x + spriteInfo.UV.Width : x, y);
+                        .AddLight(owner, entity, (int)(mirror ? corner.X + spriteInfo.UV.Width * bodyScale : corner.X), (int)corner.Y);
                 }
             }
         }
@@ -1032,6 +1049,8 @@ namespace GUO.Game.GameObjects
                 return false;
             }
 
+            Point mouse = UnscaledMouse(position); // notatree #20: the masks below are unscaled
+
             bool isHuman = IsHuman;
             bool isGargoyle =
                 Client.Game.UO.Version >= ClientVersion.CV_7000
@@ -1094,9 +1113,9 @@ namespace GUO.Game.GameObjects
                                     isFlipped
                                         ? x
                                             + spriteInfo.UV.Width
-                                            - SelectedObject.TranslatedMousePositionByViewport.X
-                                        : SelectedObject.TranslatedMousePositionByViewport.X - x,
-                                    SelectedObject.TranslatedMousePositionByViewport.Y - y
+                                            - mouse.X
+                                        : mouse.X - x,
+                                    mouse.Y - y
                                 )
                             )
                             {
@@ -1129,9 +1148,9 @@ namespace GUO.Game.GameObjects
                         isFlipped
                             ? x
                                 + spriteInfo.UV.Width
-                                - SelectedObject.TranslatedMousePositionByViewport.X
-                            : SelectedObject.TranslatedMousePositionByViewport.X - x,
-                        SelectedObject.TranslatedMousePositionByViewport.Y - y
+                                - mouse.X
+                            : mouse.X - x,
+                        mouse.Y - y
                     )
                 )
                 {
@@ -1191,9 +1210,9 @@ namespace GUO.Game.GameObjects
                                     isFlipped
                                         ? x
                                             + spriteInfo.UV.Width
-                                            - SelectedObject.TranslatedMousePositionByViewport.X
-                                        : SelectedObject.TranslatedMousePositionByViewport.X - x,
-                                    SelectedObject.TranslatedMousePositionByViewport.Y - y
+                                            - mouse.X
+                                        : mouse.X - x,
+                                    mouse.Y - y
                                 )
                             )
                             {

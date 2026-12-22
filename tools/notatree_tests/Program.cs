@@ -4,6 +4,7 @@
 // rewritten in the console style of GUO's own tools/*_tests.
 using GUO.IO;
 using GUO.Notatree.Agent;
+using GUO.Notatree.Body;
 using GUO.Notatree.Capabilities;
 using GUO.Notatree.Mcp;
 
@@ -17,7 +18,8 @@ void Check(bool condition, string message) { checks++; if (!condition) throw new
     Capability[] inOrder =
     {
         Capability.UiTree, Capability.MapDefs, Capability.Patches, Capability.SkillsExt,
-        Capability.ViewExt, Capability.UnicodeNames, Capability.AgentSurface, Capability.SlotsExt
+        Capability.ViewExt, Capability.UnicodeNames, Capability.AgentSurface, Capability.SlotsExt,
+        Capability.BodyScale
     };
     for (int n = 0; n < inOrder.Length; n++)
         Check((uint) inOrder[n] == 1u << n, $"{inOrder[n]} is bit {n}");
@@ -31,12 +33,13 @@ void Check(bool condition, string message) { checks++; if (!condition) throw new
         "announcement bytes match the server codec");
 }
 
-// The client announces the agent surface, and a new announcement forgets any earlier answer.
+// The client announces what it supports, and a new announcement forgets any earlier answer.
 {
-    Check(CapabilityHandshake.Supported == Capability.AgentSurface, "the client announces the agent surface");
+    Check(CapabilityHandshake.Supported == (Capability.AgentSurface | Capability.BodyScale),
+        "the client announces the agent surface and body scale");
     CapabilityHandshake.Apply(Capability.AgentSurface);
     byte[] start = CapabilityHandshake.StartAnnouncement();
-    Check(start.SequenceEqual(new byte[] { 0xBF, 0x00, 0x09, 0x4E, 0x54, 0x00, 0x00, 0x00, 0x40 }), "the announcement carries bit 6");
+    Check(start.SequenceEqual(new byte[] { 0xBF, 0x00, 0x09, 0x4E, 0x54, 0x00, 0x00, 0x01, 0x40 }), "the announcement carries bits 6 and 8");
     Check(!CapabilityHandshake.Answered, "a new announcement forgets the last answer");
 }
 
@@ -88,8 +91,61 @@ foreach (int payloadLength in new[] { 0, 3, 5 })
 // Describe names bits like the server.
 {
     Check(CapabilityHandshake.Describe(Capability.None) == "none", "describe none");
+    Check(CapabilityHandshake.Describe(Capability.BodyScale) == "body_scale", "describe body_scale");
     Check(CapabilityHandshake.Describe(Capability.UiTree | Capability.AgentSurface | (Capability) (1u << 9)) == "ui_tree,agent_surface,bit9",
         "describe names bits and falls back to bitN");
+}
+
+// A body scale update: the bytes of notatree-uo's body_scale_0xbf_4e55_roundtrip_and_bounds,
+// from the subcommand on.
+{
+    var p = new StackDataReader(new byte[] { 0x4E, 0x55, 0x00, 0x00, 0x12, 0x34, 0x00, 0x96 });
+    Check(p.ReadUInt16BE() == BodyScale.Subcommand, "subcommand is NU");
+    Check(BodyScale.TryRead(ref p, out uint serial, out ushort percent) && serial == 0x1234 && percent == 150,
+        "serial and percentage are read big-endian");
+}
+foreach (ushort sent in new ushort[] { 0, 49, 50, 100, 250, 251, ushort.MaxValue })
+{
+    var p = new StackDataReader(new byte[] { 0, 0, 0, 1, (byte) (sent >> 8), (byte) sent });
+    bool read = BodyScale.TryRead(ref p, out _, out ushort percent);
+    Check(read == (sent is >= 50 and <= 250), $"{sent}% is {(read ? "read" : "refused")}");
+    Check(percent == (read ? sent : BodyScale.Default), $"{sent}% leaves {percent}");
+}
+foreach (int length in new[] { 0, 5, 7 })
+{
+    var p = new StackDataReader(new byte[length]);
+    Check(!BodyScale.TryRead(ref p, out _, out _), $"a {length}-byte body scale is refused");
+}
+
+// The body scales around the feet: they stay put, and the head moves in proportion.
+{
+    Check(BodyScale.FromFeet(300, 300, 250) == 300, "the feet do not move");
+    Check(BodyScale.FromFeet(240, 300, 250) == 150, "60 pixels above the feet become 150");
+    Check(BodyScale.FromFeet(310, 300, 50) == 305, "10 pixels right of the feet become 5");
+    Check(BodyScale.FromFeet(241, 300, 100) == 241, "the default scale changes nothing");
+
+    int top = -61, bottom = 3;
+    BodyScale.ScaleSpan(ref top, ref bottom, 150);
+    Check(top == -92 && bottom == 5, "bounds grow to whole pixels");
+    BodyScale.ScaleSpan(ref top, ref bottom, 100);
+    Check(top == -92 && bottom == 5, "the default scale keeps the bounds");
+}
+
+// Picking is the inverse of drawing: the pixel under the mouse is the one drawn there.
+foreach (ushort percent in new ushort[] { 50, 75, 100, 135, 150, 250 })
+for (int mouse = 100; mouse < 500; mouse++)
+{
+    int source = BodyScale.ToUnscaled(mouse, 300, percent);
+    float from = BodyScale.FromFeet(source, 300, percent), to = BodyScale.FromFeet(source + 1, 300, percent);
+    Check(from <= mouse + 0.501f && mouse + 0.499f <= to, $"{percent}%: pixel {mouse} picks source {source}");
+}
+
+// Only a fractional scale asks for the sharp sampling, and the water bits never look like it.
+{
+    Check(!BodyScale.IsFractional(100) && !BodyScale.IsFractional(200), "whole scales keep nearest");
+    Check(BodyScale.IsFractional(50) && BodyScale.IsFractional(135) && BodyScale.IsFractional(250), "the others do not");
+    Check(BodyScale.IsSharp(0x20) && BodyScale.IsSharp(0x22) && BodyScale.IsSharp(0xA1), "bit 5 alone is a sharp body");
+    Check(!BodyScale.IsSharp(0x02) && !BodyScale.IsSharp(0x40) && !BodyScale.IsSharp(0x60), "water and its floor are not");
 }
 
 // Agent options come from Godot's user arguments, one --name=value token each, beside GUO's own.

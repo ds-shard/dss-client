@@ -36,6 +36,9 @@ namespace GUO.Notatree.Capabilities
         AgentSurface = 1u << 6,
 
         /// <summary>Bit 7: accepts more than 7 character slots.</summary>
-        SlotsExt = 1u << 7
+        SlotsExt = 1u << 7,
+
+        /// <summary>Bit 8: draws the body scale of <c>0xBF 0x4E55</c> (`Notatree/Body/`, RFC-0041 §1).</summary>
+        BodyScale = 1u << 8
     }
 }
