@@ -284,6 +284,13 @@ jq -r '"\(.charName) \(.hits)/\(.maxHits) hp at (\(.charPosX), \(.charPosY))"' /
 jq -c .nav /tmp/cuostate.json          # {"active":false,"status":"arrived",...}
 ```
 
+## Life and spirit orbs
+
+Started with `--orbs` after `--` (or `NOTATREE_ORBS=1`), the client shows hits and mana as two glass
+orbs in the bottom corners, with stamina as a gold arc around the life orb. The liquid turns green
+when you are poisoned, pale and still when you are paralysed, and drains when you die. The orbs
+read the stats the shard already sends, take no clicks, and are off by default.
+
 ## Map data
 
 `closest`, `findpoi` and `goto <place>` need landmark data for your shard's map: where the banks,
