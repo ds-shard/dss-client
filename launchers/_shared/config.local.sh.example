@@ -11,7 +11,7 @@
 # ============================================================================
 
 # Your Ultima Online Classic install (the folder holding the .uop / .mul files).
-: "${UO_CLIENT_DATA:=$HOME/Games/Ultima Online Classic}"
+: "${UO_CLIENT_DATA:=$HOME/dev/UO-Data/Ultima Online Classic}"
 # A custom data folder with a guo_data.json manifest, read before the install
 # -- for example a staged set from tools/uodata_write (ADR-0022):
 # : "${UO_CUSTOM_DATA:=$UO_ROOT/build/uodata/moshu}"
