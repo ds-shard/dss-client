@@ -18,3 +18,4 @@ file that no longer differs. Keep each change as small as a hook into our own co
 | `.github/workflows/pages.yml` | Removed and ignored: it publishes GUO's site (#9) |
 | `.github/workflows/release.yml` | Removed and ignored: it publishes GUO's releases (#9) |
 | `.github/workflows/wiki.yml` | Removed and ignored: it publishes GUO's wiki (#9) |
+| `docs/wiki/Install-and-Update.md` | Point release workflow link at upstream GUO after removing `.github/workflows/release.yml` (#23) |
