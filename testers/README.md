@@ -24,7 +24,7 @@ python3 -m testers --tag example    # the sample, which passes, and its broken c
 
 For each tester, in its own directory, the runner boots a test shard on a free loopback port and
 a fresh database with the tester's accounts and characters, starts one headless client per
-account, waits until each is in the world, runs the script, stops the clients and then the shard
+account, one login at a time, waits until each is in the world, runs the script, stops the clients and then the shard
 (SIGINT, so it saves), checks the saved world, and always ends with
 `uo-server --replay-from 0`: the run's commands, replayed from the boot checkpoint, must cause the
 logged facts again and rebuild the saved world. It prints one verdict per tester, `PASS` or `FAIL`

@@ -130,6 +130,12 @@ class TestShard:
         except OSError:
             return ""
 
+    def refusal(self, account: str) -> Optional[str]:
+        """The shard's reason for refusing this account's login, from its log, or None."""
+        found = re.search(rf"rejected (.*?) session=.*\busername={re.escape(account)}(?!\S)",
+                          self.log_text())
+        return found and found.group(1)
+
     def tail(self, lines: int = 15) -> str:
         return "\n".join(self.log_text().splitlines()[-lines:]) or "(no output)"
 

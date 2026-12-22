@@ -1660,11 +1660,11 @@ void fragment() {
                 "cannot carry. It belongs to the world mesh path; see ADR-0002.");
         }
 
-        public void DrawShadow(Texture2D texture, Vector2 position, Rectangle sourceRect, bool flip, float depth)
+        public void DrawShadow(Texture2D texture, Vector2 position, Rectangle sourceRect, bool flip, float depth, float scale = 1f) // notatree #20: scale
         {
-            float width = sourceRect.Width;
-            float height = sourceRect.Height * 0.5f;
-            float translatedY = position.Y + height - 10;
+            float width = sourceRect.Width * scale;
+            float height = sourceRect.Height * 0.5f * scale;
+            float translatedY = position.Y + height - 10 * scale;
             float ratio = height / width;
 
             _quadPoints[0] = new Vector2(position.X + width * ratio, translatedY);
@@ -1698,17 +1698,18 @@ void fragment() {
             Vector3 mod,
             Vector3 hue,
             bool flip,
-            float depth
+            float depth,
+            float scale = 1f // notatree #20
         )
         {
-            float h03 = sourceRect.Height * mod.X;
-            float h06 = sourceRect.Height * mod.Y;
-            float h09 = sourceRect.Height * mod.Z;
+            float h03 = sourceRect.Height * mod.X * scale;
+            float h06 = sourceRect.Height * mod.Y * scale;
+            float h09 = sourceRect.Height * mod.Z * scale;
 
-            float sittingOffset = flip ? -8.0f : 8.0f;
+            float sittingOffset = (flip ? -8.0f : 8.0f) * scale;
 
-            float width = sourceRect.Width;
-            float widthOffset = sourceRect.Width + sittingOffset;
+            float width = sourceRect.Width * scale;
+            float widthOffset = sourceRect.Width * scale + sittingOffset;
 
             if (mod.X != 0.0f)
             {
@@ -1729,7 +1730,7 @@ void fragment() {
                     position.X + widthOffset, position.Y + h03,
                     position.X, position.Y + h06,
                     position.X + width, position.Y + h06,
-                    h03);
+                    h03 / scale);
             }
 
             if (mod.Z != 0.0f)
@@ -1740,7 +1741,7 @@ void fragment() {
                     position.X + width, position.Y + h06,
                     position.X, position.Y + h09,
                     position.X + width, position.Y + h09,
-                    h06);
+                    h06 / scale);
             }
         }
 

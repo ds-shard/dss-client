@@ -4820,6 +4820,11 @@ namespace GUO.Network
 
                     break;
 
+                case Notatree.Body.BodyScale.Subcommand: // notatree #20
+                    Notatree.Body.BodyScale.OnUpdate(world, ref p);
+
+                    break;
+
                 default:
                     Log.Warn($"Unhandled 0xBF - sub: {cmd.ToHex()}");
 

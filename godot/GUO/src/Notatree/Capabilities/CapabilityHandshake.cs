@@ -28,10 +28,10 @@ namespace GUO.Notatree.Capabilities
         public const int PacketLength = 9;
 
         /// <summary>
-        /// Bits this client supports. A shard feature adds its bit here when it lands. Today
-        /// only the agent surface, in `Notatree/Agent/` (notatree-guo #4).
+        /// Bits this client supports. A shard feature adds its bit here when it lands: the agent
+        /// surface in `Notatree/Agent/` (notatree-guo #4) and body scale in `Notatree/Body/` (#20).
         /// </summary>
-        public const Capability Supported = Capability.AgentSurface;
+        public const Capability Supported = Capability.AgentSurface | Capability.BodyScale;
 
         /// <summary>Bits the server accepted on this connection; none until it answers.</summary>
         public static Capability Accepted { get; private set; }
@@ -135,6 +135,7 @@ namespace GUO.Notatree.Capabilities
                 Capability.UnicodeNames => "unicode_names",
                 Capability.AgentSurface => "agent_surface",
                 Capability.SlotsExt => "slots_ext",
+                Capability.BodyScale => "body_scale",
                 _ => null
             };
     }

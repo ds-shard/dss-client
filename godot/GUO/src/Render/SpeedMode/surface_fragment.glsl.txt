@@ -16,6 +16,28 @@ layout(location=4) in vec3 surface_point;
 layout(location=5) flat in uint surface_data;
 layout(location=6) flat in vec2 surface_tile;
 layout(location=0) out vec4 surface;
+
+// notatree #20: the coverage of a body at a fractional scale, as the colour pass has it
+// (ordered_world_fragment, body_texel). land_normal.xy is the page's texel size.
+float body_alpha(uint slot, vec2 texel) {
+    vec2 at = (texel + 0.5) * land_normal.xy;
+    if (slot == 0u) return textureLod(art_texture0,at,0.0).a;
+    if (slot == 1u) return textureLod(art_texture1,at,0.0).a;
+    if (slot == 2u) return textureLod(art_texture2,at,0.0).a;
+    return textureLod(art_texture3,at,0.0).a;
+}
+float body_coverage(uint slot, vec2 texels_per_pixel) {
+    vec2 texel = uv / land_normal.xy;
+    vec2 edge = floor(texel + 0.5);
+    vec2 at = edge + clamp((texel - edge) / clamp(texels_per_pixel,vec2(0.0001),vec2(1.0)),vec2(-0.5),vec2(0.5)) - 0.5;
+    vec2 corner = floor(at);
+    vec2 w = at - corner;
+    float a = mix(
+        mix(body_alpha(slot,corner),body_alpha(slot,corner + vec2(1.0,0.0)),w.x),
+        mix(body_alpha(slot,corner + vec2(0.0,1.0)),body_alpha(slot,corner + vec2(1.0,1.0)),w.x),
+        w.y);
+    return a < 0.5 ? 0.0 : 1.0;
+}
 void main() {
     float alpha;
     uint slot = art_slot & 3u; // Bit 2: filtered slot (ordered_world_fragment).
@@ -25,6 +47,8 @@ void main() {
     else alpha = textureLod(art_texture3,uv,0.0).a;
     // The colour pass's alpha test for filtered slots, so both cover the same pixels.
     if ((art_slot & 4u) != 0u) alpha = alpha < 0.5 ? 0.0 : 1.0;
+    vec2 uv_step = fwidth(uv);
+    if ((int(floor(packed_hue.b * 255.0 + 0.5)) & 0x60) == 0x20) alpha = body_coverage(slot, uv_step / land_normal.xy); // notatree #20
     if (alpha == 0.0 || packed_hue.a == 0.0) discard;
     int mode = int(floor(packed_hue.b * 255.0 + 0.5));
     if ((mode & 128) != 0 && pc.row1.w > 0.0) {

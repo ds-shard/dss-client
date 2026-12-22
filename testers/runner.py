@@ -4,7 +4,8 @@
 For each tester, in a directory of its own:
 
 1. boot a test shard with the tester's accounts and characters;
-2. start one headless client per account and wait until each is in the world;
+2. start one headless client per account, each once the one before it is in the world: the shard
+   checks one password per address at a time (notatree-uo RFC-0012) and refuses the others;
 3. run the script (`run(t)`), bounded by the tester's timeout;
 4. stop the clients, then stop the shard with SIGINT so it saves;
 5. run `check_saved(t, world)` on the saved world, when the tester has one;
@@ -138,8 +139,8 @@ def run_tester(tester: Tester, workdir: Path, options: RunOptions) -> Verdict:
             )
         for client in clients.values():
             client.start()
-        for client in clients.values():
-            client.wait_in_world(options.login_timeout)
+            client.wait_in_world(options.login_timeout,
+                                 refused=lambda a=client.account: shard.refusal(a))
         context = Context(tester, clients, shard, time.monotonic() + tester.timeout)
         module.run(context)
     except (TesterFailure, ClientError, ShardError) as err:
