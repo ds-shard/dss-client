@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 from testers.runner import RunOptions, discover, run_tester, select
-from testers.shard import ShardError, server_command
+from testers.shard import ShardError, TestShard, server_command
 
 SPAWN = (1495, 1629, 10)
 
@@ -33,7 +33,7 @@ class FakeClient:
     def start(self):
         self.started = True
 
-    def wait_in_world(self, timeout):
+    def wait_in_world(self, timeout, refused=None):
         assert self.started
 
     def stop(self):
@@ -84,6 +84,20 @@ class CoreTest(unittest.TestCase):
         self.assertFalse(walk.bare((land_z, land_flags, statics)))
         self.assertTrue(walk.bare((10, {"None"}, [])))
         self.assertFalse(walk.bare((10, {"Wet"}, [])))
+
+
+class RefusalTest(unittest.TestCase):
+    LOG = ("INFO uo_world::session: rejected login: too many password checks running "
+           "session=SessionId(1) username=speaker\n")
+
+    def test_the_shard_says_why_it_refused_a_login(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            shard = TestShard(Path(tmp), [], server=["uo-server"])
+            self.assertIsNone(shard.refusal("speaker"))
+            shard.log.write_text(self.LOG)
+            self.assertEqual(shard.refusal("speaker"), "login: too many password checks running")
+            self.assertIsNone(shard.refusal("speak"))
+            self.assertIsNone(shard.refusal("listener"))
 
 
 class RunTest(unittest.TestCase):
