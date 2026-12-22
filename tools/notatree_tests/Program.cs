@@ -6,6 +6,7 @@ using GUO.IO;
 using GUO.Notatree.Agent;
 using GUO.Notatree.Body;
 using GUO.Notatree.Capabilities;
+using GUO.Notatree.Miasma;
 using GUO.Notatree.Mcp;
 
 int checks = 0;
@@ -19,7 +20,7 @@ void Check(bool condition, string message) { checks++; if (!condition) throw new
     {
         Capability.UiTree, Capability.MapDefs, Capability.Patches, Capability.SkillsExt,
         Capability.ViewExt, Capability.UnicodeNames, Capability.AgentSurface, Capability.SlotsExt,
-        Capability.BodyScale
+        Capability.BodyScale, Capability.MiasmaGrey
     };
     for (int n = 0; n < inOrder.Length; n++)
         Check((uint) inOrder[n] == 1u << n, $"{inOrder[n]} is bit {n}");
@@ -35,11 +36,11 @@ void Check(bool condition, string message) { checks++; if (!condition) throw new
 
 // The client announces what it supports, and a new announcement forgets any earlier answer.
 {
-    Check(CapabilityHandshake.Supported == (Capability.AgentSurface | Capability.BodyScale),
-        "the client announces the agent surface and body scale");
+    Check(CapabilityHandshake.Supported == (Capability.AgentSurface | Capability.BodyScale | Capability.MiasmaGrey),
+        "the client announces the agent surface, body scale and the miasma's grey");
     CapabilityHandshake.Apply(Capability.AgentSurface);
     byte[] start = CapabilityHandshake.StartAnnouncement();
-    Check(start.SequenceEqual(new byte[] { 0xBF, 0x00, 0x09, 0x4E, 0x54, 0x00, 0x00, 0x01, 0x40 }), "the announcement carries bits 6 and 8");
+    Check(start.SequenceEqual(new byte[] { 0xBF, 0x00, 0x09, 0x4E, 0x54, 0x00, 0x00, 0x03, 0x40 }), "the announcement carries bits 6, 8 and 9");
     Check(!CapabilityHandshake.Answered, "a new announcement forgets the last answer");
 }
 
@@ -92,7 +93,8 @@ foreach (int payloadLength in new[] { 0, 3, 5 })
 {
     Check(CapabilityHandshake.Describe(Capability.None) == "none", "describe none");
     Check(CapabilityHandshake.Describe(Capability.BodyScale) == "body_scale", "describe body_scale");
-    Check(CapabilityHandshake.Describe(Capability.UiTree | Capability.AgentSurface | (Capability) (1u << 9)) == "ui_tree,agent_surface,bit9",
+    Check(CapabilityHandshake.Describe(Capability.MiasmaGrey) == "miasma_grey", "describe miasma_grey");
+    Check(CapabilityHandshake.Describe(Capability.UiTree | Capability.AgentSurface | (Capability) (1u << 10)) == "ui_tree,agent_surface,bit10",
         "describe names bits and falls back to bitN");
 }
 
@@ -146,6 +148,52 @@ for (int mouse = 100; mouse < 500; mouse++)
     Check(BodyScale.IsFractional(50) && BodyScale.IsFractional(135) && BodyScale.IsFractional(250), "the others do not");
     Check(BodyScale.IsSharp(0x20) && BodyScale.IsSharp(0x22) && BodyScale.IsSharp(0xA1), "bit 5 alone is a sharp body");
     Check(!BodyScale.IsSharp(0x02) && !BodyScale.IsSharp(0x40) && !BodyScale.IsSharp(0x60), "water and its floor are not");
+}
+
+// The miasma's grey: one byte, 0 or 1, and nothing else.
+foreach (byte[] payload in new[] { new byte[0], new byte[] { 2 }, new byte[] { 255 }, new byte[] { 1, 0 } })
+{
+    var p = new StackDataReader(payload);
+    Check(!MiasmaFilter.TryRead(ref p, out _), $"a miasma update of [{string.Join(",", payload)}] is refused");
+}
+foreach (byte sent in new byte[] { 0, 1 })
+{
+    var p = new StackDataReader(new byte[] { 0x4E, 0x56, sent });
+    Check(p.ReadUInt16BE() == MiasmaFilter.Subcommand, "subcommand is NV");
+    Check(MiasmaFilter.TryRead(ref p, out bool grey) && grey == (sent == 1), $"miasma update {sent} is read");
+}
+
+// The world is grey only on a server that accepted the bit, and a new connection starts clear.
+{
+    CapabilityHandshake.StartAnnouncement();
+    MiasmaFilter.Set(true);
+    Check(!MiasmaFilter.Active, "no grey before the server answers");
+    CapabilityHandshake.Apply(Capability.BodyScale);
+    Check(!MiasmaFilter.Active, "no grey when the server did not accept the bit");
+    CapabilityHandshake.Apply(Capability.MiasmaGrey);
+    Check(MiasmaFilter.Active, "grey once it did");
+    MiasmaFilter.Set(false);
+    Check(!MiasmaFilter.Active, "and clear again on leaving");
+    MiasmaFilter.Set(true);
+    CapabilityHandshake.StartAnnouncement();
+    CapabilityHandshake.Apply(Capability.MiasmaGrey);
+    Check(!MiasmaFilter.Active, "a new connection forgets the grey");
+    CapabilityHandshake.Reset();
+}
+
+// The lookup table: grey everywhere, black and white kept, and laid out as lut.gdshader reads it.
+{
+    const int n = MiasmaFilter.LutSize;
+    byte[] lut = MiasmaFilter.BuildLut();
+    Check(lut.Length == n * n * n * 3, "the table has every colour");
+    bool allGrey = true;
+    for (int i = 0; i < lut.Length; i += 3) allGrey &= lut[i] == lut[i + 1] && lut[i] == lut[i + 2];
+    Check(allGrey, "no colour is left");
+    Check(lut[0] == 0 && lut[^1] == 255, "black and white stay");
+    int At(int r, int g, int b) => lut[(g * n * n + b * n + r) * 3];
+    Check(At(n - 1, 0, 0) == MiasmaFilter.Grey(255, 0, 0) && At(0, n - 1, 0) == MiasmaFilter.Grey(0, 255, 0)
+        && At(0, 0, n - 1) == MiasmaFilter.Grey(0, 0, 255), "red runs across a tile, green down it, blue by tile");
+    Check(At(0, n - 1, 0) > At(n - 1, 0, 0) && At(n - 1, 0, 0) > At(0, 0, n - 1), "green is brightest, blue darkest");
 }
 
 // Agent options come from Godot's user arguments, one --name=value token each, beside GUO's own.

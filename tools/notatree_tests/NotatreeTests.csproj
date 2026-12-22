@@ -14,6 +14,7 @@
     <Compile Include="../../godot/GUO/src/Notatree/Capabilities/Capability.cs" Link="Notatree/Capability.cs" />
     <Compile Include="../../godot/GUO/src/Notatree/Capabilities/CapabilityHandshake.cs" Link="Notatree/CapabilityHandshake.cs" />
     <Compile Include="../../godot/GUO/src/Notatree/Body/BodyScale.cs" Link="Notatree/BodyScale.cs" />
+    <Compile Include="../../godot/GUO/src/Notatree/Miasma/MiasmaFilter.cs" Link="Notatree/MiasmaFilter.cs" />
     <Compile Include="../../godot/GUO/src/Notatree/Agent/AgentOptions.cs" Link="Notatree/AgentOptions.cs" />
     <Compile Include="../../godot/GUO/src/Notatree/Mcp/AgentCommandLog.cs" Link="Notatree/AgentCommandLog.cs" />
     <Compile Include="../../godot/GUO/src/IO/StackDataReader.cs" Link="GUO/StackDataReader.cs" />
