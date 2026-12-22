@@ -66,12 +66,15 @@ have its entry by the Blue portal.
 The shard grows Rafdonia from a seed, but a client walks on its own map files, and on the stock
 ones the plaza is open sea. So `--shard-maps` (or `NOTATREE_SHARD_MAPS`) names a folder with
 `map0.mul`, `staidx0.mul` and `statics0.mul` as seed 20 grows them, which the runner gives the
-client with GUO's `--files-override`. `uo_data::export_facet` writes them; `uo-server` has no
-command for it yet ([dss#256](https://github.com/ds-shard/dss/issues/256)).
+client with GUO's `--files-override`. `uo-server` writes them, into a folder outside the client
+install:
 
-It needs a notatree-uo with the portals wired to the shard (PR #194) and a first floor one can
-stand on ([dss#257](https://github.com/ds-shard/dss/issues/257)). Without them it fails, and
-says where the explorer got stuck.
+```bash
+uo-server --export-maps DIR --data-dir "/path/to/Ultima Online Classic" --rafdonia 20
+```
+
+It needs a notatree-uo `main` from 2026-12-22 or later (dss PR #275). With an older one it fails,
+and says where the explorer got stuck.
 
 ## Writing a tester
 
