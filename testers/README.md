@@ -55,10 +55,28 @@ deed on that tile and the cap worn on the helm layer. It needs a notatree-uo wit
 dropping within reach, wearing with `0x13`, ground drops on container `0` and ground items shown
 as movable (notatree-uo PRs #76, #78, #79 and #80).
 
+## Rafdonia
+
+`python3 -m testers portal_loop --shard-maps DIR` plays the way into the Labyrinth (notatree-uo
+RFC-0033), in `rafdonia/portal_loop/`: the explorer enters on the plaza, sees the priest, the
+innkeeper and both portals, walks, steps onto the Blue portal, and on the first floor walks again
+and trades blows with a creature. Neither side may log a protocol error, and the saved world must
+have its entry by the Blue portal.
+
+The shard grows Rafdonia from a seed, but a client walks on its own map files, and on the stock
+ones the plaza is open sea. So `--shard-maps` (or `NOTATREE_SHARD_MAPS`) names a folder with
+`map0.mul`, `staidx0.mul` and `statics0.mul` as seed 20 grows them, which the runner gives the
+client with GUO's `--files-override`. `uo_data::export_facet` writes them; `uo-server` has no
+command for it yet ([dss#256](https://github.com/ds-shard/dss/issues/256)).
+
+It needs a notatree-uo with the portals wired to the shard (PR #194) and a first floor one can
+stand on ([dss#257](https://github.com/ds-shard/dss/issues/257)). Without them it fails, and
+says where the explorer got stuck.
+
 ## Writing a tester
 
 A tester is a folder anywhere under `testers/` with a `tester.toml` (what it covers, its clients,
-extra shard config) and a `test.py` with `run(t)` and, optionally, `check_saved(t, world)`. The
+extra shard config, facets whose map files it needs) and a `test.py` with `run(t)` and, optionally, `check_saved(t, world)`. The
 format is in the docstring of `tester.py`; `examples/sample` is the smallest one. Checks are about
 outcomes, with bounded waits (`t.wait_until(..., timeout, "what did not happen")`), never exact
 ticks (RFC-0002 §3). A tester that fails only sometimes is a

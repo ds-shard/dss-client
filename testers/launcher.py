@@ -117,6 +117,7 @@ class TestClient:
         shard: Tuple[str, int],
         uo_directory: str,
         window: bool = False,
+        files_override: Optional[Path] = None,
     ):
         self.workdir = Path(workdir).resolve()
         self.account = account
@@ -124,6 +125,7 @@ class TestClient:
         self.shard = shard
         self.uo_directory = uo_directory
         self.window = window
+        self.files_override = files_override  # GUO's name=path lines that replace client files
         self.process: Optional[subprocess.Popen] = None
         self._uo: Optional[Client] = None
 
@@ -162,6 +164,7 @@ class TestClient:
 
     def command(self) -> List[str]:
         engine = [] if self.window else ["--headless"]
+        override = ["--files-override", str(self.files_override)] if self.files_override else []
         return [
             godot(), *engine, "--path", str(GODOT_PROJECT), "--",
             "--agent",
@@ -175,6 +178,7 @@ class TestClient:
             "--account", self.account,
             "--autologin",
             "--scratch-profile",
+            *override,
         ]  # fmt: skip
 
     def environment(self) -> dict:
