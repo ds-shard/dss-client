@@ -24,5 +24,7 @@ void vertex() {
 }
 
 void fragment() {
-	COLOR = uo_shade(texture(TEXTURE, UV), SCREEN_UV, SCREEN_PIXEL_SIZE);
+	vec4 texel = texture(TEXTURE, UV);
+	NT_SHARP_BODY(texel, TEXTURE, UV) // notatree #20
+	COLOR = uo_shade(texel, SCREEN_UV, SCREEN_PIXEL_SIZE);
 }

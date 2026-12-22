@@ -97,7 +97,9 @@ void world_sprite_vertex(vec2 base, mat4 model, vec4 color, vec4 custom,
 
 // Premultiplied, as uo_shade returns it (upstream's pixel shader output).
 vec4 world_sprite_shade(vec2 uv, vec2 screen_uv, vec2 viewport_size) {
-	vec4 c = uo_shade(texture(page, uv), screen_uv, 1.0 / viewport_size);
+	vec4 texel = texture(page, uv);
+	NT_SHARP_BODY(texel, page, uv) // notatree #20
+	vec4 c = uo_shade(texel, screen_uv, 1.0 / viewport_size);
 	if (raw_output < 0.5) {
 		c.rgb = world_srgb_to_linear(c.rgb);
 	}

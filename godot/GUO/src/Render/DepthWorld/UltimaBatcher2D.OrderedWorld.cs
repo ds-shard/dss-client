@@ -226,6 +226,7 @@ public sealed partial class UltimaBatcher2D
     {
         if (!OrderedWorldRecording) return false;
         MeshQuad q = OrderedScratchQuad(hue);
+        q.Normal0 = q.Normal1 = q.Normal2 = q.Normal3 = SpriteNormal(texture, hue);
         _orderedWorld.Depth = OrderedDepth;
         _orderedWorld.Surface = OrderedSurface;
         _orderedWorld.Sampler = CaptureSampler;
@@ -233,6 +234,11 @@ public sealed partial class UltimaBatcher2D
     }
 
     private static readonly Vector3 ScratchNormal = new(0, 0, 1);
+
+    // notatree #20: only land reads a normal. A sharp body's carries its page's texel size,
+    // because textureSize is outside this program's contract (OrderedWorldShaderContract).
+    private Vector3 SpriteNormal(Texture2D texture, Vector3 hue) => Notatree.Body.BodyScale.IsSharp((int)hue.Y)
+        ? new Vector3(1f / WidthOf(texture), 1f / HeightOf(texture), 1f) : ScratchNormal;
 
     private MeshQuad OrderedScratchQuad(Vector3 hue) => new()
         {
@@ -286,8 +292,8 @@ public sealed partial class UltimaBatcher2D
             TextureCoordinate0 = tl / textureSize, TextureCoordinate1 = new Vector2(br.X,tl.Y) / textureSize,
             TextureCoordinate2 = new Vector2(tl.X,br.Y) / textureSize, TextureCoordinate3 = br / textureSize,
             Hue0=hue,Hue1=hue,Hue2=hue,Hue3=hue,
-            Normal0=new Vector3(0,0,1),Normal1=new Vector3(0,0,1),Normal2=new Vector3(0,0,1),Normal3=new Vector3(0,0,1)
         };
+        q.Normal0 = q.Normal1 = q.Normal2 = q.Normal3 = SpriteNormal(texture, hue); // notatree #20
         _orderedWorld.Depth = OrderedDepth;
         _orderedWorld.Surface = OrderedSurface;
         _orderedWorld.Sampler = CaptureSampler;
