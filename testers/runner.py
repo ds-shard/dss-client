@@ -4,7 +4,8 @@
 For each tester, in a directory of its own:
 
 1. boot a test shard with the tester's accounts and characters;
-2. start one headless client per account and wait until each is in the world;
+2. start one headless client per account, each once the one before it is in the world: the shard
+   checks one password per address at a time (notatree-uo RFC-0012) and refuses the others;
 3. run the script (`run(t)`), bounded by the tester's timeout;
 4. stop the clients, then stop the shard with SIGINT so it saves;
 5. run `check_saved(t, world)` on the saved world, when the tester has one;
@@ -81,6 +82,26 @@ class RunOptions:
     window: bool = False
     login_timeout: float = 120.0
     client_factory: ClientFactory = TestClient
+    shard_maps: Optional[Path] = None
+
+
+def map_override(tester: Tester, folder: Optional[Path], workdir: Path) -> Optional[Path]:
+    """GUO's files_override for a tester whose shard grows facets of its own, or None. A client
+    walks on its own map files, so on such a facet it needs the ones the shard's terrain makes."""
+    if not tester.shard_maps:
+        return None
+    names = [f"{kind}{facet}.mul" for facet in tester.shard_maps
+             for kind in ("map", "staidx", "statics")]
+    missing = [n for n in names if folder is None or not (Path(folder) / n).is_file()]
+    if missing:
+        raise ShardError(
+            f"the clients need {', '.join(missing)} as this shard grows them: pass --shard-maps "
+            "or set NOTATREE_SHARD_MAPS to their folder (testers/README.md, Rafdonia)"
+        )
+    path = workdir / "files_override.txt"
+    path.write_text("".join(f"{n}={(Path(folder) / n).resolve()}\n" for n in names),
+                    encoding="utf-8")
+    return path
 
 
 def run_tester(tester: Tester, workdir: Path, options: RunOptions) -> Verdict:
@@ -102,6 +123,8 @@ def run_tester(tester: Tester, workdir: Path, options: RunOptions) -> Verdict:
 
     try:
         module = tester.module
+        override = map_override(tester, options.shard_maps, workdir)
+        extra = {"files_override": override} if override else {}
         shard.start()
         booted = True
         for spec in tester.clients:
@@ -112,11 +135,12 @@ def run_tester(tester: Tester, workdir: Path, options: RunOptions) -> Verdict:
                 shard=shard.address,
                 uo_directory=options.uo_directory,
                 window=options.window,
+                **extra,
             )
         for client in clients.values():
             client.start()
-        for client in clients.values():
-            client.wait_in_world(options.login_timeout)
+            client.wait_in_world(options.login_timeout,
+                                 refused=lambda a=client.account: shard.refusal(a))
         context = Context(tester, clients, shard, time.monotonic() + tester.timeout)
         module.run(context)
     except (TesterFailure, ClientError, ShardError) as err:

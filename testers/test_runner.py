@@ -7,8 +7,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from testers.runner import RunOptions, discover, run_tester, select
-from testers.shard import ShardError, server_command
+from testers.runner import RunOptions, discover, map_override, run_tester, select
+from testers.shard import ShardError, TestShard, server_command
 
 SPAWN = (1495, 1629, 10)
 
@@ -33,7 +33,7 @@ class FakeClient:
     def start(self):
         self.started = True
 
-    def wait_in_world(self, timeout):
+    def wait_in_world(self, timeout, refused=None):
         assert self.started
 
     def stop(self):
@@ -84,6 +84,62 @@ class CoreTest(unittest.TestCase):
         self.assertFalse(walk.bare((land_z, land_flags, statics)))
         self.assertTrue(walk.bare((10, {"None"}, [])))
         self.assertFalse(walk.bare((10, {"Wet"}, [])))
+
+
+class RafdoniaTest(unittest.TestCase):
+    def setUp(self):
+        self.tester = next(t for t in discover() if t.name == "portal_loop")
+
+    def test_the_clients_get_the_map_files_of_the_shard(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            maps, workdir = Path(tmp) / "maps", Path(tmp) / "run"
+            maps.mkdir()
+            workdir.mkdir()
+            for folder in (None, maps):
+                with self.assertRaisesRegex(ShardError, "map0.mul, staidx0.mul, statics0.mul"):
+                    map_override(self.tester, folder, workdir)
+            for name in ("map0.mul", "staidx0.mul", "statics0.mul"):
+                (maps / name).touch()
+            lines = map_override(self.tester, maps, workdir).read_text().splitlines()
+            self.assertEqual(lines[0], f"map0.mul={(maps / 'map0.mul').resolve()}")
+            self.assertEqual(len(lines), 3)
+
+    def test_a_shard_on_the_client_data_needs_none(self):
+        login = next(t for t in discover() if t.name == "login")
+        self.assertIsNone(map_override(login, None, Path("/nowhere")))
+
+    def test_the_tester_finds_portals_and_protocol_errors(self):
+        module = self.tester.module
+        rows = {
+            8: ["Tile (8, 5):", "  item   0x0F6C z=0    h=0   serial=0x4000000C ArticleA"],
+            13: ["Tile (13, 5):", "  item   0x0F6C z=0    h=0   serial=0x4000000D ArticleA"],
+        }
+
+        class Uo:
+            pos = (10, 5, 0)
+
+            def call(self, line):
+                return rows.get(int(line.split()[1]), ["  land   0x0203 z=0    None"])
+
+        self.assertEqual(module.portals(Uo()), [(8, 5), (13, 5)])
+        client = "| Warning | Dropped packet ID: 1C | bad dynamic len: 2\n| Info | Unhandled joy\n"
+        shard = " WARN uo_net::session: bad length\n WARN uo_world::creatures: no place to stand\n"
+        self.assertEqual(len(module.protocol_errors(client, "")), 1)
+        self.assertEqual(module.protocol_errors("", shard), ["WARN uo_net::session: bad length"])
+
+
+class RefusalTest(unittest.TestCase):
+    LOG = ("INFO uo_world::session: rejected login: too many password checks running "
+           "session=SessionId(1) username=speaker\n")
+
+    def test_the_shard_says_why_it_refused_a_login(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            shard = TestShard(Path(tmp), [], server=["uo-server"])
+            self.assertIsNone(shard.refusal("speaker"))
+            shard.log.write_text(self.LOG)
+            self.assertEqual(shard.refusal("speaker"), "login: too many password checks running")
+            self.assertIsNone(shard.refusal("speak"))
+            self.assertIsNone(shard.refusal("listener"))
 
 
 class RunTest(unittest.TestCase):

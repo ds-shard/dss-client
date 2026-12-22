@@ -10,8 +10,7 @@ player's defaults in /tmp:
 
     clients = [TestClient(base / name, account, password, shard=("127.0.0.1", 2601),
                           uo_directory=data) for name, account, password in ...]
-    for c in clients: c.start()
-    for c in clients: c.wait_in_world()
+    for c in clients: c.start(); c.wait_in_world()   # one login at a time (RFC-0012)
     c.uo.say("hello")            # a cli/uo Client bound to this client's files
     for c in clients: c.stop()
 
@@ -32,7 +31,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from typing import List, Optional, Sequence, Tuple
+from typing import Callable, List, Optional, Sequence, Tuple
 
 ROOT = Path(__file__).resolve().parent.parent
 GODOT_PROJECT = ROOT / "godot" / "GUO"
@@ -117,6 +116,7 @@ class TestClient:
         shard: Tuple[str, int],
         uo_directory: str,
         window: bool = False,
+        files_override: Optional[Path] = None,
     ):
         self.workdir = Path(workdir).resolve()
         self.account = account
@@ -124,6 +124,7 @@ class TestClient:
         self.shard = shard
         self.uo_directory = uo_directory
         self.window = window
+        self.files_override = files_override  # GUO's name=path lines that replace client files
         self.process: Optional[subprocess.Popen] = None
         self._uo: Optional[Client] = None
 
@@ -162,6 +163,7 @@ class TestClient:
 
     def command(self) -> List[str]:
         engine = [] if self.window else ["--headless"]
+        override = ["--files-override", str(self.files_override)] if self.files_override else []
         return [
             godot(), *engine, "--path", str(GODOT_PROJECT), "--",
             "--agent",
@@ -175,6 +177,7 @@ class TestClient:
             "--account", self.account,
             "--autologin",
             "--scratch-profile",
+            *override,
         ]  # fmt: skip
 
     def environment(self) -> dict:
@@ -221,8 +224,11 @@ class TestClient:
                 return "\n".join(text.splitlines()[-lines:])
         return "(no output)"
 
-    def wait_in_world(self, timeout: float = 120.0) -> None:
-        """Wait until the character is in the world: the log says so and the state file agrees."""
+    def wait_in_world(self, timeout: float = 120.0,
+                      refused: Callable[[], Optional[str]] = lambda: None) -> None:
+        """Wait until the character is in the world: the log says so and the state file agrees.
+        `refused` gives the shard's reason once it has turned the login down; the client does not
+        try again, so that ends the wait."""
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             if not self.running():
@@ -230,6 +236,9 @@ class TestClient:
                                   + self.tail())
             if ENTERED in self.log_text() and self.uo.in_game and self.uo.is_live():
                 return
+            reason = refused()
+            if reason:
+                raise ClientError(f"{self.account}: the shard refused the login: {reason}")
             time.sleep(0.25)
         raise ClientError(f"{self.account}: not in the world after {timeout:.0f} s:\n" + self.tail())
 
@@ -329,7 +338,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     try:
         for client in clients:
             client.start()
-        for client in clients:
             client.wait_in_world(args.timeout)
             print(f"{client.account}: in the world as {client.uo.name} at {client.uo.pos}; "
                   f"files in {client.workdir}", flush=True)
