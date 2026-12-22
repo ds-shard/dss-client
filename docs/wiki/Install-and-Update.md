@@ -3,7 +3,7 @@
 Use [Getting Started](Getting-Started.md) for a source build. Its requirements
 are pinned by [configuration](../../launchers/_shared/config.bat), the
 [C# project](../../godot/GUO/GUO.csproj) and the
-[release workflow](../../.github/workflows/release.yml): Godot 4.7.2 .NET,
+[release workflow](https://github.com/DatMoshu/Godot-Ultima-Online/blob/main/.github/workflows/release.yml): Godot 4.7.2 .NET,
 .NET SDK 10 for the current C# language features, desktop .NET 8 runtime,
 Python 3.12+, Git and your own Classic UO data. Android/web target .NET 9;
 web uses a separate community engine build. A standard non-.NET Godot build
