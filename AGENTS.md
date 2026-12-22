@@ -6,7 +6,7 @@ This file is the **single root source of truth** for human contributors and AI a
 > **Rules live in `AGENTS.md`. Rationale lives in `docs/rfcs/`.**
 > Never duplicate a fact across two files (`one-owner-per-fact`).
 
-`notatree-guo` is the Godot shard client for [`notatree-uo`](https://github.com/wramalho/notatree-uo).
+`notatree-guo` (`ds-shard/dss-client`) is the Godot shard client for [`ds-shard/dss`](https://github.com/ds-shard/dss) (formerly `notatree-uo`).
 It is [Godot Ultima Online](https://github.com/DatMoshu/Godot-Ultima-Online) (GUO) with
 notatree's features added: the agent surface, the capability handshake and the shard's own
 extensions. It takes over from [`notatree-cuo`](https://github.com/wramalho/notatree-cuo), the
@@ -93,13 +93,15 @@ Godot 4.7.2 .NET. The dev server is notatree-uo on `127.0.0.1:2593`.
 
 ## 6. Work Queue
 
-The queue is this repository's GitHub issues; there is no other task list.
+The queue is the unified **`ds-shard` GitHub Project #1** (https://github.com/orgs/ds-shard/projects/1), shared with [`ds-shard/dss`](https://github.com/ds-shard/dss) (see server `RFC-0039`). There is no other task list.
 
-- Start with an open issue labelled `agent-ready`. Issues labelled `blocked` wait on another issue
-  or on the server (notatree-uo); do not start them.
-- Labels: `slice` (a step of RFC-0005), `shard` (capability-gated extension), `upstream`, `infra`.
+- **Statuses:** `Triage` → `Backlog` → `Ready` → `In Progress` → `In Review` → `Done` (plus `Blocked`).
+- **Local agents:** check `scripts/board status` / `scripts/board ready --repo dss-client` and claim with `scripts/board claim <N>` (assigns `@me` and moves the card to `In Progress`).
+- **Cloud agents (without `project` scope):** start with an open issue labelled `agent-ready` and claim via `gh issue edit <N> --add-assignee @me`. `.github/workflows/project-sync.yml` mirrors labels (`agent-ready`, `blocked`, `P0`–`P3`, `area:client-guo`) and PR state onto the board automatically.
+- Do not start issues labelled `blocked` (waiting on another issue or on `ds-shard/dss`).
+- Existing client labels stay: `slice` (a step of RFC-0005), `shard` (capability-gated extension), `upstream`, `infra`.
 - Claim an issue by opening its PR early, with `Closes #N` in the body. One issue per PR.
-- New work you find on the way becomes a new issue, not a side change in your PR.
+- New work you find on the way becomes a new issue (`scripts/board new --repo dss-client ...`), not a side change in your PR.
 
 ---
 
