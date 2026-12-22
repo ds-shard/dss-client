@@ -68,6 +68,9 @@ namespace GUO.Renderer.PostFx
 
         private PostFxPreset _preset = PostFxPreset.Classic();
 
+        // notatree #21: a pass the shard asks for, after the look's own (Notatree/Miasma/).
+        private PostFxPass _shardPass;
+
         // The look the player chose, which state.json keeps: not a look shown
         // with remember: false. A quality change saved the look on screen, so
         // the postfx probe's tier step (Ink Outline, then full quality) left
@@ -218,7 +221,14 @@ namespace GUO.Renderer.PostFx
                 return null;
             }
 
-            bool active = Split > 0f || !_preset.IsClassic;
+            PostFxPass shardPass = Notatree.Miasma.MiasmaFilter.Pass; // notatree #21
+            if (!ReferenceEquals(shardPass, _shardPass))
+            {
+                _shardPass = shardPass;
+                _dirty = true;
+            }
+
+            bool active = Split > 0f || !_preset.IsClassic || _shardPass != null;
             if (!active)
             {
                 if (_viewport != null)
@@ -357,7 +367,9 @@ namespace GUO.Renderer.PostFx
             };
             _viewport.AddChild(_base);
 
-            foreach (PostFxPass pass in _preset.Passes)
+            var passes = new List<PostFxPass>(_preset.Passes);
+            if (_shardPass != null) passes.Add(_shardPass); // notatree #21
+            foreach (PostFxPass pass in passes)
             {
                 if (!pass.Enabled)
                 {
@@ -377,6 +389,7 @@ namespace GUO.Renderer.PostFx
                     material.SetShaderParameter(kv.Key, Coerce(shader, kv.Key, ToVariant(kv.Value)));
                 }
 
+                Notatree.Miasma.MiasmaFilter.Bind(pass, material); // notatree #21
                 _viewport.AddChild(new BackBufferCopy { CopyMode = BackBufferCopy.CopyModeEnum.Viewport });
                 var rect = FullRect(size, material);
                 _viewport.AddChild(rect);

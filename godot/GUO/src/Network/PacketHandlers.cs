@@ -4825,6 +4825,11 @@ namespace GUO.Network
 
                     break;
 
+                case Notatree.Miasma.MiasmaFilter.Subcommand: // notatree #21
+                    Notatree.Miasma.MiasmaFilter.OnUpdate(ref p);
+
+                    break;
+
                 default:
                     Log.Warn($"Unhandled 0xBF - sub: {cmd.ToHex()}");
 

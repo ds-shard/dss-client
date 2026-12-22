@@ -38,7 +38,7 @@ for engine work, except where this file says otherwise.
 | Path | Owner of | Origin |
 | :--- | :--- | :--- |
 | `godot/GUO/`, `tools/`, `launchers/`, `docs/` (except below) | The client, its tools and their docs | GUO (BSD-2) |
-| `godot/GUO/src/Notatree/` | Shard features: capability handshake, agent surface, body scale | ours (AGPL; files moved from notatree-cuo keep their header) |
+| `godot/GUO/src/Notatree/` | Shard features: capability handshake, agent surface, body scale, miasma grey | ours (AGPL; files moved from notatree-cuo keep their header) |
 | `tools/notatree_tests/` | Tests for `Notatree/`, run by `scripts/check.sh` | ours (AGPL) |
 | `launchers/notatree/` | `agent.sh`/`.bat`: start the client for an agent (`--agent`, `.env` account) | ours (AGPL) |
 | `cli/`, `.claude/skills/uo-*` | Shell CLI (`cli/notatree`), the `uo` Python library, and agent play skills | ours (moved from notatree-cuo) |
