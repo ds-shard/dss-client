@@ -66,6 +66,12 @@ class LauncherTest(unittest.TestCase):
             command = client.command()
         self.assertNotIn("--headless", command)
 
+    def test_a_refused_login_ends_the_wait_with_the_reason(self):
+        client = self.clients[0]
+        with mock.patch.object(client, "running", return_value=True):
+            with self.assertRaisesRegex(launcher.ClientError, "refused the login: too many"):
+                client.wait_in_world(5, refused=lambda: "too many")
+
     def test_missing_client_data_is_refused(self):
         client = self.clients[0]
         client.uo_directory = str(self.data / "nowhere")
