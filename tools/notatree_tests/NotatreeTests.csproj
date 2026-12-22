@@ -16,6 +16,9 @@
     <Compile Include="../../godot/GUO/src/Notatree/Body/BodyScale.cs" Link="Notatree/BodyScale.cs" />
     <Compile Include="../../godot/GUO/src/Notatree/Agent/AgentOptions.cs" Link="Notatree/AgentOptions.cs" />
     <Compile Include="../../godot/GUO/src/Notatree/Mcp/AgentCommandLog.cs" Link="Notatree/AgentCommandLog.cs" />
+    <Compile Include="../../godot/GUO/src/Notatree/Gumps/ShardGumpDocument.cs" Link="Notatree/ShardGumpDocument.cs" />
+    <Compile Include="../../godot/GUO/src/UI/Authoring/GumpDocument.cs" Link="GUO/GumpDocument.cs" />
+    <Compile Include="../../godot/GUO/src/UI/Authoring/ClassicGumpCodec.cs" Link="GUO/ClassicGumpCodec.cs" />
     <Compile Include="../../godot/GUO/src/IO/StackDataReader.cs" Link="GUO/StackDataReader.cs" />
     <Compile Include="../../godot/GUO/src/Utility/ValueStringBuilder.cs" Link="GUO/ValueStringBuilder.cs" />
     <Compile Include="../../godot/GUO/src/Utility/Logging/*.cs" LinkBase="GUO/Logging" />

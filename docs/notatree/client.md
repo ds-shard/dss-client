@@ -284,6 +284,19 @@ jq -r '"\(.charName) \(.hits)/\(.maxHits) hp at (\(.charPosX), \(.charPosY))"' /
 jq -c .nav /tmp/cuostate.json          # {"active":false,"status":"arrived",...}
 ```
 
+## Shard gumps as Godot controls
+
+Started with `--native-gumps` after `--` (or `NOTATREE_NATIVE_GUMPS=1` in the environment), the
+client draws the shard's gumps (`0xB0`, `0xDD`) with Godot Control nodes: GUO's
+`AuthoredGumpView`, your client's own gump art and UoTheme's unicode font. It is off by default.
+
+- A gump with a command that has no native control yet (a hued `gumppic`, `xmfhtmlgump`, item art,
+  tooltips) is drawn the classic way, whole. So every gump still works with the option on.
+- The window is GUO's authored-gump card: one at a time, centred, modal. Closing it without a choice
+  answers the shard with button 0, as a right-click on a classic gump does.
+- The agent and the testers read ClassicUO's gumps, so they do not see native ones. Leave the option
+  off for them.
+
 ## Map data
 
 `closest`, `findpoi` and `goto <place>` need landmark data for your shard's map: where the banks,

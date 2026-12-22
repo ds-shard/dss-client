@@ -6,7 +6,9 @@ using GUO.IO;
 using GUO.Notatree.Agent;
 using GUO.Notatree.Body;
 using GUO.Notatree.Capabilities;
+using GUO.Notatree.Gumps;
 using GUO.Notatree.Mcp;
+using GUO.UI.Authoring;
 
 int checks = 0;
 void Check(bool condition, string message) { checks++; if (!condition) throw new Exception("FAIL: " + message); }
@@ -181,6 +183,43 @@ for (int mouse = 100; mouse < 500; mouse++)
     reader.Feed("[10:00:00.000] [CMD] say hi");
     Check(!reader.Feed("[10:00:00.001] Someone: [CMD-END] say hi ok"), "the marker inside server text is not the end");
     Check(reader.Feed("[10:00:00.002] [CMD-END] say hi ok") && reader.Lines.Count == 1, "the real end bracket is");
+}
+
+// Shard gumps drawn natively (Notatree/Gumps): what goes native, and what stays classic.
+{
+    // The shape of notatree-uo's moongate menu: a frame, a heading, a parchment entry and buttons.
+    string layout = "{ page 0 }{ resizepic 0 0 5054 300 200 }{ text 20 15 0 0 }"
+        + "{ resizepic 20 40 3000 200 24 }{ textentry 24 42 190 20 0 7 1 }"
+        + "{ button 20 160 247 248 1 0 1 }{ button 120 160 241 242 1 0 0 }"
+        + "{ checkbox 20 80 210 211 0 5 }";
+    string[] lines = { "Where to?", "Britain" };
+    GumpDocument doc = ShardGumpDocument.FromServer(0x1234, layout, lines, hue => hue == 0 ? "102030" : "ffffff");
+    Check(doc != null, "a gump of known commands is drawn natively");
+    Check(!doc.Modern && doc.Name == "", "classic art, no title");
+    Check(doc.Width == 300 && doc.Height == 200, "the window is as big as its frame, not the editor canvas");
+    Check(doc.Elements.Count(e => e.Kind == GumpElementKind.Panel && e.Graphic == 5054) == 1, "the resizepic keeps its art id");
+    GumpElement heading = doc.Elements.Single(e => e.Kind == GumpElementKind.Label);
+    Check(heading.Text == "Where to?" && heading.Color == "102030", "a label takes the text and the colour of its hue");
+    Check(heading.FontSize == ShardGumpDocument.FontSize, "text uses UoTheme's font size");
+    GumpElement entry = doc.Elements.Single(e => e.Kind == GumpElementKind.TextEntry);
+    Check(entry.EntryId == 7 && entry.Text == "Britain", "a text entry keeps its id and starting text");
+    Check(doc.Elements.Count(e => e.Kind == GumpElementKind.Button && !e.PageButton) == 2, "both reply buttons");
+    Check(doc.Elements.Single(e => e.Kind == GumpElementKind.CheckBox).ReplyId == 5, "a switch keeps its id");
+}
+{
+    // A hued gumppic is still raw in GUO's codec: the whole gump stays classic.
+    Check(ShardGumpDocument.FromServer(1, "{ resizepic 0 0 5054 100 100 }{ gumppic 10 10 2001 hue=33 }", new string[0], null) == null,
+        "a command without a native control keeps the gump classic");
+    Check(ShardGumpDocument.FromServer(1, "{ resizepic 0 0 5054 100 100 }{ xmfhtmlgump 0 0 50 20 1011036 0 0 }", new string[0], null) == null,
+        "cliloc text keeps the gump classic");
+    Check(ShardGumpDocument.FromServer(1, "{ text 0 0 0 9 }", new[] { "only one line" }, null) == null,
+        "a text index outside the table keeps the gump classic");
+    Check(ShardGumpDocument.FromServer(1, "not a layout", new string[0], null) == null, "a malformed layout keeps the gump classic");
+    Check(ShardGumpDocument.FromServer(1, "", new string[0], null) == null, "an empty layout keeps the gump classic");
+}
+{
+    Check(ShardGumpDocument.LabelHue(0) == 1 && ShardGumpDocument.LabelHue(33) == 34, "labels draw the layout hue plus one");
+    Check(ShardGumpDocument.Hex(0x00332211) == "112233", "a 0x00BBGGRR hue colour reads as RRGGBB");
 }
 
 Console.WriteLine($"notatree_tests: {checks} checks passed");
