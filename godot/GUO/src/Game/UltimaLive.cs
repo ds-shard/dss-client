@@ -238,10 +238,8 @@ namespace GUO.Game
                             }
                             else
                             {
-                                // notatree (dss-client#42): the end the file has now. Another client of
-                                // this shard on the same computer writes to the same copy.
-                                lookup = Math.Max(_UL._EOF[mapId], (uint) _UL._filesStatics[mapId].Length);
-                                _UL._EOF[mapId] = lookup + (uint) totalLength;
+                                lookup = _UL._EOF[mapId];
+                                _UL._EOF[mapId] += (uint) totalLength;
                                 Log.Trace($"writing statics to end of file at 0x{lookup:X8}, length:{totalLength}");
                             }
 
@@ -267,6 +265,7 @@ namespace GUO.Game
                         // notatree (dss-client#42): a block that lost its last static reloads like any
                         // other, and one whose chunk is not loaded will load from its new index.
                         _UL._ULMap.ReloadBlock(mapId, block);
+                        ForgetPaths(mapId, block);
                         Chunk mapChunk = world.Map.GetChunk(block);
 
                         if (mapChunk != null)
@@ -413,7 +412,7 @@ namespace GUO.Game
 
                     //from byte 0x03 to 0x14 data is unused
                     p.Seek(15);
-                    string name = ValidatePath(p.ReadASCII());
+                    string name = Notatree.LiveMap.OwnCopy.Claim(ValidatePath(p.ReadASCII())); // notatree (dss-client#42)
 
                     if (string.IsNullOrWhiteSpace(name))
                     {
@@ -535,10 +534,18 @@ namespace GUO.Game
                     }
                 }
 
+                ForgetPaths(mapId, block);
                 UIManager.GetGump<MiniMapGump>()?.RequestUpdateContents();
 
                 //UIManager.GetGump<WorldMapGump>()?.UpdateMap();
             }
+        }
+
+        // notatree (dss-client#42): the agent plans its walks on copies of the land.
+        private static void ForgetPaths(int mapId, int block)
+        {
+            int rows = Client.Game.UO.FileManager.Maps.MapBlocksSize[mapId, 1];
+            Notatree.Agent.Capabilities.PathGrid.Forget(mapId, block / rows, block % rows);
         }
 
         private static ushort GetBlockCrc(World world, uint block)

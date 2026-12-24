@@ -24,6 +24,7 @@ SIGHT = 6  # tiles east and west of the start that are searched for portals
 # `data/floors/floor1_crystal_cavern.toml`), as the x and the y each corner has.
 CORNERS = (((100, 172), (106, 174)), ((1874, 1942), (100, 172)),
            ((98, 166), (1882, 1950)), ((1868, 1940), (1876, 1948)))
+STOCK_STATICS = 1  # the corner where the stock map has statics the floor has none of, its north-east
 ARRIVAL_SPREAD = 8  # tiles around a spot that arrivals fall on
 LEG = 16  # tiles; a live shard sends the land 24 tiles ahead
 
@@ -116,11 +117,17 @@ def cross_the_chamber(t, client):
             if max(abs(spot[0] - here[0]), abs(spot[1] - here[1])) <= ARRIVAL_SPREAD]
     t.check(near, f"arrived at {here}, which is by no corner of the floor")
     corner, at = near[0]
+    # Plan every run while the far land is still the stock map's: what the planner copies now
+    # must be forgotten when the shard sends the land.
+    for spot in corner:
+        uo.call(f"path {spot[0]} {spot[1]}")
     cleared = 0
     for spot in corner[at + 1:] + corner[:at + 1]:
         run_to(t, uo, spot)
         cleared += check_stock_land_gone(t, client)
     t.note(f"{cleared} blocks lost every static of the stock map")
+    t.check(cleared or corner is not spots[STOCK_STATICS],
+            "no block of the north-east corner lost its statics: is the stock map still map 1?")
 
 
 def run(t):
