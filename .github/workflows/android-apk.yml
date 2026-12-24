@@ -66,6 +66,11 @@ jobs:
             "https://github.com/godotengine/godot/releases/download/$version/$tpz"
           python3 tools/android/run.py templates
           rm "tools/godot/templates/$tpz"
+      # A fresh checkout has no imported resources, and an export must not start without them.
+      - name: Import the project's resources
+        run: |
+          . launchers/_shared/common.sh
+          "$GODOT_EXE" --headless --path godot/GUO --import
 
       - name: Export and sign
         env:
@@ -110,6 +115,10 @@ jobs:
           apk="build/android/$name.apk"
           python3 tools/android/run.py export --release --out "$apk" ||
             { tail -n 200 build/android/export.log; exit 1; }
+
+          imported=$(unzip -l "$apk" | grep -c '/\.godot/imported/') ||
+            { echo "::error::The APK holds no imported resources"; exit 1; }
+          echo "$imported imported resources in the APK"
 
           apksigner=$(printf '%s\n' "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
           certs=$("$apksigner" verify --print-certs "$apk")
