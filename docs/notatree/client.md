@@ -235,6 +235,7 @@ aliases. Serials are the `0x...` ids that `mobiles`, `items` and `inv` print nex
 | `say <text>`                                        | Speak. `say bank` opens your bank box next to a bank. |
 | `whisper <text>` / `yell <text>` / `emote <text>`   | The other speech kinds.                               |
 | `party <text>` / `guild <text>` / `alliance <text>` | Party, guild and alliance chat.                       |
+| `partybox <text>`                                   | `/<text>` in the chat box: `add`, `accept`, `loot`…   |
 
 **Shops and trades**
 
@@ -286,10 +287,11 @@ jq -c .nav /tmp/cuostate.json          # {"active":false,"status":"arrived",...}
 
 ## Life and spirit orbs
 
-Started with `--orbs` after `--` (or `NOTATREE_ORBS=1`), the client shows hits and mana as two glass
-orbs in the bottom corners, with stamina as a gold arc around the life orb. The liquid turns green
-when you are poisoned, pale and still when you are paralysed, and drains when you die. The orbs
-read the stats the shard already sends, take no clicks, and are off by default.
+The client shows hits and mana as two glass orbs in the bottom corners of the window, with stamina as
+a gold arc around the life orb. The liquid turns green when you are poisoned, pale and still when you
+are paralysed, and drains when you die. The orbs read the stats the shard already sends and take no
+clicks. `--no-orbs` after `--` (or `NOTATREE_ORBS=0`) leaves them out. On a touch screen, whose
+controls are in the same corners, they are off until you ask with `--orbs`.
 
 ## Map data
 

@@ -11,6 +11,7 @@ using GUO.Game;
 using GUO.Game.Data;
 using GUO.Game.GameObjects;
 using GUO.Game.Managers;
+using GUO.Game.Scenes;
 using GUO.Game.UI.Gumps;
 using GUO.Network;
 
@@ -312,6 +313,44 @@ namespace GUO.Notatree.Agent
             Register("guild", "guild <text>", "Guild chat", ctx => Speak(ctx, MessageType.Guild, "guild"), "g");
             Register("alliance", "alliance <text>", "Alliance chat", ctx => Speak(ctx, MessageType.Alliance, "alliance"), "al");
             Register("party", "party <text>", "Party chat", SpeakParty, "p");
+            Register("partybox", "partybox <text>", "Enter text in the chat box after \"/\": add, accept, loot, quit, or a message", ctx =>
+            {
+                string text = string.Join(" ", ctx.Args.Skip(1));
+
+                if (!ctx.RequireInGame())
+                {
+                    return;
+                }
+
+                if (string.IsNullOrWhiteSpace(text))
+                {
+                    ctx.Warn("usage: partybox <text>");
+
+                    return;
+                }
+
+                ctx.Game(_ =>
+                {
+                    UIManager.SystemChat.Mode = ChatMode.Party;
+                    UIManager.SystemChat.OnKeyboardReturn(0, text);
+                });
+                ctx.Print($"Entered: /{text}");
+            });
+            Register("relog", "relog", "Log out to the login screen and in again, in the same client", ctx =>
+            {
+                if (!ctx.RequireInGame())
+                {
+                    return;
+                }
+
+                // The way out of GameScene.RequestQuitGame, and in again as after a lost connection.
+                ctx.Game(w =>
+                {
+                    NetClient.Socket.Disconnect();
+                    Client.Game.SetScene(new LoginScene(w) { Reconnect = true });
+                });
+                ctx.Print("Logging out and in again");
+            });
         }
 
         private void RegisterInteraction()

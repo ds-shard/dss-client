@@ -918,6 +918,8 @@ namespace GUO.Game.UI.Gumps
                             if (_gump.World.Party.Leader != 0)
                             {
                                 _gump.World.Party.CanLoot = !_gump.World.Party.CanLoot;
+                                // PORT DEVIATION (notatree): ClassicUO tells nobody; the shard decides who may loot.
+                                NetClient.Socket.Send_PartyChangeLootTypeRequest(_gump.World.Party.CanLoot);
                             }
                             else
                             {

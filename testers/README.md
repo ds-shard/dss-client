@@ -55,10 +55,46 @@ deed on that tile and the cap worn on the helm layer. It needs a notatree-uo wit
 dropping within reach, wearing with `0x13`, ground drops on container `0` and ground items shown
 as movable (notatree-uo PRs #76, #78, #79 and #80).
 
+## Rafdonia
+
+`python3 -m testers portal_loop` plays the way into the Labyrinth (notatree-uo RFC-0033), in
+`rafdonia/portal_loop/`: the explorer enters on the plaza, sees the priest, the innkeeper and both
+portals, walks, and steps onto the Blue portal. It arrives in a corner of the first floor, the
+Crystal Cavern (notatree-uo RFC-0045), with no creature in sight, and runs around that corner's
+chamber. Neither side may log a protocol error, and the saved world must have it where its client
+stands, with its entry by the Blue portal.
+
+The client starts on its stock map files, where the plaza is open sea and the first floor is
+Trammel. The shard sends it the land around it as it walks (notatree-uo RFC-0009 §8), into a copy
+of its maps in the run's folder, some 240 MB. So this also checks `UltimaLive.cs`: nothing the
+stock map had and the shard does not may still stand.
+
+It needs a notatree-uo `main` from 2026-12-24 or later (`live_map`). With an older one it fails,
+and says where the explorer got stuck.
+
+`python3 -m testers floor_changes` checks that the first floor takes other tunnels each cycle
+(notatree-uo RFC-0040 §3), on a shard whose clock leaps (`labyrinth_hurry`). The explorer runs to
+a corner of the chamber it arrived in, is cast out, goes down again in the next cycle and runs to
+the same corner. Its client must hold and draw the new walls there, and none of the old. It needs a
+notatree-uo with dss#204's third slice; with an older one it fails with "the client holds the first
+cycle's land in the second".
+
+## Verbs
+
+`python3 -m testers grapple` runs `verbs/grapple/` (notatree-uo RFC-0041 §3): one player says
+`grapple` and picks another, whose client must know that it cannot walk and must stay where it is
+until the first says `let go`. It needs a shard with that verb (notatree-uo #210).
+
+## Social
+
+`python3 -m testers party_loot` runs `social/party_loot/`: two players form a party through the chat
+box, and every `/loot` must have the shard answer with the choice made on screen, in the next party
+and after a logout too (#41).
+
 ## Writing a tester
 
 A tester is a folder anywhere under `testers/` with a `tester.toml` (what it covers, its clients,
-extra shard config) and a `test.py` with `run(t)` and, optionally, `check_saved(t, world)`. The
+extra shard config, facets whose map files it needs) and a `test.py` with `run(t)` and, optionally, `check_saved(t, world)`. The
 format is in the docstring of `tester.py`; `examples/sample` is the smallest one. Checks are about
 outcomes, with bounded waits (`t.wait_until(..., timeout, "what did not happen")`), never exact
 ticks (RFC-0002 §3). A tester that fails only sometimes is a

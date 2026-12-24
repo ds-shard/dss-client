@@ -3,10 +3,13 @@
 // Moved from notatree-cuo 9387b92 tests/ClassicUO.UnitTests/Notatree/CapabilityHandshakeTests.cs,
 // rewritten in the console style of GUO's own tools/*_tests.
 using GUO.IO;
+using GUO.Notatree;
 using GUO.Notatree.Agent;
 using GUO.Notatree.Body;
 using GUO.Notatree.Capabilities;
 using GUO.Notatree.Hud;
+using GUO.Notatree.LiveMap;
+using GUO.Notatree.Miasma;
 using GUO.Notatree.Mcp;
 
 int checks = 0;
@@ -20,7 +23,7 @@ void Check(bool condition, string message) { checks++; if (!condition) throw new
     {
         Capability.UiTree, Capability.MapDefs, Capability.Patches, Capability.SkillsExt,
         Capability.ViewExt, Capability.UnicodeNames, Capability.AgentSurface, Capability.SlotsExt,
-        Capability.BodyScale
+        Capability.BodyScale, Capability.MiasmaGrey
     };
     for (int n = 0; n < inOrder.Length; n++)
         Check((uint) inOrder[n] == 1u << n, $"{inOrder[n]} is bit {n}");
@@ -36,11 +39,11 @@ void Check(bool condition, string message) { checks++; if (!condition) throw new
 
 // The client announces what it supports, and a new announcement forgets any earlier answer.
 {
-    Check(CapabilityHandshake.Supported == (Capability.AgentSurface | Capability.BodyScale),
-        "the client announces the agent surface and body scale");
+    Check(CapabilityHandshake.Supported == (Capability.AgentSurface | Capability.BodyScale | Capability.MiasmaGrey),
+        "the client announces the agent surface, body scale and the miasma's grey");
     CapabilityHandshake.Apply(Capability.AgentSurface);
     byte[] start = CapabilityHandshake.StartAnnouncement();
-    Check(start.SequenceEqual(new byte[] { 0xBF, 0x00, 0x09, 0x4E, 0x54, 0x00, 0x00, 0x01, 0x40 }), "the announcement carries bits 6 and 8");
+    Check(start.SequenceEqual(new byte[] { 0xBF, 0x00, 0x09, 0x4E, 0x54, 0x00, 0x00, 0x03, 0x40 }), "the announcement carries bits 6, 8 and 9");
     Check(!CapabilityHandshake.Answered, "a new announcement forgets the last answer");
 }
 
@@ -93,7 +96,8 @@ foreach (int payloadLength in new[] { 0, 3, 5 })
 {
     Check(CapabilityHandshake.Describe(Capability.None) == "none", "describe none");
     Check(CapabilityHandshake.Describe(Capability.BodyScale) == "body_scale", "describe body_scale");
-    Check(CapabilityHandshake.Describe(Capability.UiTree | Capability.AgentSurface | (Capability) (1u << 9)) == "ui_tree,agent_surface,bit9",
+    Check(CapabilityHandshake.Describe(Capability.MiasmaGrey) == "miasma_grey", "describe miasma_grey");
+    Check(CapabilityHandshake.Describe(Capability.UiTree | Capability.AgentSurface | (Capability) (1u << 10)) == "ui_tree,agent_surface,bit10",
         "describe names bits and falls back to bitN");
 }
 
@@ -149,6 +153,52 @@ for (int mouse = 100; mouse < 500; mouse++)
     Check(!BodyScale.IsSharp(0x02) && !BodyScale.IsSharp(0x40) && !BodyScale.IsSharp(0x60), "water and its floor are not");
 }
 
+// The miasma's grey: one byte, 0 or 1, and nothing else.
+foreach (byte[] payload in new[] { new byte[0], new byte[] { 2 }, new byte[] { 255 }, new byte[] { 1, 0 } })
+{
+    var p = new StackDataReader(payload);
+    Check(!MiasmaFilter.TryRead(ref p, out _), $"a miasma update of [{string.Join(",", payload)}] is refused");
+}
+foreach (byte sent in new byte[] { 0, 1 })
+{
+    var p = new StackDataReader(new byte[] { 0x4E, 0x56, sent });
+    Check(p.ReadUInt16BE() == MiasmaFilter.Subcommand, "subcommand is NV");
+    Check(MiasmaFilter.TryRead(ref p, out bool grey) && grey == (sent == 1), $"miasma update {sent} is read");
+}
+
+// The world is grey only on a server that accepted the bit, and a new connection starts clear.
+{
+    CapabilityHandshake.StartAnnouncement();
+    MiasmaFilter.Set(true);
+    Check(!MiasmaFilter.Active, "no grey before the server answers");
+    CapabilityHandshake.Apply(Capability.BodyScale);
+    Check(!MiasmaFilter.Active, "no grey when the server did not accept the bit");
+    CapabilityHandshake.Apply(Capability.MiasmaGrey);
+    Check(MiasmaFilter.Active, "grey once it did");
+    MiasmaFilter.Set(false);
+    Check(!MiasmaFilter.Active, "and clear again on leaving");
+    MiasmaFilter.Set(true);
+    CapabilityHandshake.StartAnnouncement();
+    CapabilityHandshake.Apply(Capability.MiasmaGrey);
+    Check(!MiasmaFilter.Active, "a new connection forgets the grey");
+    CapabilityHandshake.Reset();
+}
+
+// The lookup table: grey everywhere, black and white kept, and laid out as lut.gdshader reads it.
+{
+    const int n = MiasmaFilter.LutSize;
+    byte[] lut = MiasmaFilter.BuildLut();
+    Check(lut.Length == n * n * n * 3, "the table has every colour");
+    bool allGrey = true;
+    for (int i = 0; i < lut.Length; i += 3) allGrey &= lut[i] == lut[i + 1] && lut[i] == lut[i + 2];
+    Check(allGrey, "no colour is left");
+    Check(lut[0] == 0 && lut[^1] == 255, "black and white stay");
+    int At(int r, int g, int b) => lut[(g * n * n + b * n + r) * 3];
+    Check(At(n - 1, 0, 0) == MiasmaFilter.Grey(255, 0, 0) && At(0, n - 1, 0) == MiasmaFilter.Grey(0, 255, 0)
+        && At(0, 0, n - 1) == MiasmaFilter.Grey(0, 0, 255), "red runs across a tile, green down it, blue by tile");
+    Check(At(0, n - 1, 0) > At(n - 1, 0, 0) && At(n - 1, 0, 0) > At(0, 0, n - 1), "green is brightest, blue darkest");
+}
+
 // Agent options come from Godot's user arguments, one --name=value token each, beside GUO's own.
 // Parse is one-shot static state, so this block runs it once with every option.
 {
@@ -184,6 +234,16 @@ for (int mouse = 100; mouse < 500; mouse++)
     Check(reader.Feed("[10:00:00.002] [CMD-END] say hi ok") && reader.Lines.Count == 1, "the real end bracket is");
 }
 
+// What the player can switch: the last flag, else the environment, else the default.
+{
+    bool Read(string environment, bool byDefault, params string[] args) => PlayerOption.Read(args, "orbs", environment, byDefault);
+    Check(Read(null, true) && !Read(null, false), "nobody asked: the default");
+    Check(!Read(null, true, "--agent", "--no-orbs") && Read(null, false, "--orbs"), "a flag decides");
+    Check(Read("0", false, "--no-orbs", "--orbs") && !Read("1", true, "--orbs", "--no-orbs"), "the last flag wins, over the environment too");
+    Check(!Read("0", true) && !Read(" False ", true) && Read("1", false) && Read("TRUE", false), "the environment beats the default");
+    Check(Read("", true) && Read("maybe", true) && Read(null, true, "--orbsy", "orbs"), "anything else asks for nothing");
+}
+
 // The life and spirit orbs (Notatree/Hud): what each one shows.
 {
     OrbReading life = OrbReading.Life(61, 80, 22, 75, poisoned: false, paralyzed: false, dead: false);
@@ -197,6 +257,50 @@ for (int mouse = 100; mouse < 500; mouse++)
     Check(OrbReading.Life(120, 80, 90, 75, false, false, false).Fill == 1f, "values over the maximum stay full");
     OrbReading spirit = OrbReading.Spirit(32, 40);
     Check(spirit.Liquid == OrbLiquid.Spirit && spirit.Arc < 0f && Math.Abs(spirit.Fill - 0.8f) < 1e-6, "spirit fills with mana and has no arc");
+}
+
+// Two clients of one computer never share a copy of a shard's maps (#42). A lock belongs to the
+// open file, so this program stands in for the other client.
+{
+    string root = Directory.CreateTempSubdirectory("notatree_tests").FullName;
+    try
+    {
+        string folder = Path.Combine(root, "Shard-maps");
+        FileStream Other(string name)
+        {
+            Directory.CreateDirectory(Path.Combine(root, name));
+            return new FileStream(Path.Combine(root, name, OwnCopy.LockName), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        }
+
+        Check(OwnCopy.Claim(null) == null, "a shard with no valid name has no folder");
+        Check(OwnCopy.Claim(folder) == folder && Directory.Exists(folder), "a client alone has the folder itself");
+        Check(OwnCopy.Claim(folder) == folder, "and the same when it enters again");
+        OwnCopy.ReleaseAll();
+        using (Other("Shard-maps"))
+        {
+            using (Other("Shard-maps-2"))
+            {
+                Check(OwnCopy.Claim(folder) == folder + "-3", "the third client has the third folder");
+            }
+
+            Check(OwnCopy.Claim(folder) == folder + "-3", "and keeps it when another is free");
+            Check(OwnCopy.Claim(folder + "B") == folder + "B", "another shard's folder is another");
+            OwnCopy.ReleaseAll();
+            Check(OwnCopy.Claim(folder) == folder + "-2", "a new client takes the first that is free");
+            OwnCopy.ReleaseAll();
+        }
+
+        Check(OwnCopy.Claim(folder) == folder, "the first folder is free once its client ended");
+        OwnCopy.ReleaseAll();
+        File.WriteAllText(Path.Combine(root, "file"), "");
+        string under = Path.Combine(root, "file", "Shard-maps");
+        Check(OwnCopy.Claim(under) == under, "a folder nobody can make is the caller's to refuse");
+    }
+    finally
+    {
+        OwnCopy.ReleaseAll();
+        Directory.Delete(root, true);
+    }
 }
 
 Console.WriteLine($"notatree_tests: {checks} checks passed");

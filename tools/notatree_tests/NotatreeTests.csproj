@@ -14,8 +14,11 @@
     <Compile Include="../../godot/GUO/src/Notatree/Capabilities/Capability.cs" Link="Notatree/Capability.cs" />
     <Compile Include="../../godot/GUO/src/Notatree/Capabilities/CapabilityHandshake.cs" Link="Notatree/CapabilityHandshake.cs" />
     <Compile Include="../../godot/GUO/src/Notatree/Body/BodyScale.cs" Link="Notatree/BodyScale.cs" />
+    <Compile Include="../../godot/GUO/src/Notatree/Miasma/MiasmaFilter.cs" Link="Notatree/MiasmaFilter.cs" />
+    <Compile Include="../../godot/GUO/src/Notatree/LiveMap/OwnCopy.cs" Link="Notatree/OwnCopy.cs" />
     <Compile Include="../../godot/GUO/src/Notatree/Agent/AgentOptions.cs" Link="Notatree/AgentOptions.cs" />
     <Compile Include="../../godot/GUO/src/Notatree/Mcp/AgentCommandLog.cs" Link="Notatree/AgentCommandLog.cs" />
+    <Compile Include="../../godot/GUO/src/Notatree/PlayerOption.cs" Link="Notatree/PlayerOption.cs" />
     <Compile Include="../../godot/GUO/src/Notatree/Hud/OrbReading.cs" Link="Notatree/OrbReading.cs" />
     <Compile Include="../../godot/GUO/src/IO/StackDataReader.cs" Link="GUO/StackDataReader.cs" />
     <Compile Include="../../godot/GUO/src/Utility/ValueStringBuilder.cs" Link="GUO/ValueStringBuilder.cs" />

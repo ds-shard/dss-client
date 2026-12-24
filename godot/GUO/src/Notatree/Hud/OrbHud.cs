@@ -8,8 +8,8 @@ namespace GUO.Notatree.Hud
 {
     /// <summary>
     /// Life and spirit as two glass orbs in the bottom corners, Diablo-style, with stamina as a gold
-    /// arc around the life orb. Off unless asked for: <c>--orbs</c> after <c>--</c>, or
-    /// <c>NOTATREE_ORBS=1</c>. Client only: it reads the hits, mana and stamina the shard already
+    /// arc around the life orb. On unless the player says no: <c>--no-orbs</c> after <c>--</c>, or
+    /// <c>NOTATREE_ORBS=0</c>. Client only: it reads the hits, mana and stamina the shard already
     /// sends (<c>0x11</c>, <c>0xA1</c>-<c>0xA3</c>), so no capability bit gates it.
     /// </summary>
     /// <remarks>
@@ -27,21 +27,14 @@ namespace GUO.Notatree.Hud
 
         private const int Margin = 8;
 
-        private static bool? _enabled;
-
-        public static bool Enabled
-        {
-            get
-            {
-                _enabled ??= ReadEnabled();
-                return _enabled.Value;
-            }
-        }
-
-        /// <summary>Adds the orbs under <paramref name="parent"/> when the option is on.</summary>
+        /// <summary>
+        /// Adds the orbs under <paramref name="parent"/> unless the player switched them off. A touch
+        /// screen has its stick and buttons in those corners, so there the player has to ask.
+        /// </summary>
         public static void Attach(Node parent)
         {
-            if (!Enabled || parent == null)
+            string environment = System.Environment.GetEnvironmentVariable("NOTATREE_ORBS");
+            if (!PlayerOption.Read(OS.GetCmdlineUserArgs(), "orbs", environment, byDefault: !TouchInput.Enabled))
                 return;
             parent.AddChild(new OrbHud { Name = "NotatreeOrbs" });
         }
@@ -57,7 +50,14 @@ namespace GUO.Notatree.Hud
             _root = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
             _root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
             _layer.AddChild(_root);
+        }
 
+        /// <summary>
+        /// Made when the player is first in the world: UoTheme's font comes from the client data,
+        /// which is not loaded yet when the node enters the tree.
+        /// </summary>
+        private void BuildOrbs()
+        {
             int side = Side * Math.Max(1, UoTheme.PixelScale);
             _life = new Orb(side, "Vida");
             _spirit = new Orb(side, "Espírito");
@@ -84,21 +84,14 @@ namespace GUO.Notatree.Hud
             if (player == null)
                 return;
 
+            if (_life == null)
+                BuildOrbs();
             _life.Show(OrbReading.Life(player.Hits, player.HitsMax, player.Stamina, player.StaminaMax,
                 player.IsPoisoned, player.IsParalyzed, player.IsDead));
             _spirit.Show(OrbReading.Spirit(player.Mana, player.ManaMax));
         }
 
-        private static bool ReadEnabled()
-        {
-            foreach (string arg in OS.GetCmdlineUserArgs())
-                if (arg == "--orbs")
-                    return true;
-            string env = System.Environment.GetEnvironmentVariable("NOTATREE_ORBS");
-            return env == "1" || string.Equals(env, "true", StringComparison.OrdinalIgnoreCase);
-        }
-
-        /// <summary>One orb: a shader-drawn glass ball and its value under it.</summary>
+        /// <summary>One orb: a shader-drawn glass ball with its value in the middle.</summary>
         private sealed class Orb
         {
             public readonly Control Root;
@@ -124,8 +117,10 @@ namespace GUO.Notatree.Hud
                     _value.AddThemeFontOverride("font", font);
                 _value.AddThemeFontSizeOverride("font_size", UoTheme.FontSize * Math.Max(1, UoTheme.PixelScale));
                 _value.AddThemeColorOverride("font_color", UoTheme.Cream);
-                _value.AddThemeColorOverride("font_outline_color", Colors.Black);
-                _value.AddThemeConstantOverride("outline_size", 2 * Math.Max(1, UoTheme.PixelScale));
+                // The client's font is a bitmap one, which has no outline to draw.
+                _value.AddThemeColorOverride("font_shadow_color", Colors.Black);
+                _value.AddThemeConstantOverride("shadow_offset_x", Math.Max(1, UoTheme.PixelScale));
+                _value.AddThemeConstantOverride("shadow_offset_y", Math.Max(1, UoTheme.PixelScale));
                 _value.SetAnchorsPreset(Control.LayoutPreset.FullRect);
                 Root.AddChild(_value);
             }
