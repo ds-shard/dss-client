@@ -604,6 +604,8 @@ namespace GUO.Game.UI.Gumps
         {
             int yy = TextBoxControl.Y + y - 20;
             var scale = 1f;
+            // PORT DEVIATION (notatree): the life orb stands where the messages begin.
+            int textX = x + 2 + GUO.Notatree.Hud.OrbHud.ChatIndent(x);
 
             LinkedListNode<ChatLineTime> last = _textEntries.Last;
 
@@ -625,7 +627,7 @@ namespace GUO.Game.UI.Gumps
 
                         if (yy >= y)
                         {
-                            last.Value.Draw(batcher, x + 2, yy, depth, scale);
+                            last.Value.Draw(batcher, textX, yy, depth, scale);
                         }
                     }
 

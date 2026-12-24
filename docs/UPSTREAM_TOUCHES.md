@@ -15,7 +15,8 @@ file that no longer differs. Keep each change as small as a hook into our own co
 | `godot/GUO/src/Game/UltimaLive.cs` | A block the shard sends reloads also when it lost its last static or its chunk is not loaded, and `Notatree/LiveMap/` gives each running client a copy of the maps of its own; the agent's path planner forgets the block (#42) |
 | `godot/GUO/src/Input/Touch/UoTheme.cs` | One hook in `Font` that puts the player's own font, An Corp when it is installed, before the client's (`Notatree/Text/PlayerFont`, #49) |
 | `godot/GUO/src/Game/UI/Gumps/TradingGump.cs` | Exposes the other trader's name to the agent (#4) |
-| `godot/GUO/src/Game/UI/Gumps/SystemChatControl.cs` | `/loot` tells the shard, as the party window does (#41) |
+| `godot/GUO/src/Game/UI/Gumps/SystemChatControl.cs` | `/loot` tells the shard, as the party window does (#41); messages start to the right of the life orb (`Notatree/Hud/OrbHud`, #35) |
+| `godot/GUO/src/UI/Authoring/AuthoredGumpView.cs` | A `resizepic`'s nine pieces in the order the client data has them; GUO tiled the bottom right corner over the middle (#33) |
 | `godot/GUO/src/Game/World.cs` | A logout switches the party's loot choice off, as the shard does (#41) |
 | `godot/GUO/src/Network/OutgoingPackets.cs` | Gump replies with no switches or text entries send zero counts instead of crashing (#4) |
 | `godot/GUO/src/Automation/McpHost.cs` | Lists and dispatches the `notatree_command` MCP tool (`Notatree/Mcp/AgentCommandTool`, #6) |
