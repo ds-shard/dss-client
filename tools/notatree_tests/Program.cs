@@ -3,9 +3,11 @@
 // Moved from notatree-cuo 9387b92 tests/ClassicUO.UnitTests/Notatree/CapabilityHandshakeTests.cs,
 // rewritten in the console style of GUO's own tools/*_tests.
 using GUO.IO;
+using GUO.Notatree;
 using GUO.Notatree.Agent;
 using GUO.Notatree.Body;
 using GUO.Notatree.Capabilities;
+using GUO.Notatree.Hud;
 using GUO.Notatree.LiveMap;
 using GUO.Notatree.Miasma;
 using GUO.Notatree.Mcp;
@@ -230,6 +232,31 @@ foreach (byte sent in new byte[] { 0, 1 })
     reader.Feed("[10:00:00.000] [CMD] say hi");
     Check(!reader.Feed("[10:00:00.001] Someone: [CMD-END] say hi ok"), "the marker inside server text is not the end");
     Check(reader.Feed("[10:00:00.002] [CMD-END] say hi ok") && reader.Lines.Count == 1, "the real end bracket is");
+}
+
+// What the player can switch: the last flag, else the environment, else the default.
+{
+    bool Read(string environment, bool byDefault, params string[] args) => PlayerOption.Read(args, "orbs", environment, byDefault);
+    Check(Read(null, true) && !Read(null, false), "nobody asked: the default");
+    Check(!Read(null, true, "--agent", "--no-orbs") && Read(null, false, "--orbs"), "a flag decides");
+    Check(Read("0", false, "--no-orbs", "--orbs") && !Read("1", true, "--orbs", "--no-orbs"), "the last flag wins, over the environment too");
+    Check(!Read("0", true) && !Read(" False ", true) && Read("1", false) && Read("TRUE", false), "the environment beats the default");
+    Check(Read("", true) && Read("maybe", true) && Read(null, true, "--orbsy", "orbs"), "anything else asks for nothing");
+}
+
+// The life and spirit orbs (Notatree/Hud): what each one shows.
+{
+    OrbReading life = OrbReading.Life(61, 80, 22, 75, poisoned: false, paralyzed: false, dead: false);
+    Check(Math.Abs(life.Fill - 61f / 80f) < 1e-6 && Math.Abs(life.Arc - 22f / 75f) < 1e-6, "life fills with hits, the arc with stamina");
+    Check(life.Liquid == OrbLiquid.Life && life.Value == 61 && life.Max == 80, "a healthy body shows its hits");
+    Check(OrbReading.Life(61, 80, 22, 75, true, false, false).Liquid == OrbLiquid.Poisoned, "poison turns the liquid");
+    Check(OrbReading.Life(61, 80, 22, 75, true, true, false).Liquid == OrbLiquid.Paralyzed, "paralysis wins over poison");
+    OrbReading dead = OrbReading.Life(61, 80, 22, 75, true, true, true);
+    Check(dead.Liquid == OrbLiquid.Dead && dead.Fill == 0f && dead.Value == 0, "death drains the orb");
+    Check(OrbReading.Life(0, 0, 0, 0, false, false, false).Fill == 0f, "no stats yet means an empty orb, not a full one");
+    Check(OrbReading.Life(120, 80, 90, 75, false, false, false).Fill == 1f, "values over the maximum stay full");
+    OrbReading spirit = OrbReading.Spirit(32, 40);
+    Check(spirit.Liquid == OrbLiquid.Spirit && spirit.Arc < 0f && Math.Abs(spirit.Fill - 0.8f) < 1e-6, "spirit fills with mana and has no arc");
 }
 
 // Two clients of one computer never share a copy of a shard's maps (#42). A lock belongs to the
