@@ -57,25 +57,19 @@ as movable (notatree-uo PRs #76, #78, #79 and #80).
 
 ## Rafdonia
 
-`python3 -m testers portal_loop --shard-maps DIR` plays the way into the Labyrinth (notatree-uo
-RFC-0033), in `rafdonia/portal_loop/`: the explorer enters on the plaza, sees the priest, the
-innkeeper and both portals, walks, and steps onto the Blue portal. It arrives in a corner of the
-first floor, the Crystal Cavern (notatree-uo RFC-0045), with no creature in sight, and runs around
-that corner's chamber. Neither side may log a protocol error, and the saved world must have it
-where its client stands, with its entry by the Blue portal.
+`python3 -m testers portal_loop` plays the way into the Labyrinth (notatree-uo RFC-0033), in
+`rafdonia/portal_loop/`: the explorer enters on the plaza, sees the priest, the innkeeper and both
+portals, walks, and steps onto the Blue portal. It arrives in a corner of the first floor, the
+Crystal Cavern (notatree-uo RFC-0045), with no creature in sight, and runs around that corner's
+chamber. Neither side may log a protocol error, and the saved world must have it where its client
+stands, with its entry by the Blue portal.
 
-The shard grows Rafdonia from a seed, but a client walks on its own map files, and on the stock
-ones the plaza is open sea and the first floor is Trammel. So `--shard-maps` (or
-`NOTATREE_SHARD_MAPS`) names a folder with `map{0,1}.mul`, `staidx{0,1}.mul` and
-`statics{0,1}.mul` as seed 20 grows them, which the runner gives the client with GUO's
-`--files-override`. `uo-server` writes them, into a folder outside the client
-install:
+The client starts on its stock map files, where the plaza is open sea and the first floor is
+Trammel. The shard sends it the land around it as it walks (notatree-uo RFC-0009 §8), into a copy
+of its maps in the run's folder, some 240 MB. So this also checks `UltimaLive.cs`: nothing the
+stock map had and the shard does not may still stand.
 
-```bash
-uo-server --export-maps DIR --data-dir "/path/to/Ultima Online Classic" --rafdonia 20
-```
-
-It needs a notatree-uo `main` from 2026-12-24 or later (dss PR #343). With an older one it fails,
+It needs a notatree-uo `main` from 2026-12-24 or later (`live_map`). With an older one it fails,
 and says where the explorer got stuck.
 
 ## Verbs

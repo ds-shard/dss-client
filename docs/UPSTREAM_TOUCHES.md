@@ -11,6 +11,7 @@ file that no longer differs. Keep each change as small as a hook into our own co
 | `godot/GUO/src/Game/Scenes/LoginScene.cs` | One hook after `0x91` that announces the shard capability bits (`Notatree/Capabilities/`, #2) |
 | `godot/GUO/src/Network/PacketHandlers.cs` | One `0xBF` case that hands the capability answer to `Notatree/Capabilities/` (#2), one that hands a body scale to `Notatree/Body/` (#20), and one for the miasma's grey in `Notatree/Miasma/` (#21); `Get(id)` so the agent's narrator can wrap a handler at run time (#4) |
 | `godot/GUO/src/Bootstrap/Main.cs` | One line in `_Ready` that attaches the agent node (`Notatree/Agent/AgentNode`, #4) |
+| `godot/GUO/src/Game/UltimaLive.cs` | A block the shard sends reloads also when it lost its last static or its chunk is not loaded, and new statics go to the end the file has now (#42) |
 | `godot/GUO/src/Game/UI/Gumps/TradingGump.cs` | Exposes the other trader's name to the agent (#4) |
 | `godot/GUO/src/Network/OutgoingPackets.cs` | Gump replies with no switches or text entries send zero counts instead of crashing (#4) |
 | `godot/GUO/src/Automation/McpHost.cs` | Lists and dispatches the `notatree_command` MCP tool (`Notatree/Mcp/AgentCommandTool`, #6) |

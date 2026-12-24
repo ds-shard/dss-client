@@ -238,8 +238,10 @@ namespace GUO.Game
                             }
                             else
                             {
-                                lookup = _UL._EOF[mapId];
-                                _UL._EOF[mapId] += (uint) totalLength;
+                                // notatree (dss-client#42): the end the file has now. Another client of
+                                // this shard on the same computer writes to the same copy.
+                                lookup = Math.Max(_UL._EOF[mapId], (uint) _UL._filesStatics[mapId].Length);
+                                _UL._EOF[mapId] = lookup + (uint) totalLength;
                                 Log.Trace($"writing statics to end of file at 0x{lookup:X8}, length:{totalLength}");
                             }
 
@@ -260,15 +262,15 @@ namespace GUO.Game
 
                                 //update lookup AND index length on disk
                                 _UL._filesIdxStatics[mapId].WriteArray(block * 12, idxData);
+                        }
 
-                            Chunk mapChunk = world.Map.GetChunk(block);
+                        // notatree (dss-client#42): a block that lost its last static reloads like any
+                        // other, and one whose chunk is not loaded will load from its new index.
+                        _UL._ULMap.ReloadBlock(mapId, block);
+                        Chunk mapChunk = world.Map.GetChunk(block);
 
-                            if (mapChunk == null)
-                            {
-                                return;
-                            }
-
-                            LinkedList<int> linkedList = mapChunk.Node?.List;
+                        if (mapChunk != null)
+                        {
                             List<GameObject> gameObjects = new List<GameObject>();
 
                             for (int x = 0; x < 8; x++)
@@ -292,7 +294,6 @@ namespace GUO.Game
                             }
 
                             mapChunk.ClearForReload();
-                            _UL._ULMap.ReloadBlock(mapId, block);
                             mapChunk.Load(mapId);
 
                             //linkedList?.AddLast(c.Node);
