@@ -3,10 +3,13 @@
 // Moved from notatree-cuo 9387b92 tests/ClassicUO.UnitTests/Notatree/CapabilityHandshakeTests.cs,
 // rewritten in the console style of GUO's own tools/*_tests.
 using GUO.IO;
+using GUO.Notatree;
 using GUO.Notatree.Agent;
 using GUO.Notatree.Body;
 using GUO.Notatree.Capabilities;
 using GUO.Notatree.Gumps;
+using GUO.Notatree.LiveMap;
+using GUO.Notatree.Miasma;
 using GUO.Notatree.Mcp;
 using GUO.UI.Authoring;
 
@@ -21,7 +24,7 @@ void Check(bool condition, string message) { checks++; if (!condition) throw new
     {
         Capability.UiTree, Capability.MapDefs, Capability.Patches, Capability.SkillsExt,
         Capability.ViewExt, Capability.UnicodeNames, Capability.AgentSurface, Capability.SlotsExt,
-        Capability.BodyScale
+        Capability.BodyScale, Capability.MiasmaGrey
     };
     for (int n = 0; n < inOrder.Length; n++)
         Check((uint) inOrder[n] == 1u << n, $"{inOrder[n]} is bit {n}");
@@ -37,11 +40,11 @@ void Check(bool condition, string message) { checks++; if (!condition) throw new
 
 // The client announces what it supports, and a new announcement forgets any earlier answer.
 {
-    Check(CapabilityHandshake.Supported == (Capability.AgentSurface | Capability.BodyScale),
-        "the client announces the agent surface and body scale");
+    Check(CapabilityHandshake.Supported == (Capability.AgentSurface | Capability.BodyScale | Capability.MiasmaGrey),
+        "the client announces the agent surface, body scale and the miasma's grey");
     CapabilityHandshake.Apply(Capability.AgentSurface);
     byte[] start = CapabilityHandshake.StartAnnouncement();
-    Check(start.SequenceEqual(new byte[] { 0xBF, 0x00, 0x09, 0x4E, 0x54, 0x00, 0x00, 0x01, 0x40 }), "the announcement carries bits 6 and 8");
+    Check(start.SequenceEqual(new byte[] { 0xBF, 0x00, 0x09, 0x4E, 0x54, 0x00, 0x00, 0x03, 0x40 }), "the announcement carries bits 6, 8 and 9");
     Check(!CapabilityHandshake.Answered, "a new announcement forgets the last answer");
 }
 
@@ -94,7 +97,8 @@ foreach (int payloadLength in new[] { 0, 3, 5 })
 {
     Check(CapabilityHandshake.Describe(Capability.None) == "none", "describe none");
     Check(CapabilityHandshake.Describe(Capability.BodyScale) == "body_scale", "describe body_scale");
-    Check(CapabilityHandshake.Describe(Capability.UiTree | Capability.AgentSurface | (Capability) (1u << 9)) == "ui_tree,agent_surface,bit9",
+    Check(CapabilityHandshake.Describe(Capability.MiasmaGrey) == "miasma_grey", "describe miasma_grey");
+    Check(CapabilityHandshake.Describe(Capability.UiTree | Capability.AgentSurface | (Capability) (1u << 10)) == "ui_tree,agent_surface,bit10",
         "describe names bits and falls back to bitN");
 }
 
@@ -150,6 +154,52 @@ for (int mouse = 100; mouse < 500; mouse++)
     Check(!BodyScale.IsSharp(0x02) && !BodyScale.IsSharp(0x40) && !BodyScale.IsSharp(0x60), "water and its floor are not");
 }
 
+// The miasma's grey: one byte, 0 or 1, and nothing else.
+foreach (byte[] payload in new[] { new byte[0], new byte[] { 2 }, new byte[] { 255 }, new byte[] { 1, 0 } })
+{
+    var p = new StackDataReader(payload);
+    Check(!MiasmaFilter.TryRead(ref p, out _), $"a miasma update of [{string.Join(",", payload)}] is refused");
+}
+foreach (byte sent in new byte[] { 0, 1 })
+{
+    var p = new StackDataReader(new byte[] { 0x4E, 0x56, sent });
+    Check(p.ReadUInt16BE() == MiasmaFilter.Subcommand, "subcommand is NV");
+    Check(MiasmaFilter.TryRead(ref p, out bool grey) && grey == (sent == 1), $"miasma update {sent} is read");
+}
+
+// The world is grey only on a server that accepted the bit, and a new connection starts clear.
+{
+    CapabilityHandshake.StartAnnouncement();
+    MiasmaFilter.Set(true);
+    Check(!MiasmaFilter.Active, "no grey before the server answers");
+    CapabilityHandshake.Apply(Capability.BodyScale);
+    Check(!MiasmaFilter.Active, "no grey when the server did not accept the bit");
+    CapabilityHandshake.Apply(Capability.MiasmaGrey);
+    Check(MiasmaFilter.Active, "grey once it did");
+    MiasmaFilter.Set(false);
+    Check(!MiasmaFilter.Active, "and clear again on leaving");
+    MiasmaFilter.Set(true);
+    CapabilityHandshake.StartAnnouncement();
+    CapabilityHandshake.Apply(Capability.MiasmaGrey);
+    Check(!MiasmaFilter.Active, "a new connection forgets the grey");
+    CapabilityHandshake.Reset();
+}
+
+// The lookup table: grey everywhere, black and white kept, and laid out as lut.gdshader reads it.
+{
+    const int n = MiasmaFilter.LutSize;
+    byte[] lut = MiasmaFilter.BuildLut();
+    Check(lut.Length == n * n * n * 3, "the table has every colour");
+    bool allGrey = true;
+    for (int i = 0; i < lut.Length; i += 3) allGrey &= lut[i] == lut[i + 1] && lut[i] == lut[i + 2];
+    Check(allGrey, "no colour is left");
+    Check(lut[0] == 0 && lut[^1] == 255, "black and white stay");
+    int At(int r, int g, int b) => lut[(g * n * n + b * n + r) * 3];
+    Check(At(n - 1, 0, 0) == MiasmaFilter.Grey(255, 0, 0) && At(0, n - 1, 0) == MiasmaFilter.Grey(0, 255, 0)
+        && At(0, 0, n - 1) == MiasmaFilter.Grey(0, 0, 255), "red runs across a tile, green down it, blue by tile");
+    Check(At(0, n - 1, 0) > At(n - 1, 0, 0) && At(n - 1, 0, 0) > At(0, 0, n - 1), "green is brightest, blue darkest");
+}
+
 // Agent options come from Godot's user arguments, one --name=value token each, beside GUO's own.
 // Parse is one-shot static state, so this block runs it once with every option.
 {
@@ -185,41 +235,115 @@ for (int mouse = 100; mouse < 500; mouse++)
     Check(reader.Feed("[10:00:00.002] [CMD-END] say hi ok") && reader.Lines.Count == 1, "the real end bracket is");
 }
 
+// What the player can switch: the last flag, else the environment, else the default.
+{
+    bool Read(string environment, bool byDefault, params string[] args) => PlayerOption.Read(args, "orbs", environment, byDefault);
+    Check(Read(null, true) && !Read(null, false), "nobody asked: the default");
+    Check(!Read(null, true, "--agent", "--no-orbs") && Read(null, false, "--orbs"), "a flag decides");
+    Check(Read("0", false, "--no-orbs", "--orbs") && !Read("1", true, "--orbs", "--no-orbs"), "the last flag wins, over the environment too");
+    Check(!Read("0", true) && !Read(" False ", true) && Read("1", false) && Read("TRUE", false), "the environment beats the default");
+    Check(Read("", true) && Read("maybe", true) && Read(null, true, "--orbsy", "orbs"), "anything else asks for nothing");
+}
+
 // Shard gumps drawn natively (Notatree/Gumps): what goes native, and what stays classic.
 {
-    // The shape of notatree-uo's moongate menu: a frame, a heading, a parchment entry and buttons.
-    string layout = "{ page 0 }{ resizepic 0 0 5054 300 200 }{ text 20 15 0 0 }"
+    var art = new GumpArt
+    {
+        TextColor = hue => hue == 0 ? "102030" : "ffffff",
+        Cliloc = number => number switch { 1044002 => "<CENTER>BLACKSMITHY MENU</CENTER>", 1011036 => "OKAY", _ => null },
+        Size = id => id == 9999 ? (0, 0) : (30, 22),
+    };
+    string why = null;
+    ShardGump Read(string layout, params string[] lines) => ShardGump.Read(layout, lines, art, out why);
+    GumpElement Only(ShardGump gump, GumpElementKind kind) => gump.Document.Elements.Single(e => e.Kind == kind);
+
+    ShardGump menu = Read("{ page 0 }{ resizepic 0 0 5054 300 200 }{ text 20 15 0 0 }"
         + "{ resizepic 20 40 3000 200 24 }{ textentry 24 42 190 20 0 7 1 }"
-        + "{ button 20 160 247 248 1 0 1 }{ button 120 160 241 242 1 0 0 }"
-        + "{ checkbox 20 80 210 211 0 5 }";
-    string[] lines = { "Where to?", "Britain" };
-    GumpDocument doc = ShardGumpDocument.FromServer(0x1234, layout, lines, hue => hue == 0 ? "102030" : "ffffff");
-    Check(doc != null, "a gump of known commands is drawn natively");
-    Check(!doc.Modern && doc.Name == "", "classic art, no title");
-    Check(doc.Width == 300 && doc.Height == 200, "the window is as big as its frame, not the editor canvas");
-    Check(doc.Elements.Count(e => e.Kind == GumpElementKind.Panel && e.Graphic == 5054) == 1, "the resizepic keeps its art id");
-    GumpElement heading = doc.Elements.Single(e => e.Kind == GumpElementKind.Label);
-    Check(heading.Text == "Where to?" && heading.Color == "102030", "a label takes the text and the colour of its hue");
-    Check(heading.FontSize == ShardGumpDocument.FontSize, "text uses UoTheme's font size");
-    GumpElement entry = doc.Elements.Single(e => e.Kind == GumpElementKind.TextEntry);
-    Check(entry.EntryId == 7 && entry.Text == "Britain", "a text entry keeps its id and starting text");
-    Check(doc.Elements.Count(e => e.Kind == GumpElementKind.Button && !e.PageButton) == 2, "both reply buttons");
-    Check(doc.Elements.Single(e => e.Kind == GumpElementKind.CheckBox).ReplyId == 5, "a switch keeps its id");
+        + "{ button 20 160 247 248 1 0 1 }{ button 120 160 241 242 1 0 0 }{ checkbox 20 80 210 211 0 5 }",
+        "Where to?", "Britain");
+    Check(menu != null && menu.CanClose && menu.CanMove, "a gump of known commands is drawn natively");
+    Check(!menu.Document.Modern && menu.Document.Name == "", "classic art, no title");
+    Check(menu.Document.Width == 300 && menu.Document.Height == 200, "the window is as big as its frame, not the editor canvas");
+    Check(menu.Document.Elements.Count(e => e.Kind == GumpElementKind.Panel) == 2, "the frames keep their art");
+    GumpElement heading = Only(menu, GumpElementKind.Label);
+    Check(heading.Text == "Where to?" && heading.Color == "102030" && heading.FontSize == ShardGump.FontSize, "a label takes the text, colour and size of a classic one");
+    Check(Only(menu, GumpElementKind.TextEntry) is { EntryId: 7, Text: "Britain" }, "a text entry keeps its id and starting text");
+    Check(menu.Document.Elements.Count(e => e.Kind == GumpElementKind.Button && !e.PageButton && e.Width == 30 && e.Height == 22) == 2, "a button is as big as its picture");
+    Check(Only(menu, GumpElementKind.CheckBox).ReplyId == 5, "a switch keeps its id");
+    Check(Read("{ resizepic 0 0 5054 300 200 }{ text 250 0 0 0 }", new string('w', 40)).Document.Width == 300, "a long line does not widen the frame");
+    Check(Read("{ noclose }{ nomove }{ resizepic 0 0 5054 9 9 }") is { CanClose: false, CanMove: false }, "the shard may forbid closing and moving");
+
+    // The shard's own craft menu: text by number, tiled black panes the world shows through.
+    ShardGump craft = Read("{ resizepic 0 0 5054 530 437 }{ gumppictiled 10 10 510 22 2624 }{ gumppictiled 10 500 9 9 2624 }"
+        + "{ checkertrans 10 10 510 417 }{ xmfhtmlgumpcolor 10 12 510 20 1044002 0 0 32767 }{ button 15 402 4017 4019 1 0 0 }\0");
+    GumpElement title = Only(craft, GumpElementKind.Html);
+    Check(title.Text == "BLACKSMITHY MENU" && title.Color == "ffffff" && title.Width == 510 && craft.Centred.Contains(title.Id), "text by number, its colour and its middle");
+    Check(craft.Shades.Count == 1 && craft.Faded.Count == 2, "a see-through pane fades what is under it, and only that");
+    Check(!craft.Faded.Contains(title.Id) && craft.Scrolled.Count == 0, "and not what comes after it");
+    Check(Only(Read("{ xmfhtmlgump 5 5 200 20 1011036 0 0 }"), GumpElementKind.Html) is { Text: "OKAY", Color: "010101" }, "text by number is black by itself");
+
+    // A block of HTML: its colour, its parchment and its scroll bar.
+    Check(Only(Read("{ htmlgump 0 0 90 20 0 0 0 }", "<BASEFONT COLOR=#FFCC00>a &lt;b&gt;<br>c</BASEFONT>"), GumpElementKind.Html)
+        is { Color: "ffcc00", Text: "a &lt;b&gt;\nc" }, "BASEFONT colours it, and what looks like a tag after that is text");
+    ShardGump book = Read("{ htmlgump 10 10 200 100 0 1 1 }", "words");
+    Check(Only(book, GumpElementKind.Panel) is { X: 10, Width: 184, Height: 100 }, "a background is a sheet under the text");
+    Check(Only(book, GumpElementKind.Html) is { X: 14, Width: 192, Color: "010101" } && book.Scrolled.Count == 1, "black on it, with a scroll bar");
+    Check(Only(Read("{ htmlgump 0 0 90 20 0 0 1 }", "words"), GumpElementKind.Html).Color == "ffffff", "white with a scroll bar and no sheet");
+    Check(ShardGump.FromColor16(0x7C00) == "ff0000" && ShardGump.FromColor16(0x001F) == "0000ff", "a 15-bit colour is red first");
+
+    // What stays classic, whole.
+    Check(Read("{ resizepic 0 0 5054 100 100 }{ gumppic 10 10 2001 hue=33 }") == null && why == "gumppic 10 10 2001 hue=33", "a command without a native control, which it names");
+    Check(Read("{ resizepic 0 0 5054 100 100 }{ xmfhtmlgump 0 0 50 20 7 0 0 }") == null, "a number the client has no text for");
+    Check(Read("{ button 0 0 9999 9999 1 0 1 }") == null, "a picture the client does not have");
+    Check(Read("{ xmfhtmlgump 0 0 50 20 none 0 0 }") == null && Read("{ text 0 0 0 9 }", "only one line") == null, "an argument that is no number or no line");
+    Check(Read("not a layout") == null && Read("") == null && Read("{ noclose }") == null, "a layout with nothing to draw");
+
+    Check(ShardGump.LabelHue(0) == 1 && ShardGump.LabelHue(33) == 34, "labels draw the layout hue plus one");
+    Check(ShardGump.Hex(0x00332211) == "112233", "a 0x00BBGGRR hue colour reads as RRGGBB");
 }
+
+// Two clients of one computer never share a copy of a shard's maps (#42). A lock belongs to the
+// open file, so this program stands in for the other client.
 {
-    // A hued gumppic is still raw in GUO's codec: the whole gump stays classic.
-    Check(ShardGumpDocument.FromServer(1, "{ resizepic 0 0 5054 100 100 }{ gumppic 10 10 2001 hue=33 }", new string[0], null) == null,
-        "a command without a native control keeps the gump classic");
-    Check(ShardGumpDocument.FromServer(1, "{ resizepic 0 0 5054 100 100 }{ xmfhtmlgump 0 0 50 20 1011036 0 0 }", new string[0], null) == null,
-        "cliloc text keeps the gump classic");
-    Check(ShardGumpDocument.FromServer(1, "{ text 0 0 0 9 }", new[] { "only one line" }, null) == null,
-        "a text index outside the table keeps the gump classic");
-    Check(ShardGumpDocument.FromServer(1, "not a layout", new string[0], null) == null, "a malformed layout keeps the gump classic");
-    Check(ShardGumpDocument.FromServer(1, "", new string[0], null) == null, "an empty layout keeps the gump classic");
-}
-{
-    Check(ShardGumpDocument.LabelHue(0) == 1 && ShardGumpDocument.LabelHue(33) == 34, "labels draw the layout hue plus one");
-    Check(ShardGumpDocument.Hex(0x00332211) == "112233", "a 0x00BBGGRR hue colour reads as RRGGBB");
+    string root = Directory.CreateTempSubdirectory("notatree_tests").FullName;
+    try
+    {
+        string folder = Path.Combine(root, "Shard-maps");
+        FileStream Other(string name)
+        {
+            Directory.CreateDirectory(Path.Combine(root, name));
+            return new FileStream(Path.Combine(root, name, OwnCopy.LockName), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        }
+
+        Check(OwnCopy.Claim(null) == null, "a shard with no valid name has no folder");
+        Check(OwnCopy.Claim(folder) == folder && Directory.Exists(folder), "a client alone has the folder itself");
+        Check(OwnCopy.Claim(folder) == folder, "and the same when it enters again");
+        OwnCopy.ReleaseAll();
+        using (Other("Shard-maps"))
+        {
+            using (Other("Shard-maps-2"))
+            {
+                Check(OwnCopy.Claim(folder) == folder + "-3", "the third client has the third folder");
+            }
+
+            Check(OwnCopy.Claim(folder) == folder + "-3", "and keeps it when another is free");
+            Check(OwnCopy.Claim(folder + "B") == folder + "B", "another shard's folder is another");
+            OwnCopy.ReleaseAll();
+            Check(OwnCopy.Claim(folder) == folder + "-2", "a new client takes the first that is free");
+            OwnCopy.ReleaseAll();
+        }
+
+        Check(OwnCopy.Claim(folder) == folder, "the first folder is free once its client ended");
+        OwnCopy.ReleaseAll();
+        File.WriteAllText(Path.Combine(root, "file"), "");
+        string under = Path.Combine(root, "file", "Shard-maps");
+        Check(OwnCopy.Claim(under) == under, "a folder nobody can make is the caller's to refuse");
+    }
+    finally
+    {
+        OwnCopy.ReleaseAll();
+        Directory.Delete(root, true);
+    }
 }
 
 Console.WriteLine($"notatree_tests: {checks} checks passed");

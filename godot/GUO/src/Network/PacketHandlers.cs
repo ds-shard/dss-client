@@ -4828,6 +4828,11 @@ namespace GUO.Network
 
                     break;
 
+                case Notatree.Miasma.MiasmaFilter.Subcommand: // notatree #21
+                    Notatree.Miasma.MiasmaFilter.OnUpdate(ref p);
+
+                    break;
+
                 default:
                     Log.Warn($"Unhandled 0xBF - sub: {cmd.ToHex()}");
 
@@ -6638,7 +6643,7 @@ namespace GUO.Network
             string[] lines
         )
         {
-            if (GUO.Notatree.Gumps.NativeShardGumps.TryOpen(world, sender, gumpID, layout, lines))
+            if (GUO.Notatree.Gumps.NativeShardGumps.TryOpen(world, sender, gumpID, x, y, layout, lines))
                 return null;
 
             List<string> cmdlist = _parser.GetTokens(layout);

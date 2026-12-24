@@ -33,9 +33,9 @@ namespace GUO.Notatree.Agent.Capabilities
     /// asking the same questions of the same data, only against a snapshot.
     ///
     /// Two layers, because they change on different clocks. Land and statics are build-time data
-    /// (map0.mul / statics0.mul): a chunk's copy is made once per session, on the game thread,
-    /// and kept - it can never go stale, and a plan over ground already copied costs the game
-    /// thread nothing for it. Items, mobiles and house pieces do change, so they are not cached
+    /// (map0.mul / statics0.mul): a chunk's copy is made once, on the game thread, and kept, so a
+    /// plan over ground already copied costs the game thread nothing for it. Only a shard that
+    /// sends its land (<c>UltimaLive.cs</c>) changes it, and says so (<see cref="Forget"/>). Items, mobiles and house pieces do change, so they are not cached
     /// here at all: <see cref="DynamicSnapshot"/> copies them per plan straight out of the world's
     /// own lists (World.Items, World.Mobiles, HouseManager), which needs no chunk to be loaded and
     /// costs one linear pass over what the client tracks (~2,200 items in a town, well under a
@@ -112,6 +112,24 @@ namespace GUO.Notatree.Agent.Capabilities
         /// <summary>True when the chunk holding (x, y) has been copied. Any thread.</summary>
         public static bool IsResident(int map, int x, int y) =>
             x < 0 || y < 0 || _static.ContainsKey(ChunkKey(map, x >> 3, y >> 3));
+
+        /// <summary>
+        /// Drops the copies a new block of land or statics makes wrong: its own, and those around
+        /// it, whose edges slope to it. The next plan copies them again. Any thread.
+        /// </summary>
+        public static void Forget(int map, int cx, int cy)
+        {
+            for (int x = cx - 1; x <= cx + 1; x++)
+            {
+                for (int y = cy - 1; y <= cy + 1; y++)
+                {
+                    if (x >= 0 && y >= 0)
+                    {
+                        _static.TryRemove(ChunkKey(map, x, y), out _);
+                    }
+                }
+            }
+        }
 
         /// <summary>Drops every copy. Any thread. Not needed on a map change - the key carries the map.</summary>
         public static void Clear() => _static.Clear();

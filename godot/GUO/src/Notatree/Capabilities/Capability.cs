@@ -39,6 +39,9 @@ namespace GUO.Notatree.Capabilities
         SlotsExt = 1u << 7,
 
         /// <summary>Bit 8: draws the body scale of <c>0xBF 0x4E55</c> (`Notatree/Body/`, RFC-0041 §1).</summary>
-        BodyScale = 1u << 8
+        BodyScale = 1u << 8,
+
+        /// <summary>Bit 9: draws the miasma's grey, <c>0xBF 0x4E56</c> (`Notatree/Miasma/`, RFC-0033 §1).</summary>
+        MiasmaGrey = 1u << 9
     }
 }

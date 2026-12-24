@@ -177,8 +177,11 @@ class TestClient:
         ]  # fmt: skip
 
     def environment(self) -> dict:
-        """The client's environment: the password goes here, never on the command line."""
+        """The client's environment: the password goes here, never on the command line. Its own
+        data (the maps a live shard changes, `UltimaLive.cs`) stays in its directory too, off the
+        player's and away from the other clients'."""
         env = dict(os.environ)
+        env["XDG_DATA_HOME"] = str(self.path("data"))
         env["UO_SHARD_OWNER"] = self.account
         env["UO_SHARD_OWNER_PASSWORD"] = self.password
         return env

@@ -50,6 +50,7 @@ class LauncherTest(unittest.TestCase):
             env = client.environment()
             self.assertEqual(env["UO_SHARD_OWNER"], client.account)
             self.assertEqual(env["UO_SHARD_OWNER_PASSWORD"], client.password)
+            self.assertEqual(Path(env["XDG_DATA_HOME"]).parent, client.workdir)
             for flag in ("--cmdfile=", "--logfile=", "--statefile=", "--worldfile="):
                 arg = next(a for a in after if a.startswith(flag))
                 path = Path(arg[len(flag):])

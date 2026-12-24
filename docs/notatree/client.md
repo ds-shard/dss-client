@@ -235,6 +235,7 @@ aliases. Serials are the `0x...` ids that `mobiles`, `items` and `inv` print nex
 | `say <text>`                                        | Speak. `say bank` opens your bank box next to a bank. |
 | `whisper <text>` / `yell <text>` / `emote <text>`   | The other speech kinds.                               |
 | `party <text>` / `guild <text>` / `alliance <text>` | Party, guild and alliance chat.                       |
+| `partybox <text>`                                   | `/<text>` in the chat box: `add`, `accept`, `loot`…   |
 
 **Shops and trades**
 
@@ -286,16 +287,15 @@ jq -c .nav /tmp/cuostate.json          # {"active":false,"status":"arrived",...}
 
 ## Shard gumps as Godot controls
 
-Started with `--native-gumps` after `--` (or `NOTATREE_NATIVE_GUMPS=1` in the environment), the
-client draws the shard's gumps (`0xB0`, `0xDD`) with Godot Control nodes: GUO's
-`AuthoredGumpView`, your client's own gump art and UoTheme's unicode font. It is off by default.
+The client draws the shard's gumps (`0xB0`, `0xDD`) with Godot Control nodes, in your client's own
+gump art and font. They keep a classic gump's manners: drag one by any part that is not a control,
+right-click or press Esc to close it (which answers the shard with button 0), and go on playing
+around it. `--no-native-gumps` after `--` (or `NOTATREE_NATIVE_GUMPS=0`) goes back to ClassicUO's.
 
-- A gump with a command that has no native control yet (a hued `gumppic`, `xmfhtmlgump`, item art,
-  tooltips) is drawn the classic way, whole. So every gump still works with the option on.
-- The window is GUO's authored-gump card: one at a time, centred, modal. Closing it without a choice
-  answers the shard with button 0, as a right-click on a classic gump does.
-- The agent and the testers read ClassicUO's gumps, so they do not see native ones. Leave the option
-  off for them.
+- A gump with a command that has no native control yet (a hued `gumppic`, item art, tooltips) is
+  drawn the classic way, whole, so every gump works.
+- The agent and the testers read ClassicUO's gumps and do not see native ones. Under `--agent` the
+  classic ones stay, unless you add `--native-gumps`. A touch screen always has the classic ones.
 
 ## Map data
 
