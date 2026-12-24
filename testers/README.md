@@ -72,6 +72,13 @@ stock map had and the shard does not may still stand.
 It needs a notatree-uo `main` from 2026-12-24 or later (`live_map`). With an older one it fails,
 and says where the explorer got stuck.
 
+`python3 -m testers floor_changes` checks that the first floor takes other tunnels each cycle
+(notatree-uo RFC-0040 §3), on a shard whose clock leaps (`labyrinth_hurry`). The explorer runs to
+a corner of the chamber it arrived in, is cast out, goes down again in the next cycle and runs to
+the same corner. Its client must hold and draw the new walls there, and none of the old. It needs a
+notatree-uo with dss#204's third slice; with an older one it fails with "the client holds the first
+cycle's land in the second".
+
 ## Verbs
 
 `python3 -m testers grapple` runs `verbs/grapple/` (notatree-uo RFC-0041 §3): one player says
