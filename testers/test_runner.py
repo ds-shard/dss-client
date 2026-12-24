@@ -86,6 +86,30 @@ class CoreTest(unittest.TestCase):
         self.assertFalse(walk.bare((10, {"Wet"}, [])))
 
 
+class RafdoniaTest(unittest.TestCase):
+    def setUp(self):
+        self.tester = next(t for t in discover() if t.name == "portal_loop")
+
+    def test_the_tester_finds_portals_and_protocol_errors(self):
+        module = self.tester.module
+        rows = {
+            8: ["Tile (8, 5):", "  item   0x0F6C z=0    h=0   serial=0x4000000C ArticleA"],
+            13: ["Tile (13, 5):", "  item   0x0F6C z=0    h=0   serial=0x4000000D ArticleA"],
+        }
+
+        class Uo:
+            pos = (10, 5, 0)
+
+            def call(self, line):
+                return rows.get(int(line.split()[1]), ["  land   0x0203 z=0    None"])
+
+        self.assertEqual(module.portals(Uo()), [(8, 5), (13, 5)])
+        client = "| Warning | Dropped packet ID: 1C | bad dynamic len: 2\n| Info | Unhandled joy\n"
+        shard = " WARN uo_net::session: bad length\n WARN uo_world::creatures: no place to stand\n"
+        self.assertEqual(len(module.protocol_errors(client, "")), 1)
+        self.assertEqual(module.protocol_errors("", shard), ["WARN uo_net::session: bad length"])
+
+
 class RefusalTest(unittest.TestCase):
     LOG = ("INFO uo_world::session: rejected login: too many password checks running "
            "session=SessionId(1) username=speaker\n")

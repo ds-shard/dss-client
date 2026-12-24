@@ -1,0 +1,22 @@
+# A party's loot choice is the same on the screen and on the shard (dss-client#41, RFC-0043 §3).
+name = "party_loot"
+tags = ["social"]
+rfcs = ["RFC-0030", "RFC-0043"]
+paths = [
+    "godot/GUO/src/Game/Managers/PartyManager.cs",
+    "godot/GUO/src/Game/UI/Gumps/SystemChatControl.cs",
+    "godot/GUO/src/Game/World.cs",
+    "notatree-uo:crates/uo-world/src/party.rs",
+]
+timeout = 180
+
+# Both start on the shard's spawn point.
+[[clients]]
+account = "ann"
+password = "ann"
+character = "Ann"
+
+[[clients]]
+account = "bob"
+password = "bob"
+character = "Bob"

@@ -29,9 +29,11 @@ namespace GUO.Notatree.Capabilities
 
         /// <summary>
         /// Bits this client supports. A shard feature adds its bit here when it lands: the agent
-        /// surface in `Notatree/Agent/` (notatree-guo #4) and body scale in `Notatree/Body/` (#20).
+        /// surface in `Notatree/Agent/` (notatree-guo #4), body scale in `Notatree/Body/` (#20) and the miasma's
+        /// grey in `Notatree/Miasma/` (#21).
         /// </summary>
-        public const Capability Supported = Capability.AgentSurface | Capability.BodyScale;
+        public const Capability Supported = Capability.AgentSurface | Capability.BodyScale
+            | Capability.MiasmaGrey;
 
         /// <summary>Bits the server accepted on this connection; none until it answers.</summary>
         public static Capability Accepted { get; private set; }
@@ -97,6 +99,7 @@ namespace GUO.Notatree.Capabilities
         {
             Accepted = Capability.None;
             Answered = false;
+            Miasma.MiasmaFilter.Reset();
         }
 
         /// <summary>The set as RFC-0017 names it, for logs: <c>none</c> when empty.</summary>
@@ -136,6 +139,7 @@ namespace GUO.Notatree.Capabilities
                 Capability.AgentSurface => "agent_surface",
                 Capability.SlotsExt => "slots_ext",
                 Capability.BodyScale => "body_scale",
+                Capability.MiasmaGrey => "miasma_grey",
                 _ => null
             };
     }

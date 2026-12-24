@@ -1,0 +1,21 @@
+# One player takes hold of another, who cannot walk until let go (RFC-0041 §3, `Grapple`).
+name = "grapple"
+tags = ["verbs"]
+rfcs = ["RFC-0041"]
+paths = [
+    "notatree-uo:crates/uo-ecsr/src/world/grapple.rs",
+    "notatree-uo:crates/uo-world/src/grapple.rs",
+    "notatree-uo:crates/uo-world/src/physical_verbs.rs",
+]
+timeout = 120
+
+# Both start on the shard's spawn point.
+[[clients]]
+account = "holder"
+password = "holder"
+character = "Holder"
+
+[[clients]]
+account = "held"
+password = "held"
+character = "Held"

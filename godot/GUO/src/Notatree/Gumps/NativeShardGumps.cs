@@ -142,13 +142,8 @@ namespace GUO.Notatree.Gumps
             return ShardGumpDocument.Hex(hues.GetPolygoneColor(16, ShardGumpDocument.LabelHue(layoutHue)));
         }
 
-        private static bool ReadEnabled()
-        {
-            foreach (string arg in OS.GetCmdlineUserArgs())
-                if (arg == "--native-gumps")
-                    return true;
-            string env = System.Environment.GetEnvironmentVariable("NOTATREE_NATIVE_GUMPS");
-            return env == "1" || string.Equals(env, "true", StringComparison.OrdinalIgnoreCase);
-        }
+        private static bool ReadEnabled() =>
+            PlayerOption.Read(OS.GetCmdlineUserArgs(), "native-gumps",
+                System.Environment.GetEnvironmentVariable("NOTATREE_NATIVE_GUMPS"), byDefault: false);
     }
 }
