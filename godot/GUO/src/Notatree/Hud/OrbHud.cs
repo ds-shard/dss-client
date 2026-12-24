@@ -27,6 +27,9 @@ namespace GUO.Notatree.Hud
 
         private const int Margin = 8;
 
+        /// <summary>Under the orbs: the line the player types on, which stays free.</summary>
+        private const int BottomMargin = 22;
+
         /// <summary>
         /// Adds the orbs under <paramref name="parent"/> unless the player switched them off. A touch
         /// screen has its stick and buttons in those corners, so there the player has to ask.
@@ -39,6 +42,21 @@ namespace GUO.Notatree.Hud
             parent.AddChild(new OrbHud { Name = "NotatreeOrbs" });
         }
 
+        private static OrbHud _current;
+
+        /// <summary>
+        /// How far right, in the client's own pixels, the messages above the chat line must start so
+        /// that the life orb does not cover them; 0 without orbs. <paramref name="x"/> is where the
+        /// chat area begins.
+        /// </summary>
+        public static int ChatIndent(int x)
+        {
+            if (_current is not { _life: not null } || !_current._layer.Visible)
+                return 0;
+            int edge = (2 * Margin + Side) * Math.Max(1, UoTheme.PixelScale);
+            return Math.Max(0, (int)(edge / GUO.Client.Game.DpiScale) - x);
+        }
+
         private CanvasLayer _layer;
         private Control _root;
         private Orb _life, _spirit;
@@ -49,6 +67,13 @@ namespace GUO.Notatree.Hud
             AddChild(_layer);
             _root = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
             _layer.AddChild(_root);
+            _current = this;
+        }
+
+        public override void _ExitTree()
+        {
+            if (_current == this)
+                _current = null;
         }
 
         /// <summary>
@@ -80,11 +105,12 @@ namespace GUO.Notatree.Hud
         private static void Place(Control c, bool left, int side)
         {
             int margin = Margin * Math.Max(1, UoTheme.PixelScale);
+            int bottom = BottomMargin * Math.Max(1, UoTheme.PixelScale);
             c.SetAnchorsPreset(left ? Control.LayoutPreset.BottomLeft : Control.LayoutPreset.BottomRight);
             c.OffsetLeft = left ? margin : -margin - side;
             c.OffsetRight = left ? margin + side : -margin;
-            c.OffsetTop = -margin - side;
-            c.OffsetBottom = -margin;
+            c.OffsetTop = -bottom - side;
+            c.OffsetBottom = -bottom;
         }
 
         public override void _Process(double delta)
