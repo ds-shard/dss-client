@@ -112,6 +112,12 @@ internal static class UoTheme
     {
         get
         {
+            // notatree: the player's own font, when there is one.
+            if (GUO.Notatree.Text.PlayerFont.Get() is { } own)
+            {
+                return own;
+            }
+
             if (_font == null)
             {
                 _font = BuildFont();

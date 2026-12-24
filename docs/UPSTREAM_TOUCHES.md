@@ -13,6 +13,7 @@ file that no longer differs. Keep each change as small as a hook into our own co
 | `godot/GUO/src/Client/GameController.cs` | One hook before the game's own input that hands a native shard gump the events meant for it (`Notatree/Gumps/ShardGumpWindow`, #33) |
 | `godot/GUO/src/Bootstrap/Main.cs` | One line in `_Ready` that attaches the agent node (`Notatree/Agent/AgentNode`, #4), and one that attaches the life and spirit orbs (`Notatree/Hud/OrbHud`, #35) |
 | `godot/GUO/src/Game/UltimaLive.cs` | A block the shard sends reloads also when it lost its last static or its chunk is not loaded, and `Notatree/LiveMap/` gives each running client a copy of the maps of its own; the agent's path planner forgets the block (#42) |
+| `godot/GUO/src/Input/Touch/UoTheme.cs` | One hook in `Font` that puts the player's own font, An Corp when it is installed, before the client's (`Notatree/Text/PlayerFont`, #49) |
 | `godot/GUO/src/Game/UI/Gumps/TradingGump.cs` | Exposes the other trader's name to the agent (#4) |
 | `godot/GUO/src/Game/UI/Gumps/SystemChatControl.cs` | `/loot` tells the shard, as the party window does (#41) |
 | `godot/GUO/src/Game/World.cs` | A logout switches the party's loot choice off, as the shard does (#41) |

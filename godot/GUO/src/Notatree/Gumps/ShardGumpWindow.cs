@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using Godot;
 using GUO.Game.Managers;
 using GUO.Input.Touch;
+using GUO.Notatree.Text;
 using GUO.UI.Authoring;
 
 namespace GUO.Notatree.Gumps
@@ -126,6 +127,7 @@ namespace GUO.Notatree.Gumps
         /// <summary>What the view does not know of a classic gump: its own switches, bare text, see-through panes.</summary>
         private void Style(Func<int, Texture2D> art)
         {
+            int size = PlayerFont.GumpSize(ShardGump.FontSize);
             foreach (GumpElement e in Document.Elements)
             {
                 if (!_view.Elements.TryGetValue(e.Id, out Control control))
@@ -154,10 +156,11 @@ namespace GUO.Notatree.Gumps
                     case Label label:
                         label.VerticalAlignment = VerticalAlignment.Top;
                         label.ClipText = ShardGump.IsCropped(e);
+                        label.AddThemeFontSizeOverride("font_size", size);
                         break;
                     case RichTextLabel html:
                         html.AddThemeColorOverride("default_color", Color.FromString(e.Color, Colors.White));
-                        html.AddThemeFontSizeOverride("normal_font_size", e.FontSize);
+                        html.AddThemeFontSizeOverride("normal_font_size", size);
                         html.ScrollActive = _gump.Scrolled.Contains(e.Id);
                         html.HorizontalAlignment = _gump.Centred.Contains(e.Id) ? HorizontalAlignment.Center : HorizontalAlignment.Left;
                         if (!html.ScrollActive)
@@ -167,6 +170,7 @@ namespace GUO.Notatree.Gumps
                         // It lies on the shard's own frame (usually resizepic 0x0BB8): no second box.
                         entry.AddThemeStyleboxOverride("normal", new StyleBoxEmpty());
                         entry.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
+                        entry.AddThemeFontSizeOverride("font_size", size);
                         break;
                 }
             }

@@ -12,6 +12,7 @@ using GUO.Notatree.Hud;
 using GUO.Notatree.LiveMap;
 using GUO.Notatree.Miasma;
 using GUO.Notatree.Mcp;
+using GUO.Notatree.Text;
 using GUO.UI.Authoring;
 
 int checks = 0;
@@ -244,6 +245,15 @@ foreach (byte sent in new byte[] { 0, 1 })
     Check(Read("0", false, "--no-orbs", "--orbs") && !Read("1", true, "--orbs", "--no-orbs"), "the last flag wins, over the environment too");
     Check(!Read("0", true) && !Read(" False ", true) && Read("1", false) && Read("TRUE", false), "the environment beats the default");
     Check(Read("", true) && Read("maybe", true) && Read(null, true, "--orbsy", "orbs"), "anything else asks for nothing");
+}
+
+// The player's own font: the last flag, else the environment, else the installed one.
+{
+    string[] none = Array.Empty<string>();
+    Check(FontPath.Asked(none, null) == null && FontPath.Asked(new[] { "--font=", "--fonts=x" }, " ") == null, "nobody asked for a file");
+    Check(FontPath.Asked(new[] { "--font=/a b.otf", "--font=/c.ttf" }, "/d.otf") == "/c.ttf", "the last flag wins, over the environment too");
+    Check(FontPath.Asked(new[] { "--orbs" }, "/d.otf") == "/d.otf", "the environment names a file");
+    Check(FontPath.SameFamily("AnCorp", "An Corp") && !FontPath.SameFamily("Noto Sans", "An Corp") && !FontPath.SameFamily(null, "An Corp"), "a font that only stands in is not An Corp");
 }
 
 // Shard gumps drawn natively (Notatree/Gumps): what goes native, and what stays classic.

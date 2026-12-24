@@ -297,6 +297,17 @@ around it. `--no-native-gumps` after `--` (or `NOTATREE_NATIVE_GUMPS=0`) goes ba
 - The agent and the testers read ClassicUO's gumps and do not see native ones. Under `--agent` the
   classic ones stay, unless you add `--native-gumps`. A touch screen always has the classic ones.
 
+## The font: An Corp
+
+What the client draws with Godot (the orbs, the shard's gumps, the login and settings cards) is
+written in [An Corp](https://blazetype.eu/typefaces/an-corp) when that font is installed on your
+computer. An Corp redraws the letters of Ultima Online's 1997 text font. It is a commercial font of
+Blaze Type, whose license does not let us hand it out, so you need your own copy. Without it, the
+client uses the bitmap letters of your own client data, the ones An Corp was drawn from.
+
+`--font=PATH` after `--` (or `NOTATREE_FONT=PATH`) takes any `.otf` or `.ttf` file instead. What
+ClassicUO draws itself, such as speech and the journal, keeps the classic letters.
+
 ## Life and spirit orbs
 
 The client shows hits and mana as two glass orbs in the bottom corners of the window, with stamina as
