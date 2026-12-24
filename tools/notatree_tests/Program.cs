@@ -6,6 +6,7 @@ using GUO.IO;
 using GUO.Notatree.Agent;
 using GUO.Notatree.Body;
 using GUO.Notatree.Capabilities;
+using GUO.Notatree.LiveMap;
 using GUO.Notatree.Miasma;
 using GUO.Notatree.Mcp;
 
@@ -229,6 +230,50 @@ foreach (byte sent in new byte[] { 0, 1 })
     reader.Feed("[10:00:00.000] [CMD] say hi");
     Check(!reader.Feed("[10:00:00.001] Someone: [CMD-END] say hi ok"), "the marker inside server text is not the end");
     Check(reader.Feed("[10:00:00.002] [CMD-END] say hi ok") && reader.Lines.Count == 1, "the real end bracket is");
+}
+
+// Two clients of one computer never share a copy of a shard's maps (#42). A lock belongs to the
+// open file, so this program stands in for the other client.
+{
+    string root = Directory.CreateTempSubdirectory("notatree_tests").FullName;
+    try
+    {
+        string folder = Path.Combine(root, "Shard-maps");
+        FileStream Other(string name)
+        {
+            Directory.CreateDirectory(Path.Combine(root, name));
+            return new FileStream(Path.Combine(root, name, OwnCopy.LockName), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        }
+
+        Check(OwnCopy.Claim(null) == null, "a shard with no valid name has no folder");
+        Check(OwnCopy.Claim(folder) == folder && Directory.Exists(folder), "a client alone has the folder itself");
+        Check(OwnCopy.Claim(folder) == folder, "and the same when it enters again");
+        OwnCopy.ReleaseAll();
+        using (Other("Shard-maps"))
+        {
+            using (Other("Shard-maps-2"))
+            {
+                Check(OwnCopy.Claim(folder) == folder + "-3", "the third client has the third folder");
+            }
+
+            Check(OwnCopy.Claim(folder) == folder + "-3", "and keeps it when another is free");
+            Check(OwnCopy.Claim(folder + "B") == folder + "B", "another shard's folder is another");
+            OwnCopy.ReleaseAll();
+            Check(OwnCopy.Claim(folder) == folder + "-2", "a new client takes the first that is free");
+            OwnCopy.ReleaseAll();
+        }
+
+        Check(OwnCopy.Claim(folder) == folder, "the first folder is free once its client ended");
+        OwnCopy.ReleaseAll();
+        File.WriteAllText(Path.Combine(root, "file"), "");
+        string under = Path.Combine(root, "file", "Shard-maps");
+        Check(OwnCopy.Claim(under) == under, "a folder nobody can make is the caller's to refuse");
+    }
+    finally
+    {
+        OwnCopy.ReleaseAll();
+        Directory.Delete(root, true);
+    }
 }
 
 Console.WriteLine($"notatree_tests: {checks} checks passed");

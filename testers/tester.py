@@ -24,8 +24,6 @@ tester.toml:
     [[creatures]]
     ...
     '''
-    maps = [0]                          # optional: facets the shard grows itself, whose map
-                                        # files the clients need (the runner's --shard-maps)
 
 test.py defines `run(t)`, called once every client is in the world, and may define
 `check_saved(t, world)`, called after the shard has stopped and saved, with its `SavedWorld`.
@@ -69,7 +67,6 @@ class Tester:
     timeout: float
     clients: List[ClientSpec]
     shard_config: str = ""
-    shard_maps: List[int] = field(default_factory=list)
     _module: Optional[ModuleType] = field(default=None, repr=False)
 
     @classmethod
@@ -99,7 +96,6 @@ class Tester:
             timeout=float(raw.get("timeout", 180)),
             clients=clients,
             shard_config=raw.get("shard", {}).get("config", ""),
-            shard_maps=list(raw.get("shard", {}).get("maps", [])),
         )
 
     @property

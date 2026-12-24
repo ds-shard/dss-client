@@ -260,15 +260,16 @@ namespace GUO.Game
 
                                 //update lookup AND index length on disk
                                 _UL._filesIdxStatics[mapId].WriteArray(block * 12, idxData);
+                        }
 
-                            Chunk mapChunk = world.Map.GetChunk(block);
+                        // notatree (dss-client#42): a block that lost its last static reloads like any
+                        // other, and one whose chunk is not loaded will load from its new index.
+                        _UL._ULMap.ReloadBlock(mapId, block);
+                        ForgetPaths(mapId, block);
+                        Chunk mapChunk = world.Map.GetChunk(block);
 
-                            if (mapChunk == null)
-                            {
-                                return;
-                            }
-
-                            LinkedList<int> linkedList = mapChunk.Node?.List;
+                        if (mapChunk != null)
+                        {
                             List<GameObject> gameObjects = new List<GameObject>();
 
                             for (int x = 0; x < 8; x++)
@@ -292,7 +293,6 @@ namespace GUO.Game
                             }
 
                             mapChunk.ClearForReload();
-                            _UL._ULMap.ReloadBlock(mapId, block);
                             mapChunk.Load(mapId);
 
                             //linkedList?.AddLast(c.Node);
@@ -412,7 +412,7 @@ namespace GUO.Game
 
                     //from byte 0x03 to 0x14 data is unused
                     p.Seek(15);
-                    string name = ValidatePath(p.ReadASCII());
+                    string name = Notatree.LiveMap.OwnCopy.Claim(ValidatePath(p.ReadASCII())); // notatree (dss-client#42)
 
                     if (string.IsNullOrWhiteSpace(name))
                     {
@@ -534,10 +534,18 @@ namespace GUO.Game
                     }
                 }
 
+                ForgetPaths(mapId, block);
                 UIManager.GetGump<MiniMapGump>()?.RequestUpdateContents();
 
                 //UIManager.GetGump<WorldMapGump>()?.UpdateMap();
             }
+        }
+
+        // notatree (dss-client#42): the agent plans its walks on copies of the land.
+        private static void ForgetPaths(int mapId, int block)
+        {
+            int rows = Client.Game.UO.FileManager.Maps.MapBlocksSize[mapId, 1];
+            Notatree.Agent.Capabilities.PathGrid.Forget(mapId, block / rows, block % rows);
         }
 
         private static ushort GetBlockCrc(World world, uint block)

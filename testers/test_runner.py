@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from testers.runner import RunOptions, discover, map_override, run_tester, select
+from testers.runner import RunOptions, discover, run_tester, select
 from testers.shard import ShardError, TestShard, server_command
 
 SPAWN = (1495, 1629, 10)
@@ -89,26 +89,6 @@ class CoreTest(unittest.TestCase):
 class RafdoniaTest(unittest.TestCase):
     def setUp(self):
         self.tester = next(t for t in discover() if t.name == "portal_loop")
-
-    def test_the_clients_get_the_map_files_of_the_shard(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            maps, workdir = Path(tmp) / "maps", Path(tmp) / "run"
-            maps.mkdir()
-            workdir.mkdir()
-            names = [f"{kind}{facet}.mul" for facet in (0, 1)
-                     for kind in ("map", "staidx", "statics")]
-            for folder in (None, maps):
-                with self.assertRaisesRegex(ShardError, ", ".join(names)):
-                    map_override(self.tester, folder, workdir)
-            for name in names:
-                (maps / name).touch()
-            lines = map_override(self.tester, maps, workdir).read_text().splitlines()
-            self.assertEqual(lines[0], f"map0.mul={(maps / 'map0.mul').resolve()}")
-            self.assertEqual(len(lines), 6)
-
-    def test_a_shard_on_the_client_data_needs_none(self):
-        login = next(t for t in discover() if t.name == "login")
-        self.assertIsNone(map_override(login, None, Path("/nowhere")))
 
     def test_the_tester_finds_portals_and_protocol_errors(self):
         module = self.tester.module

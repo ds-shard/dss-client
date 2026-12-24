@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import os
 import sys
 import tempfile
 import time
@@ -30,9 +29,6 @@ def main(argv=None) -> int:
                     help="UO client data for the clients (default: UO_CLIENT_DATA of the launchers)")
     ap.add_argument("--flat", action="store_true",
                     help="run the shard on a flat world instead of the client data's terrain")
-    ap.add_argument("--shard-maps", type=Path, default=os.environ.get("NOTATREE_SHARD_MAPS"),
-                    metavar="DIR", help="map files of the facets the shard grows itself, for the "
-                    "testers that need them (default: $NOTATREE_SHARD_MAPS)")
     ap.add_argument("--dir", type=Path, help="where the runs go (default: a new temporary dir)")
     ap.add_argument("--window", action="store_true", help="clients with a window, not --headless")
     ap.add_argument("--no-build", action="store_true", help="skip building the client first")
@@ -69,7 +65,6 @@ def main(argv=None) -> int:
         uo_directory=args.uo_directory,
         data_dir=None if args.flat else args.uo_directory,
         window=args.window,
-        shard_maps=args.shard_maps,
     )
     verdicts = run_all(testers, base, options)
     failed = [v for v in verdicts if not v.passed]

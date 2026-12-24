@@ -10,18 +10,23 @@ the Blue portal.
 """
 
 import re
+import struct
 import time
+from pathlib import Path
 
 CHARACTER = "Explorer"
 NPCS = ("Ilda the priest", "Tobias the innkeeper")
 PORTAL = "0x0F6C"  # uo_ecsr::PORTAL_GRAPHIC
 PLAZA_MAP, FLOOR_MAP = 0, 1  # floor N of the Labyrinth is facet N
+FLOOR_ROWS = 512  # blocks from north to south
 SIGHT = 6  # tiles east and west of the start that are searched for portals
 # Where explorers arrive on the first floor: four spots in each corner's chamber (RFC-0045 §3,
 # `data/floors/floor1_crystal_cavern.toml`), as the x and the y each corner has.
 CORNERS = (((100, 172), (106, 174)), ((1874, 1942), (100, 172)),
            ((98, 166), (1882, 1950)), ((1868, 1940), (1876, 1948)))
+STOCK_STATICS = 1  # the corner where the stock map has statics the floor has none of, its north-east
 ARRIVAL_SPREAD = 8  # tiles around a spot that arrivals fall on
+LEG = 16  # tiles; a live shard sends the land 24 tiles ahead
 
 CLIENT_ERROR = re.compile(
     r"Dropped packet|bad dynamic len|Unhandled 0x|Unknown packet|[Mm]alformed|socket error", re.I)
@@ -56,8 +61,55 @@ def step_away(t, uo, where):
     t.check(False, f"{where}: no walk from {(x, y)} arrived; tried {tried}")
 
 
-def cross_the_chamber(t, uo):
+def run_to(t, uo, spot):
+    """Run to `spot` in legs short enough for the land a live shard sent ahead of the player."""
+    t.in_time(f"the run to {spot}")
+    while (left := max(abs(spot[0] - uo.x), abs(spot[1] - uo.y))) > LEG:
+        x = uo.x + round((spot[0] - uo.x) * LEG / left)
+        y = uo.y + round((spot[1] - uo.y) * LEG / left)
+        status = uo.goto(x, y).wait(timeout=20)
+        t.check(status == "arrived",
+                f"on the way to {spot} the run to {(x, y)} ended {status!r} at {tuple(uo.pos)}")
+    status = uo.gotoexact(*spot).wait(timeout=20)
+    t.check(status == "arrived" and tuple(uo.xy) == spot,
+            f"the run to {spot} ended {status!r} at {tuple(uo.pos)}")
+    t.note(f"ran to {tuple(uo.pos)}")
+
+
+def statics(folder, bx, by):
+    """The statics of a block of the first floor's map in `folder`, as (x, y, graphic)."""
+    with open(folder / f"staidx{FLOOR_MAP}.mul", "rb") as index:
+        index.seek((bx * FLOOR_ROWS + by) * 12)
+        at, size = struct.unpack("<II", index.read(8))
+    if at == 0xFFFFFFFF:
+        return set()
+    with open(folder / f"statics{FLOOR_MAP}.mul", "rb") as data:
+        data.seek(at)
+        return {(bx * 8 + x, by * 8 + y, f"0x{graphic:04X}")
+                for graphic, x, y, _, _ in struct.iter_unpack("<HBBbH", data.read(size))}
+
+
+def check_stock_land_gone(t, client):
+    """Where the client's install has statics and the shard's floor has none, none is drawn."""
+    (sent,) = client.path("data").glob("*-maps")
+    here = [part // 8 for part in client.uo.xy]
+    checked = 0
+    for bx in range(here[0] - 1, here[0] + 2):
+        for by in range(here[1] - 1, here[1] + 2):
+            stock = statics(Path(client.uo_directory), bx, by)
+            if not stock or statics(sent, bx, by):
+                continue
+            x, y, graphic = min(stock)
+            drawn = [line.strip() for line in client.uo.call(f"tiles {x} {y}")]
+            t.check(not any(line.startswith("static") for line in drawn),
+                    f"{graphic} of the stock map still stands at {(x, y)}: {drawn}")
+            checked += 1
+    return checked
+
+
+def cross_the_chamber(t, client):
     """Run around the four spots of the corner the explorer arrived in."""
+    uo = client.uo
     here = tuple(uo.xy)
     spots = [[(west, north), (east, north), (east, south), (west, south)]
              for (west, east), (north, south) in CORNERS]
@@ -65,12 +117,17 @@ def cross_the_chamber(t, uo):
             if max(abs(spot[0] - here[0]), abs(spot[1] - here[1])) <= ARRIVAL_SPREAD]
     t.check(near, f"arrived at {here}, which is by no corner of the floor")
     corner, at = near[0]
+    # Plan every run while the far land is still the stock map's: what the planner copies now
+    # must be forgotten when the shard sends the land.
+    for spot in corner:
+        uo.call(f"path {spot[0]} {spot[1]}")
+    cleared = 0
     for spot in corner[at + 1:] + corner[:at + 1]:
-        t.in_time(f"the run to {spot}")
-        status = uo.gotoexact(*spot).wait(timeout=40)
-        t.check(status == "arrived" and tuple(uo.xy) == spot,
-                f"the run to {spot} ended {status!r} at {tuple(uo.pos)}")
-        t.note(f"ran to {tuple(uo.pos)}")
+        run_to(t, uo, spot)
+        cleared += check_stock_land_gone(t, client)
+    t.note(f"{cleared} blocks lost every static of the stock map")
+    t.check(cleared or corner is not spots[STOCK_STATICS],
+            "no block of the north-east corner lost its statics: is the stock map still map 1?")
 
 
 def run(t):
@@ -97,7 +154,7 @@ def run(t):
 
     others = [m.name for m in uo.mobiles() if m.name and m.name != CHARACTER]
     t.check(not others, f"{others} wait where explorers arrive")
-    cross_the_chamber(t, uo)
+    cross_the_chamber(t, client)
     t.check(uo.map == FLOOR_MAP, f"the explorer left the first floor for map {uo.map}")
     time.sleep(1)  # the last step's answer
     t.stands = tuple(uo.pos)
