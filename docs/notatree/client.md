@@ -235,6 +235,7 @@ aliases. Serials are the `0x...` ids that `mobiles`, `items` and `inv` print nex
 | `say <text>`                                        | Speak. `say bank` opens your bank box next to a bank. |
 | `whisper <text>` / `yell <text>` / `emote <text>`   | The other speech kinds.                               |
 | `party <text>` / `guild <text>` / `alliance <text>` | Party, guild and alliance chat.                       |
+| `partybox <text>`                                   | `/<text>` in the chat box: `add`, `accept`, `loot`…   |
 
 **Shops and trades**
 

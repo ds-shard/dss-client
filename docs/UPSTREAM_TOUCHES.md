@@ -13,6 +13,8 @@ file that no longer differs. Keep each change as small as a hook into our own co
 | `godot/GUO/src/Bootstrap/Main.cs` | One line in `_Ready` that attaches the agent node (`Notatree/Agent/AgentNode`, #4) |
 | `godot/GUO/src/Game/UltimaLive.cs` | A block the shard sends reloads also when it lost its last static or its chunk is not loaded, and `Notatree/LiveMap/` gives each running client a copy of the maps of its own; the agent's path planner forgets the block (#42) |
 | `godot/GUO/src/Game/UI/Gumps/TradingGump.cs` | Exposes the other trader's name to the agent (#4) |
+| `godot/GUO/src/Game/UI/Gumps/SystemChatControl.cs` | `/loot` tells the shard, as the party window does (#41) |
+| `godot/GUO/src/Game/World.cs` | A logout switches the party's loot choice off, as the shard does (#41) |
 | `godot/GUO/src/Network/OutgoingPackets.cs` | Gump replies with no switches or text entries send zero counts instead of crashing (#4) |
 | `godot/GUO/src/Automation/McpHost.cs` | Lists and dispatches the `notatree_command` MCP tool (`Notatree/Mcp/AgentCommandTool`, #6) |
 | `godot/GUO/src/Game/GameObjects/Views/MobileView.cs` | Draws, bounds and picks a mobile at its body scale, around the feet, through the helpers in `Notatree/Body/Mobile.BodyScale.cs` (#20) |

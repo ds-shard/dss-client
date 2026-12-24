@@ -85,6 +85,12 @@ cycle's land in the second".
 `grapple` and picks another, whose client must know that it cannot walk and must stay where it is
 until the first says `let go`. It needs a shard with that verb (notatree-uo #210).
 
+## Social
+
+`python3 -m testers party_loot` runs `social/party_loot/`: two players form a party through the chat
+box, and every `/loot` must have the shard answer with the choice made on screen, in the next party
+and after a logout too (#41).
+
 ## Writing a tester
 
 A tester is a folder anywhere under `testers/` with a `tester.toml` (what it covers, its clients,
