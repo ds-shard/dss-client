@@ -297,6 +297,14 @@ around it. `--no-native-gumps` after `--` (or `NOTATREE_NATIVE_GUMPS=0`) goes ba
 - The agent and the testers read ClassicUO's gumps and do not see native ones. Under `--agent` the
   classic ones stay, unless you add `--native-gumps`. A touch screen always has the classic ones.
 
+## Life and spirit orbs
+
+The client shows hits and mana as two glass orbs in the bottom corners of the window, with stamina as
+a gold arc around the life orb. The liquid turns green when you are poisoned, pale and still when you
+are paralysed, and drains when you die. The orbs read the stats the shard already sends and take no
+clicks. `--no-orbs` after `--` (or `NOTATREE_ORBS=0`) leaves them out. On a touch screen, whose
+controls are in the same corners, they are off until you ask with `--orbs`.
+
 ## Map data
 
 `closest`, `findpoi` and `goto <place>` need landmark data for your shard's map: where the banks,
