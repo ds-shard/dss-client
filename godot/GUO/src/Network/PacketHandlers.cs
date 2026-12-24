@@ -4243,6 +4243,9 @@ namespace GUO.Network
                     uint ser = p.ReadUInt32BE();
                     int button = (int)p.ReadUInt32BE();
 
+                    if (GUO.Notatree.Gumps.NativeShardGumps.TryClose(ser, button))
+                        break;
+
                     LinkedListNode<Gump> first = UIManager.Gumps.First;
 
                     while (first != null)
@@ -6640,6 +6643,9 @@ namespace GUO.Network
             string[] lines
         )
         {
+            if (GUO.Notatree.Gumps.NativeShardGumps.TryOpen(world, sender, gumpID, x, y, layout, lines))
+                return null;
+
             List<string> cmdlist = _parser.GetTokens(layout);
             int cmdlen = cmdlist.Count;
 

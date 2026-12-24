@@ -931,6 +931,12 @@ namespace GUO
                 GetViewport().SetInputAsHandled();
                 return;
             }
+            // notatree #33: a shard gump drawn with Godot controls takes what is meant for it.
+            if (GUO.Notatree.Gumps.ShardGumpWindow.HandleInput(@event))
+            {
+                GetViewport().SetInputAsHandled();
+                return;
+            }
             if (!(GUO.Input.Touch.TouchInput.Enabled && GUO.Input.Touch.TouchInput.Handle(@event)))
             {
                 GodotInput.Handle(@event);

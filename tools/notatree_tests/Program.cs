@@ -7,10 +7,12 @@ using GUO.Notatree;
 using GUO.Notatree.Agent;
 using GUO.Notatree.Body;
 using GUO.Notatree.Capabilities;
+using GUO.Notatree.Gumps;
 using GUO.Notatree.Hud;
 using GUO.Notatree.LiveMap;
 using GUO.Notatree.Miasma;
 using GUO.Notatree.Mcp;
+using GUO.UI.Authoring;
 
 int checks = 0;
 void Check(bool condition, string message) { checks++; if (!condition) throw new Exception("FAIL: " + message); }
@@ -242,6 +244,63 @@ foreach (byte sent in new byte[] { 0, 1 })
     Check(Read("0", false, "--no-orbs", "--orbs") && !Read("1", true, "--orbs", "--no-orbs"), "the last flag wins, over the environment too");
     Check(!Read("0", true) && !Read(" False ", true) && Read("1", false) && Read("TRUE", false), "the environment beats the default");
     Check(Read("", true) && Read("maybe", true) && Read(null, true, "--orbsy", "orbs"), "anything else asks for nothing");
+}
+
+// Shard gumps drawn natively (Notatree/Gumps): what goes native, and what stays classic.
+{
+    var art = new GumpArt
+    {
+        TextColor = hue => hue == 0 ? "102030" : "ffffff",
+        Cliloc = number => number switch { 1044002 => "<CENTER>BLACKSMITHY MENU</CENTER>", 1011036 => "OKAY", _ => null },
+        Size = id => id == 9999 ? (0, 0) : (30, 22),
+    };
+    string why = null;
+    ShardGump Read(string layout, params string[] lines) => ShardGump.Read(layout, lines, art, out why);
+    GumpElement Only(ShardGump gump, GumpElementKind kind) => gump.Document.Elements.Single(e => e.Kind == kind);
+
+    ShardGump menu = Read("{ page 0 }{ resizepic 0 0 5054 300 200 }{ text 20 15 0 0 }"
+        + "{ resizepic 20 40 3000 200 24 }{ textentry 24 42 190 20 0 7 1 }"
+        + "{ button 20 160 247 248 1 0 1 }{ button 120 160 241 242 1 0 0 }{ checkbox 20 80 210 211 0 5 }",
+        "Where to?", "Britain");
+    Check(menu != null && menu.CanClose && menu.CanMove, "a gump of known commands is drawn natively");
+    Check(!menu.Document.Modern && menu.Document.Name == "", "classic art, no title");
+    Check(menu.Document.Width == 300 && menu.Document.Height == 200, "the window is as big as its frame, not the editor canvas");
+    Check(menu.Document.Elements.Count(e => e.Kind == GumpElementKind.Panel) == 2, "the frames keep their art");
+    GumpElement heading = Only(menu, GumpElementKind.Label);
+    Check(heading.Text == "Where to?" && heading.Color == "102030" && heading.FontSize == ShardGump.FontSize, "a label takes the text, colour and size of a classic one");
+    Check(Only(menu, GumpElementKind.TextEntry) is { EntryId: 7, Text: "Britain" }, "a text entry keeps its id and starting text");
+    Check(menu.Document.Elements.Count(e => e.Kind == GumpElementKind.Button && !e.PageButton && e.Width == 30 && e.Height == 22) == 2, "a button is as big as its picture");
+    Check(Only(menu, GumpElementKind.CheckBox).ReplyId == 5, "a switch keeps its id");
+    Check(Read("{ resizepic 0 0 5054 300 200 }{ text 250 0 0 0 }", new string('w', 40)).Document.Width == 300, "a long line does not widen the frame");
+    Check(Read("{ noclose }{ nomove }{ resizepic 0 0 5054 9 9 }") is { CanClose: false, CanMove: false }, "the shard may forbid closing and moving");
+
+    // The shard's own craft menu: text by number, tiled black panes the world shows through.
+    ShardGump craft = Read("{ resizepic 0 0 5054 530 437 }{ gumppictiled 10 10 510 22 2624 }{ gumppictiled 10 500 9 9 2624 }"
+        + "{ checkertrans 10 10 510 417 }{ xmfhtmlgumpcolor 10 12 510 20 1044002 0 0 32767 }{ button 15 402 4017 4019 1 0 0 }\0");
+    GumpElement title = Only(craft, GumpElementKind.Html);
+    Check(title.Text == "BLACKSMITHY MENU" && title.Color == "ffffff" && title.Width == 510 && craft.Centred.Contains(title.Id), "text by number, its colour and its middle");
+    Check(craft.Shades.Count == 1 && craft.Faded.Count == 2, "a see-through pane fades what is under it, and only that");
+    Check(!craft.Faded.Contains(title.Id) && craft.Scrolled.Count == 0, "and not what comes after it");
+    Check(Only(Read("{ xmfhtmlgump 5 5 200 20 1011036 0 0 }"), GumpElementKind.Html) is { Text: "OKAY", Color: "010101" }, "text by number is black by itself");
+
+    // A block of HTML: its colour, its parchment and its scroll bar.
+    Check(Only(Read("{ htmlgump 0 0 90 20 0 0 0 }", "<BASEFONT COLOR=#FFCC00>a &lt;b&gt;<br>c</BASEFONT>"), GumpElementKind.Html)
+        is { Color: "ffcc00", Text: "a &lt;b&gt;\nc" }, "BASEFONT colours it, and what looks like a tag after that is text");
+    ShardGump book = Read("{ htmlgump 10 10 200 100 0 1 1 }", "words");
+    Check(Only(book, GumpElementKind.Panel) is { X: 10, Width: 184, Height: 100 }, "a background is a sheet under the text");
+    Check(Only(book, GumpElementKind.Html) is { X: 14, Width: 192, Color: "010101" } && book.Scrolled.Count == 1, "black on it, with a scroll bar");
+    Check(Only(Read("{ htmlgump 0 0 90 20 0 0 1 }", "words"), GumpElementKind.Html).Color == "ffffff", "white with a scroll bar and no sheet");
+    Check(ShardGump.FromColor16(0x7C00) == "ff0000" && ShardGump.FromColor16(0x001F) == "0000ff", "a 15-bit colour is red first");
+
+    // What stays classic, whole.
+    Check(Read("{ resizepic 0 0 5054 100 100 }{ gumppic 10 10 2001 hue=33 }") == null && why == "gumppic 10 10 2001 hue=33", "a command without a native control, which it names");
+    Check(Read("{ resizepic 0 0 5054 100 100 }{ xmfhtmlgump 0 0 50 20 7 0 0 }") == null, "a number the client has no text for");
+    Check(Read("{ button 0 0 9999 9999 1 0 1 }") == null, "a picture the client does not have");
+    Check(Read("{ xmfhtmlgump 0 0 50 20 none 0 0 }") == null && Read("{ text 0 0 0 9 }", "only one line") == null, "an argument that is no number or no line");
+    Check(Read("not a layout") == null && Read("") == null && Read("{ noclose }") == null, "a layout with nothing to draw");
+
+    Check(ShardGump.LabelHue(0) == 1 && ShardGump.LabelHue(33) == 34, "labels draw the layout hue plus one");
+    Check(ShardGump.Hex(0x00332211) == "112233", "a 0x00BBGGRR hue colour reads as RRGGBB");
 }
 
 // The life and spirit orbs (Notatree/Hud): what each one shows.

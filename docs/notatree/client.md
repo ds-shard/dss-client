@@ -285,6 +285,18 @@ jq -r '"\(.charName) \(.hits)/\(.maxHits) hp at (\(.charPosX), \(.charPosY))"' /
 jq -c .nav /tmp/cuostate.json          # {"active":false,"status":"arrived",...}
 ```
 
+## Shard gumps as Godot controls
+
+The client draws the shard's gumps (`0xB0`, `0xDD`) with Godot Control nodes, in your client's own
+gump art and font. They keep a classic gump's manners: drag one by any part that is not a control,
+right-click or press Esc to close it (which answers the shard with button 0), and go on playing
+around it. `--no-native-gumps` after `--` (or `NOTATREE_NATIVE_GUMPS=0`) goes back to ClassicUO's.
+
+- A gump with a command that has no native control yet (a hued `gumppic`, item art, tooltips) is
+  drawn the classic way, whole, so every gump works.
+- The agent and the testers read ClassicUO's gumps and do not see native ones. Under `--agent` the
+  classic ones stay, unless you add `--native-gumps`. A touch screen always has the classic ones.
+
 ## Life and spirit orbs
 
 The client shows hits and mana as two glass orbs in the bottom corners of the window, with stamina as
