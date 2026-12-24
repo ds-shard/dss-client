@@ -95,14 +95,16 @@ class RafdoniaTest(unittest.TestCase):
             maps, workdir = Path(tmp) / "maps", Path(tmp) / "run"
             maps.mkdir()
             workdir.mkdir()
+            names = [f"{kind}{facet}.mul" for facet in (0, 1)
+                     for kind in ("map", "staidx", "statics")]
             for folder in (None, maps):
-                with self.assertRaisesRegex(ShardError, "map0.mul, staidx0.mul, statics0.mul"):
+                with self.assertRaisesRegex(ShardError, ", ".join(names)):
                     map_override(self.tester, folder, workdir)
-            for name in ("map0.mul", "staidx0.mul", "statics0.mul"):
+            for name in names:
                 (maps / name).touch()
             lines = map_override(self.tester, maps, workdir).read_text().splitlines()
             self.assertEqual(lines[0], f"map0.mul={(maps / 'map0.mul').resolve()}")
-            self.assertEqual(len(lines), 3)
+            self.assertEqual(len(lines), 6)
 
     def test_a_shard_on_the_client_data_needs_none(self):
         login = next(t for t in discover() if t.name == "login")

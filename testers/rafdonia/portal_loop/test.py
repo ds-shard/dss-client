@@ -3,8 +3,9 @@
 
 The explorer enters on the plaza, sees the priest and the innkeeper at their posts and the two
 portals, walks a few steps, then walks onto the Blue one: the western of the pair. The shard moves
-it to the first floor, where it walks again and trades blows with a creature. Neither side may log
-a protocol error, and the shard must have saved the explorer on that floor with its entry through
+it to a corner of the first floor, the Crystal Cavern, with no creature in sight. It runs across
+that corner's chamber, which client and shard must read alike. Neither side may log a protocol
+error, and the shard must have saved the explorer where the client stands, with its entry through
 the Blue portal.
 """
 
@@ -16,7 +17,11 @@ NPCS = ("Ilda the priest", "Tobias the innkeeper")
 PORTAL = "0x0F6C"  # uo_ecsr::PORTAL_GRAPHIC
 PLAZA_MAP, FLOOR_MAP = 0, 1  # floor N of the Labyrinth is facet N
 SIGHT = 6  # tiles east and west of the start that are searched for portals
-GUARDIAN = "the Deathfiend"  # the floor's guardian: fought only when nothing else is around
+# Where explorers arrive on the first floor: four spots in each corner's chamber (RFC-0045 §3,
+# `data/floors/floor1_crystal_cavern.toml`), as the x and the y each corner has.
+CORNERS = (((100, 172), (106, 174)), ((1874, 1942), (100, 172)),
+           ((98, 166), (1882, 1950)), ((1868, 1940), (1876, 1948)))
+ARRIVAL_SPREAD = 8  # tiles around a spot that arrivals fall on
 
 CLIENT_ERROR = re.compile(
     r"Dropped packet|bad dynamic len|Unhandled 0x|Unknown packet|[Mm]alformed|socket error", re.I)
@@ -51,47 +56,21 @@ def step_away(t, uo, where):
     t.check(False, f"{where}: no walk from {(x, y)} arrived; tried {tried}")
 
 
-def foes(uo):
-    """The creatures in view, nearest first, the guardian last."""
-    seen = [m for m in uo.mobiles() if m.name and m.name != CHARACTER]
-    return sorted(seen, key=lambda m: (m.name == GUARDIAN, m.distance))
-
-
-def find_foe(t, uo):
-    """A creature in view, walking around for one if none is."""
-    x, y, _ = uo.pos
-    for dx, dy in ((0, 0), (10, 0), (0, 10), (-10, 0), (0, -10)):
-        t.in_time("looking for a creature")
-        if (dx, dy) != (0, 0):
-            uo.goto(x + dx, y + dy).wait(timeout=10)
-        if uo.wait(lambda: foes(uo), timeout=4):
-            return foes(uo)[0]
-    t.check(False, f"no creature within sight of {(x, y)} on the first floor")
-
-
-def fight(t, uo):
-    """Close with a creature and fight until a blow lands on either side."""
-    foe = find_foe(t, uo)
-    before = uo.hp
-    uo.war(True)
-    uo.attack(foe.serial)
-    end = time.monotonic() + 60
-    while time.monotonic() < end:
-        t.in_time("the fight")
-        now = next((m for m in uo.mobiles() if m.serial == foe.serial), None)
-        if now is None:  # killed, or out of sight
-            foe = find_foe(t, uo)
-            uo.attack(foe.serial)
-            continue
-        if uo.hp < before or (now.max_hits and now.hp_pct < 100):  # 0 hits: not told yet
-            t.note(f"fought {now.name}: it is at {now.hp_pct:.0f}%, the explorer at "
-                   f"{uo.hp}/{uo.max_hp}")
-            uo.cancel_walk()
-            return
-        if now.distance > 1 and not uo.nav.active:
-            uo.goto(now.x, now.y)
-        time.sleep(0.2)
-    t.check(False, f"no blow landed in 60 s against {foe.name}")
+def cross_the_chamber(t, uo):
+    """Run around the four spots of the corner the explorer arrived in."""
+    here = tuple(uo.xy)
+    spots = [[(west, north), (east, north), (east, south), (west, south)]
+             for (west, east), (north, south) in CORNERS]
+    near = [(corner, at) for corner in spots for at, spot in enumerate(corner)
+            if max(abs(spot[0] - here[0]), abs(spot[1] - here[1])) <= ARRIVAL_SPREAD]
+    t.check(near, f"arrived at {here}, which is by no corner of the floor")
+    corner, at = near[0]
+    for spot in corner[at + 1:] + corner[:at + 1]:
+        t.in_time(f"the run to {spot}")
+        status = uo.gotoexact(*spot).wait(timeout=40)
+        t.check(status == "arrived" and tuple(uo.xy) == spot,
+                f"the run to {spot} ended {status!r} at {tuple(uo.pos)}")
+        t.note(f"ran to {tuple(uo.pos)}")
 
 
 def run(t):
@@ -116,9 +95,12 @@ def run(t):
     t.wait_until(lambda: not uo.nav.active, 10, "the walk to the portal never ended")
     t.note(f"arrived on the first floor at {tuple(uo.pos)}")
 
-    step_away(t, uo, "the first floor")
-    fight(t, uo)
+    others = [m.name for m in uo.mobiles() if m.name and m.name != CHARACTER]
+    t.check(not others, f"{others} wait where explorers arrive")
+    cross_the_chamber(t, uo)
     t.check(uo.map == FLOOR_MAP, f"the explorer left the first floor for map {uo.map}")
+    time.sleep(1)  # the last step's answer
+    t.stands = tuple(uo.pos)
     t.client_log = client.path("stdout.log")
 
 
@@ -128,5 +110,8 @@ def check_saved(t, world):
     t.check(not errors, "protocol errors:\n    " + "\n    ".join(errors[:5]))
     saved = world.mobile(CHARACTER)
     t.check(saved is not None, f"the saved world has no {CHARACTER!r}")
+    pos = saved.get("Position", {})
+    saved_at = (pos.get("x"), pos.get("y"), pos.get("z"))
+    t.check(saved_at == t.stands, f"the shard saved {saved_at}, the client stood at {t.stands}")
     entry = saved.get("CycleEntry", {})
     t.check(entry.get("portal") == "Blue", f"the saved entry is {entry}, not by the Blue portal")

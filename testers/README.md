@@ -59,22 +59,30 @@ as movable (notatree-uo PRs #76, #78, #79 and #80).
 
 `python3 -m testers portal_loop --shard-maps DIR` plays the way into the Labyrinth (notatree-uo
 RFC-0033), in `rafdonia/portal_loop/`: the explorer enters on the plaza, sees the priest, the
-innkeeper and both portals, walks, steps onto the Blue portal, and on the first floor walks again
-and trades blows with a creature. Neither side may log a protocol error, and the saved world must
-have its entry by the Blue portal.
+innkeeper and both portals, walks, and steps onto the Blue portal. It arrives in a corner of the
+first floor, the Crystal Cavern (notatree-uo RFC-0045), with no creature in sight, and runs around
+that corner's chamber. Neither side may log a protocol error, and the saved world must have it
+where its client stands, with its entry by the Blue portal.
 
 The shard grows Rafdonia from a seed, but a client walks on its own map files, and on the stock
-ones the plaza is open sea. So `--shard-maps` (or `NOTATREE_SHARD_MAPS`) names a folder with
-`map0.mul`, `staidx0.mul` and `statics0.mul` as seed 20 grows them, which the runner gives the
-client with GUO's `--files-override`. `uo-server` writes them, into a folder outside the client
+ones the plaza is open sea and the first floor is Trammel. So `--shard-maps` (or
+`NOTATREE_SHARD_MAPS`) names a folder with `map{0,1}.mul`, `staidx{0,1}.mul` and
+`statics{0,1}.mul` as seed 20 grows them, which the runner gives the client with GUO's
+`--files-override`. `uo-server` writes them, into a folder outside the client
 install:
 
 ```bash
 uo-server --export-maps DIR --data-dir "/path/to/Ultima Online Classic" --rafdonia 20
 ```
 
-It needs a notatree-uo `main` from 2026-12-22 or later (dss PR #275). With an older one it fails,
+It needs a notatree-uo `main` from 2026-12-24 or later (dss PR #343). With an older one it fails,
 and says where the explorer got stuck.
+
+## Verbs
+
+`python3 -m testers grapple` runs `verbs/grapple/` (notatree-uo RFC-0041 §3): one player says
+`grapple` and picks another, whose client must know that it cannot walk and must stay where it is
+until the first says `let go`. It needs a shard with that verb (notatree-uo #210).
 
 ## Writing a tester
 
