@@ -48,8 +48,18 @@ namespace GUO.Notatree.Hud
             _layer = new CanvasLayer { Layer = LayerIndex, Visible = false };
             AddChild(_layer);
             _root = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
-            _root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
             _layer.AddChild(_root);
+        }
+
+        /// <summary>
+        /// Keeps the orbs in the corners of the window. The client resizes its window behind the back
+        /// of Godot's viewport, which may go on being larger, and corners of its own are then out of
+        /// sight: 1280x720 in a window of 640x480, where nothing maximizes it.
+        /// </summary>
+        private void FillWindow()
+        {
+            Compat.Rectangle window = GUO.Client.Game.Window.ClientBounds;
+            _root.Size = _root.GetViewportRect().Size.Min(new Vector2(window.Width, window.Height));
         }
 
         /// <summary>
@@ -86,6 +96,7 @@ namespace GUO.Notatree.Hud
 
             if (_life == null)
                 BuildOrbs();
+            FillWindow();
             _life.Show(OrbReading.Life(player.Hits, player.HitsMax, player.Stamina, player.StaminaMax,
                 player.IsPoisoned, player.IsParalyzed, player.IsDead));
             _spirit.Show(OrbReading.Spirit(player.Mana, player.ManaMax));
