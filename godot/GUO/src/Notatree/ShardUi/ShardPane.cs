@@ -211,7 +211,9 @@ namespace GUO.Notatree.ShardUi
                     hit?.Press(press);
                     return hit != null;
                 case InputEventMouseButton release:
-                    ShardPane held = _pressed;
+                    // The wheel holds no pane. Yet the viewport must hear that its notch is over: until then
+                    // it gives every click to the control the wheel was turned on.
+                    ShardPane held = _pressed ?? (release.ButtonIndex is MouseButton.Left or MouseButton.Right ? null : At(release.Position));
                     held?.Release(release);
                     return held != null;
                 default:
