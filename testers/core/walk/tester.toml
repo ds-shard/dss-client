@@ -1,5 +1,5 @@
-# Walk a short route over flat ground, a slope and stairs (RFC-0002 §5: always runs). Needs the
-# shard on the client data's terrain (the runner's default; not --flat).
+# Walk a short route over flat ground, and a slope and stairs where there are some near (RFC-0002
+# §5: always runs).
 name = "walk"
 tags = ["core"]
 rfcs = ["RFC-0001"]

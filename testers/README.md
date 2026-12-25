@@ -31,8 +31,8 @@ logged facts again and rebuild the saved world. It prints one verdict per tester
 with the reasons, and exits 1 if any failed. The run directory (printed first) keeps everything:
 `shard/shard.toml`, `shard/shard.log`, `shard/world.db`, `clients/<account>/` and `verdict.json`.
 
-By default the shard uses the same client data as the clients for its terrain; `--flat` runs it
-on a flat world.
+By default the shard grows its own land, the island and the Labyrinth (it reads the tile data of
+the clients' files, never their maps); `--flat` runs it on a flat world.
 
 ## The core set
 
@@ -40,10 +40,11 @@ on a flat world.
 
 - **login**: the client enters the world as the character the shard made, alive on Felucca; the
   shard saves it offline where the client last saw it.
-- **walk**: from where the character enters, it finds flat ground, a slope and stairs on the
-  tiles around it (`tiles x y`), walks each, checks that the height changes where the ground
-  does, and that the shard saved the character exactly where the client stands. It needs the
-  shard on the real terrain, so not `--flat`. A leg can be pinned to a tile in `ROUTE`.
+- **walk**: from where the character enters, it finds flat ground, and a slope and stairs if there
+  are any on the tiles around it (`tiles x y`), walks each, checks that the height changes where
+  the ground does, and that the shard saved the character exactly where the client stands. The
+  plaza where characters start has no slope or stairs near, and the notes of the run say so. A leg
+  can be pinned to a tile in `ROUTE`.
 - **speak**: two clients see each other, one speaks, and the other's log has the line.
 
 ## Items
@@ -51,17 +52,16 @@ on a flat world.
 `python3 -m testers items` runs the items tester, in `items/`: one client drops a deed five tiles
 away, which the shard refuses (the deed comes back where it lay, for both clients), then drops it
 on its own tile, which lands, and puts on a cap from the ground. The saved world must have the
-deed on that tile and the cap worn on the helm layer. It needs a notatree-uo with lifting and
-dropping within reach, wearing with `0x13`, ground drops on container `0` and ground items shown
-as movable (notatree-uo PRs #76, #78, #79 and #80).
+deed on that tile and the cap worn on the helm layer. Its items lie on the plaza of the island
+that seed 24301 grows, so it needs a notatree-uo from 2026-12-25 or later (#420), and not `--flat`.
 
 ## Rafdonia
 
 `python3 -m testers portal_loop` plays the way into the Labyrinth (notatree-uo RFC-0033), in
 `rafdonia/portal_loop/`: the explorer enters on the plaza, sees the priest, the innkeeper and both
-portals, walks, and steps onto the Blue portal. It arrives in a corner of the first floor, the
-Crystal Cavern (notatree-uo RFC-0045), with no creature in sight, and runs around that corner's
-chamber. Neither side may log a protocol error, and the saved world must have it where its client
+portals, walks, and steps onto the Blue portal. It arrives somewhere on the first floor, the
+Crystal Cavern (notatree-uo RFC-0045), with no creature in sight, and runs a few legs from there.
+Neither side may log a protocol error, and the saved world must have it where its client
 stands, with its entry by the Blue portal.
 
 The client starts on its stock map files, where the plaza is open sea and the first floor is
@@ -75,9 +75,9 @@ and says where the explorer got stuck.
 `python3 -m testers floor_changes` checks that the first floor takes other tunnels each cycle
 (notatree-uo RFC-0040 §3), on a shard whose clock leaps (`labyrinth_hurry`). The explorer runs to
 a corner of the chamber it arrived in, is cast out, goes down again in the next cycle and runs to
-the same corner. Its client must hold and draw the new walls there, and none of the old. It needs a
-notatree-uo with dss#204's third slice; with an older one it fails with "the client holds the first
-cycle's land in the second".
+the same corner. Its client must hold and draw the new walls there, and none of the old. **It fails
+since dss#396**, because arrivals are drawn over the whole floor and the two cycles no longer put
+the explorer in one chamber (#54).
 
 ## Verbs
 
