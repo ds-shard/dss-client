@@ -24,9 +24,9 @@ namespace GUO.Notatree.Agent
             foreach (SkillDef skill in book.Find(new SkillFilter(Mine: true)))
             {
                 SkillState state = book.State(skill.Id);
-                string learns = state.Lock == SkillLock.Up ? "up" : "locked";
+                string learns = state.Lock switch { SkillLock.Up => "up", SkillLock.Down => "dn", _ => "locked" };
                 lines.Add(System.FormattableString.Invariant(
-                    $"[SKILL] {skill.Name} (#{skill.Id}) {book.Worth(skill) / 10f:F1} (base {state.Base / 10f:F1}) {learns}"));
+                    $"[SKILL] {skill.Name,-16} {book.Worth(skill) / 10f,6:F1} (base {state.Base / 10f,5:F1}) {learns}"));
             }
 
             if (lines.Count == 0)

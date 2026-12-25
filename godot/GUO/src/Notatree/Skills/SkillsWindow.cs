@@ -69,8 +69,9 @@ namespace GUO.Notatree.Skills
         /// <summary>The skills on the list, from the top.</summary>
         private IEnumerable<SkillRow> Listed => _rows.Values.Where(row => row.Visible).OrderBy(row => row.GetIndex());
 
-        /// <summary>The keyboard begins on a skill, for that is what one came to see.</summary>
-        public override Control Start => Listed.FirstOrDefault() ?? (Control) _all;
+        /// <summary>The keyboard begins on the skill that is picked, for that is what one came to see.</summary>
+        public override Control Start => _picked is ushort id && _rows.TryGetValue(id, out SkillRow row) && row.Visible ? row
+            : Listed.FirstOrDefault() ?? (Control) (_filter.Mine ? _all : _mine);
 
         /// <summary>Left and right go from sheet to sheet, to what is picked there; up and down stay in one.</summary>
         public override Control Toward(Control from, int dx, int dy)
@@ -278,6 +279,9 @@ namespace GUO.Notatree.Skills
         private void Rebuild(SkillBook book)
         {
             _catalog = book.Hash;
+            // The catalog of another shard may have fewer.
+            if (_filter.Domain >= book.Domains.Count)
+                _filter = _filter with { Domain = null };
             foreach (SkillRow row in _domains.Concat(_rows.Values))
                 row.QueueFree();
             _domains.Clear();
@@ -331,7 +335,7 @@ namespace GUO.Notatree.Skills
             _nothing.Text = !SkillSheet.Ready ? "As skills ainda estão chegando..."
                 : _filter with { Domain = null } != new SkillFilter(Mine: true) ? "Nenhuma skill assim."
                 : _filter.Domain is int none ? $"Você ainda não praticou nada de {book.Domains[none].Name}. O Catálogo Completo mostra o que há."
-                : "Você ainda não praticou nada. Faça alguma coisa, e a skill dela desperta aqui. O Catálogo Completo mostra todas as que existem.";
+                : "Você ainda não praticou nada. Faça alguma coisa, e a skill correspondente desperta aqui. O Catálogo Completo mostra todas as que existem.";
         }
 
         private void FillAbout(SkillBook book)

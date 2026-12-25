@@ -68,7 +68,7 @@ namespace GUO.Notatree.Skills
             {
                 var whole = new Rect2(right - Bar, MathF.Round(Size.Y / 2f) - 3, Bar, 6);
                 DrawRect(whole, Empty);
-                DrawRect(whole with { Size = new Vector2(MathF.Round(Bar * Math.Clamp(far, 0f, 1f)), 6) }, _lent ? Lent : Own);
+                DrawRect(whole with { Size = new Vector2(far > 0f ? MathF.Max(1f, MathF.Round(Bar * MathF.Min(far, 1f))) : 0f, 6) }, _lent ? Lent : Own);
                 right -= Bar + Pad;
                 if (_stopped)
                     DrawLock(new Vector2(right - LockWidth + 2, MathF.Round(Size.Y / 2f)));

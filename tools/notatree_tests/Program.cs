@@ -562,7 +562,9 @@ foreach (byte sent in new byte[] { 0, 1 })
     Check(piece is { Hash: 7, DecayFloor: 700, Index: 0, Count: 2 } && piece.Domains.Count == 2 && piece.Domains[1].Name == "Poções", "a piece reads, with its domains");
     Check(piece.Skills[1] is { Id: 1, Parent: 0, Layer: SkillLayer.Specialty, Attr: SkillAttr.Des, Difficulty: SkillDifficulty.Hard, Kind: SkillKind.Passive, Name: "Montantes" }
         && piece.Skills[1].Sources is [{ Skill: 0, Factor: 5000 }] && piece.Skills[0].Parent == null, "and its skills");
-    Check(Read(0, 0, 0, 0, 9) is SkillNews.UpToDate { Hash: 9 } && Read(4, 0, 2, 0, 5, 0, 6) is SkillNews.Usable { Skills: [5, 6] }, "so do the short ones");
+    // The second is the vector of the shard's own test (uo-protocol, skills_ext.rs), after its op.
+    Check(Read(0, 0, 0, 0, 9) is SkillNews.UpToDate { Hash: 9 } && Read(4, 0, 2, 0, 0x3E, 1, 5) is SkillNews.Usable { Skills: [62, 261] }, "so do the short ones");
+    Check(Read(new byte[] { 4, 4, 0 }.Concat(new byte[2048]).ToArray()) != null && Read(new byte[] { 4, 4, 1 }.Concat(new byte[2050]).ToArray()) == null, "a list has an end");
     Check(Read(State(3, (1, 123, 0, 2))) is SkillNews.Changed { States: [{ Id: 1, Base: 123, Cap: 1000, Lock: SkillLock.Locked }] }, "and what changed");
     foreach (byte[] whole in new[] { first, second, State(2, (1, 1, 1, 0)), new byte[] { 0, 0, 0, 0, 9 }, new byte[] { 4, 0, 1, 0, 5 } })
     {
@@ -580,6 +582,7 @@ foreach (byte sent in new byte[] { 0, 1 })
 
     // The book: the catalog is there once all its pieces are, in any order.
     var book = new SkillBook();
+    Check(book.Take(Read(4, 0, 1, 0, 3)), "what can be used may come before the catalog");
     Check(book.Take(Read(second)) && book.Hash == 0 && book.Take(Read(first)) && book.Hash == 7 && book.Skills.Count == 4, "the pieces make a catalog");
     Check(book.Take(Read(0, 0, 0, 0, 7)) && !book.Take(Read(0, 0, 0, 0, 8)), "the shard may say it is still the same one, and no other");
     byte[][] broken =
@@ -615,11 +618,11 @@ foreach (byte sent in new byte[] { 0, 1 })
     Check(Ids(new SkillFilter(Domain: 0, Layer: SkillLayer.Trunk)).SequenceEqual(new ushort[] { 0, 3 }) && Ids(new SkillFilter(Attr: SkillAttr.For)).Length == 0
         && Ids(new SkillFilter(Difficulty: SkillDifficulty.Hard)).Length == 4, "and the filters narrow it down");
     Check(book.Named("poção à mão") is [{ Id: 2 }] && book.Named("s3") is [{ Id: 3 }] && book.Named("1") is [{ Id: 1 }] && book.Named("mo") is [{ Id: 1 }] && book.Named("").Count == 0, "a skill goes by its name, its slug or its number");
-    Check(!book.CanUse(swords) && book.Take(Read(4, 0, 1, 0, 0)) && book.CanUse(swords) && !book.CanUse(axes), "the shard says which can be used");
+    Check(book.CanUse(axes) && !book.CanUse(swords) && book.Take(Read(4, 0, 1, 0, 0)) && book.CanUse(swords) && !book.CanUse(axes), "the shard says which can be used");
     book.Take(Read(State(3, (3, 0, 0, 2))));
     Check(Ids(new SkillFilter(Mine: true)).Contains((ushort) 3), "one the player had a word on is theirs too");
     book.Leave();
-    Check(book.Hash == 7 && !book.HasStates && book.Worth(swords) == 0, "the next character begins with the same catalog and nothing in it");
+    Check(book.Hash == 7 && !book.HasStates && book.Worth(swords) == 0 && !book.CanUse(swords), "the next character begins with the same catalog and nothing in it");
     Check(SkillWords.Next<SkillLayer>(null) == SkillLayer.Trunk && SkillWords.Next<SkillLayer>(SkillLayer.Specialty) == null && SkillBook.Points(5) == "0,5", "a filter goes round");
 }
 

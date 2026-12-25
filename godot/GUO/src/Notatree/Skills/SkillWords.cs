@@ -30,7 +30,7 @@ namespace GUO.Notatree.Skills
             SkillDifficulty.Average => "Média",
             SkillDifficulty.Hard => "Difícil",
             SkillDifficulty.VeryHard => "Muito difícil",
-            _ => "Toda dificuldade",
+            _ => "Qualquer dificuldade",
         };
 
         /// <summary>What a skill is: a trunk or a specialty of one, the attribute it is of, and how hard it is to learn.</summary>
@@ -42,7 +42,7 @@ namespace GUO.Notatree.Skills
                 SkillKind.Active => " É uma ação.",
                 SkillKind.Craft => " É um ofício.",
                 SkillKind.Ritual => " É um ritual.",
-                SkillKind.Social => " É do trato com os outros.",
+                SkillKind.Social => " Serve para lidar com os outros.",
                 _ => "",
             };
             return $"{kin}. {Of((SkillAttr?) skill.Attr)}, {Hard(skill.Difficulty)}.{kind}";

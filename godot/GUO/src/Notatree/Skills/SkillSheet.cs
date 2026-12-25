@@ -5,6 +5,7 @@ using Godot;
 using GUO.Configuration;
 using GUO.Game;
 using GUO.Game.Managers;
+using GUO.Game.UI.Gumps;
 using GUO.Input.Touch;
 using GUO.IO;
 using GUO.Network;
@@ -57,10 +58,22 @@ namespace GUO.Notatree.Skills
                     NetClient.Socket.Send(SkillWire.AskStates());
                 }
             }
+            if (playing)
+                PutAwayTheClassic();
             if (!_changed)
                 return;
             _changed = false;
             SkillsWindow.Refresh();
+        }
+
+        /// <summary>
+        /// The client's own windows come back at login when they were open at logout. Nothing fills them
+        /// here, and their padlocks name classic skills, which the shard would take for others of its own.
+        /// </summary>
+        private static void PutAwayTheClassic()
+        {
+            UIManager.GetGump<StandardSkillsGump>()?.Dispose();
+            UIManager.GetGump<SkillGumpAdvanced>()?.Dispose();
         }
 
         /// <summary>Handles what the shard says, from the hook in <c>PacketHandlers</c>. Without the negotiated bit it does nothing.</summary>
