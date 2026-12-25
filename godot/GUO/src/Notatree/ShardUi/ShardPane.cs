@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using GUO.Network;
 
@@ -48,9 +49,40 @@ namespace GUO.Notatree.ShardUi
         /// <summary>The player let go of it at a new place, in client pixels.</summary>
         protected abstract void Moved(Compat.Point at);
 
+        /// <summary>A mouse button went down outside of it.</summary>
+        protected virtual void PressedElsewhere() { }
+
         /// <summary>The front pane that <paramref name="which"/> picks, or null.</summary>
         protected static T Front<T>(Predicate<T> which) where T : ShardPane =>
             Panes.FindLast(pane => pane is T it && which(it)) as T;
+
+        /// <summary>The open panes, the front one first.</summary>
+        public static IEnumerable<ShardPane> Open => Enumerable.Reverse(Panes);
+
+        /// <summary>The controls the keyboard can stand on: what is on the screen and answers to a click.</summary>
+        public IEnumerable<Control> Spots =>
+            Controls.Where(c => c is LineEdit or BaseButton { Disabled: false } && c.IsVisibleInTree());
+
+        /// <summary>Where a control of it is, in device pixels.</summary>
+        public Rect2 Where(Control control)
+        {
+            Rect2 own = control.GetGlobalRect();
+            return new Rect2(_picture.Position + own.Position, own.Size);
+        }
+
+        /// <summary>The whole of it, in device pixels.</summary>
+        public Rect2 Bounds => new(_picture.Position, _picture.Size);
+
+        /// <summary>Closes it as the player would.</summary>
+        public void Dismiss() => CloseByPlayer();
+
+        /// <summary>The place that puts it in the middle of the client's window, in client pixels.</summary>
+        protected Compat.Point Centred(Vector2I size)
+        {
+            Compat.Rectangle screen = Client.Game.ClientBounds;
+            Vector2 free = new Vector2(screen.Width, screen.Height) - (Vector2) size / ClientToArt;
+            return new Compat.Point((int) free.X / 2, (int) free.Y / 2);
+        }
 
         /// <summary>How many panes of a kind are open.</summary>
         protected static int Count<T>() where T : ShardPane => Panes.FindAll(pane => pane is T).Count;
@@ -160,9 +192,13 @@ namespace GUO.Notatree.ShardUi
                     return _pressed != null;
                 case InputEventMouseButton { Pressed: true } press:
                     ShardPane hit = _pressed ?? At(press.Position);
-                    foreach (ShardPane other in Panes)
-                        if (other != hit)
-                            other._viewport.GuiReleaseFocus();
+                    foreach (ShardPane other in Panes.ToArray())
+                    {
+                        if (other == hit)
+                            continue;
+                        other._viewport.GuiReleaseFocus();
+                        other.PressedElsewhere();
+                    }
                     hit?.Press(press);
                     return hit != null;
                 case InputEventMouseButton release:

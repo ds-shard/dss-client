@@ -7,8 +7,10 @@ using GUO.Notatree;
 using GUO.Notatree.Agent;
 using GUO.Notatree.Body;
 using GUO.Notatree.Capabilities;
+using GUO.Notatree.Focus;
 using GUO.Notatree.Gumps;
 using GUO.Notatree.Hud;
+using GUO.Notatree.Keys;
 using GUO.Notatree.LiveMap;
 using GUO.Notatree.Miasma;
 using GUO.Notatree.Mcp;
@@ -43,14 +45,14 @@ void Check(bool condition, string message) { checks++; if (!condition) throw new
 
 // The client announces what it supports, and a new announcement forgets any earlier answer.
 {
-    Check(CapabilityHandshake.Supported == (Capability.AgentSurface | Capability.BodyScale | Capability.MiasmaGrey | Capability.UiTree),
-        "the client announces the agent surface, body scale, the miasma's grey and the shard's windows");
+    Check(CapabilityHandshake.Supported == (Capability.AgentSurface | Capability.BodyScale | Capability.MiasmaGrey | Capability.UiTree | Capability.Deeds),
+        "the client announces the agent surface, body scale, the miasma's grey, the shard's windows and what can be done with a thing");
     CapabilityHandshake.Apply(Capability.AgentSurface);
     byte[] start = CapabilityHandshake.StartAnnouncement();
-    Check(start.SequenceEqual(new byte[] { 0xBF, 0x00, 0x09, 0x4E, 0x54, 0x00, 0x00, 0x03, 0x41 }), "the announcement carries bits 0, 6, 8 and 9");
+    Check(start.SequenceEqual(new byte[] { 0xBF, 0x00, 0x09, 0x4E, 0x54, 0x00, 0x00, 0x07, 0x41 }), "the announcement carries bits 0, 6, 8, 9 and 10");
     Check(!CapabilityHandshake.Answered, "a new announcement forgets the last answer");
     start = CapabilityHandshake.StartAnnouncement(Capability.UiTree);
-    Check(start.SequenceEqual(new byte[] { 0xBF, 0x00, 0x09, 0x4E, 0x54, 0x00, 0x00, 0x03, 0x40 }), "what the player switched off is not announced");
+    Check(start.SequenceEqual(new byte[] { 0xBF, 0x00, 0x09, 0x4E, 0x54, 0x00, 0x00, 0x07, 0x40 }), "what the player switched off is not announced");
     CapabilityHandshake.Apply(CapabilityHandshake.Supported);
     Check(!CapabilityHandshake.Has(Capability.UiTree) && CapabilityHandshake.Has(Capability.BodyScale), "nor accepted, whatever the shard answers");
     CapabilityHandshake.StartAnnouncement();
@@ -332,6 +334,13 @@ foreach (byte sent in new byte[] { 0, 1 })
     Check(OrbReading.Life(120, 80, 90, 75, false, false, false).Fill == 1f, "values over the maximum stay full");
     OrbReading spirit = OrbReading.Spirit(32, 40);
     Check(spirit.Liquid == OrbLiquid.Spirit && spirit.Arc < 0f && Math.Abs(spirit.Fill - 0.8f) < 1e-6, "spirit fills with mana and has no arc");
+
+    OrbLayout owner = OrbLayout.For(1920, 1080, 2f);
+    Check(owner.Side == 227 && owner.TextScale == 2 && owner.Bottom == 44, "at 1080 lines and twice the size, an orb is a fifth of the window");
+    Check(OrbLayout.For(1920, 1080, 1f).Side == 227, "a tall window has big orbs whatever the game's scale");
+    Check(OrbLayout.For(1280, 400, 2f).Side == 192, "in a low window the game's scale still counts");
+    Check(OrbLayout.For(400, 900, 3f).Side == 100, "two orbs leave half of a narrow window free");
+    Check(owner.Clear(0, 2f) == 126 && owner.Clear(500, 2f) == 0, "the chat starts right of the life orb, and stays where it is beyond it");
 }
 
 // Two clients of one computer never share a copy of a shard's maps (#42). A lock belongs to the
@@ -465,6 +474,53 @@ foreach (byte sent in new byte[] { 0, 1 })
     (long, string)[] clocks = { (0, "0:00"), (-5, "0:00"), (1, "0:01"), (1000, "0:01"), (1001, "0:02"), (65_000, "1:05"), (3_599_500, "1:00:00"), (3_665_000, "1:01:05") };
     foreach ((long left, string text) in clocks)
         Check(UiClock.Read(left) == text, $"{left} ms read {text}, not {UiClock.Read(left)}");
+}
+
+// Which key does what: one action each, Shift to run, and the player's own choices.
+{
+    var map = new KeyMap();
+    string[] all = KeyMap.Defaults.SelectMany(it => it.Keys).ToArray();
+    Check(all.Distinct().Count() == all.Length, "no key starts with two actions");
+    Check(Enum.GetValues<KeyAction>().Where(it => it != KeyAction.None).All(it => KeyMap.Defaults.Count(entry => entry.Action == it) == 1),
+        "every action stands once in the list the player sees");
+    Check(map.ActionOf("Y", false) == KeyAction.Talk && map.ActionOf("Enter", false) == KeyAction.Talk, "Y and Enter open the chat");
+    Check(map.ActionOf("W", true) == KeyAction.Up, "Shift runs: it changes no key");
+    Check(map.ActionOf("Tab", false) == KeyAction.Next && map.ActionOf("Tab", true) == KeyAction.Previous, "unless the key has an action under it");
+    Check(map.ActionOf("F9", false) == KeyAction.None && map.Write() == "{}", "a key without an action does nothing, and no choice is written");
+
+    Check(map.Give(KeyAction.Attack, "E") && map.ActionOf("E", false) == KeyAction.Attack, "a key goes to another action");
+    Check(map.KeysOf(KeyAction.Interact).Count == 0 && map.Cap(KeyAction.Interact) == "", "and leaves the one that had it");
+    Check(map.ActionOf("Q", false) == KeyAction.None, "in the place of its old key");
+    Check(!map.Give(KeyAction.Talk, "Escape") && map.ActionOf("Escape", false) == KeyAction.Close, "Esc always shuts something");
+    Check(map.Give(KeyAction.Talk, "H") && !map.Give(KeyAction.Talk, "F1"), "and the list of keys keeps a last key");
+    KeyMap again = KeyMap.Read(map.Write());
+    Check(KeyMap.Defaults.All(it => again.KeysOf(it.Action).SequenceEqual(map.KeysOf(it.Action))), "the choices come back as they were written");
+    foreach (string broken in new[] { null, "", "nothing", "[]", "null", "{\"Attack\":3}", "{\"Fly\":[\"F9\"]}", "{\"None\":[\"F9\"]}", "{\"Attack\":null}", "{\"Close\":[]}" })
+        Check(KeyMap.Read(broken).Write() == "{}", $"choices that make no sense are left out: {broken}");
+    Check(KeyMap.Shown("Shift+Key1") == "Shift+1" && KeyMap.Shown("Space") == "Espaço", "a key reads as on the keyboard");
+}
+
+// What can be done with a thing, as the shard writes it (notatree-uo RFC-0052).
+{
+    Check(ThingWire.AskAbout(0x01020304).SequenceEqual(new byte[] { 0xBF, 0, 10, 0x4E, 0x5A, 1, 1, 2, 3, 4 }), "the question is the bytes the shard reads");
+    Check(ThingWire.DoIt(7, 0x0102).SequenceEqual(new byte[] { 0xBF, 0, 12, 0x4E, 0x5A, 2, 0, 0, 0, 7, 1, 2 }), "and so is the deed");
+    List<Deed> Read(byte[] body, out uint serial)
+    {
+        var p = new StackDataReader(body);
+        return ThingWire.Read(ref p, out serial);
+    }
+    byte[] One(byte[] name, byte count = 1) => new byte[] { 1, 0, 0, 0, 9, count, 0, 5, 2, 1, (byte) name.Length }.Concat(name).ToArray();
+    byte[] food = System.Text.Encoding.UTF8.GetBytes("Poção");
+    List<Deed> deeds = Read(One(food), out uint of);
+    Check(of == 9 && deeds.Count == 1 && deeds[0] == new Deed(5, 2, DeedKind.First, "Poção") && deeds[0].IsFirst, "the answer reads with its accents");
+    Check(Read(new byte[] { 1, 0, 0, 0, 9, 0 }, out _) is { Count: 0 }, "nothing can be done with some things");
+    byte[][] wrong =
+    {
+        Array.Empty<byte>(), new byte[] { 1, 0, 0, 0, 9 }, new byte[] { 2, 0, 0, 0, 9, 0 }, new byte[] { 1, 0, 0, 0, 9, 33 }, One(food, 2), One(food, 0),
+        One(Array.Empty<byte>()), One(new byte[] { 0xFF }), One(new byte[65]), One(food)[..^1], One(food).Append((byte) 0).ToArray(),
+    };
+    for (int i = 0; i < wrong.Length; i++)
+        Check(Read(wrong[i], out _) == null, $"malformed deeds {i} are refused");
 }
 
 Console.WriteLine($"notatree_tests: {checks} checks passed");

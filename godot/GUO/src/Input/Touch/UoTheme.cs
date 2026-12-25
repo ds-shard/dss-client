@@ -158,7 +158,7 @@ internal static class UoTheme
             yield return c;
         }
 
-        foreach (char c in "‹›…·–—’“”éèàäöüß")
+        foreach (char c in "‹›…·–—’“”éèàäöüßáâãçêíóôõúÁÂÃÀÇÉÊÍÓÔÕÚºª") // notatree: and Portuguese
         {
             yield return c;
         }

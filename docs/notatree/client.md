@@ -326,8 +326,37 @@ ClassicUO draws itself, such as speech and the journal, keeps the classic letter
 The client shows hits and mana as two glass orbs in the bottom corners of the window, with stamina as
 a gold arc around the life orb. The liquid turns green when you are poisoned, pale and still when you
 are paralysed, and drains when you die. The orbs read the stats the shard already sends and take no
-clicks. `--no-orbs` after `--` (or `NOTATREE_ORBS=0`) leaves them out. On a touch screen, whose
-controls are in the same corners, they are off until you ask with `--orbs`.
+clicks. They grow with the window, to about a fifth of its height. `--no-orbs` after `--` (or
+`NOTATREE_ORBS=0`) leaves them out. On a touch screen, whose controls are in the same corners, they
+are off until you ask with `--orbs`.
+
+## The keyboard
+
+The chat line is shut until you press Y or Enter, so every letter does something: WASD walks (Shift
+runs, or walks if the options have you always run), E acts on what is in focus, F lists everything
+you can do with it, Tab goes on to the next thing around, Q attacks, and one letter opens each window
+(I the backpack, C the character, K the skills, J the journal, M the map). H shows them all, and
+there you change them: choose one, press the key you want. Your choices are in `teclas.json` beside
+the client's settings.
+
+A window you open by key takes the arrows: they move a gold ring in it, Enter clicks what the ring is
+on, PgUp and PgDn scroll. Space goes from one window to the next and back to the world, and Esc shuts
+the window. A key with Ctrl or Alt, and one you have a macro on, stays the game's.
+
+`--no-keys` after `--` (or `NOTATREE_KEYS=0`) leaves the keyboard as ClassicUO has it. On a touch
+screen it is off until you ask with `--keys`.
+
+## The thing in focus
+
+Something is always in focus: what the mouse is over, else what you picked with Tab or a click, else
+the nearest thing within two tiles. Its tile is marked and a card over it has its name, what the
+shard says of it and what E would do. A click, or F, lists every deed; choose with a click, its number
+or the arrows. When the thing is too far for the deed, your character walks up to it first.
+
+The deeds and their names come from the shard
+([RFC-0052](https://github.com/ds-shard/dss/blob/main/docs/rfcs/0052-what-can-be-done-with-a-thing.md)
+of `ds-shard/dss`). On a shard that offers none, the client has three of its own: use, attack and
+look. `--no-focus-card` after `--` (or `NOTATREE_FOCUS=0`) goes without all of it.
 
 ## Map data
 

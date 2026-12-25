@@ -42,6 +42,9 @@ namespace GUO.Notatree.Capabilities
         BodyScale = 1u << 8,
 
         /// <summary>Bit 9: draws the miasma's grey, <c>0xBF 0x4E56</c> (`Notatree/Miasma/`, RFC-0033 §1).</summary>
-        MiasmaGrey = 1u << 9
+        MiasmaGrey = 1u << 9,
+
+        /// <summary>Bit 10: asks what can be done with a thing, <c>0xBF 0x4E5A</c> (`Notatree/Focus/`, RFC-0052).</summary>
+        Deeds = 1u << 10
     }
 }

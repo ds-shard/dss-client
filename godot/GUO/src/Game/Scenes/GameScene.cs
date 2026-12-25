@@ -978,7 +978,7 @@ namespace GUO.Game.Scenes
 
                 if (_world.InGame && !_world.Player.Pathfinder.AutoWalking && dir != Direction.NONE)
                 {
-                    _world.Player.Walk(dir, currentProfile.AlwaysRun);
+                    _world.Player.Walk(dir, GUO.Notatree.Keys.GameKeys.Runs(currentProfile.AlwaysRun)); // notatree: Shift runs
                 }
             }
 
