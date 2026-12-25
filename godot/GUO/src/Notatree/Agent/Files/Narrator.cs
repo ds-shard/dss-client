@@ -524,6 +524,36 @@ namespace GUO.Notatree.Agent
                 Output.Raw($"Swing: {NameOf(world, attacker)} -> {NameOf(world, defender)}");
             });
 
+            // 0x70 / 0xC0 / 0xC7 - a visual effect. A cast shows as nothing else: the glow of who
+            // winds it up, then what flies or falls, all over in a second or two, so no snapshot is
+            // sure to catch one. The hue is the shard's own number; the client draws one up from it.
+            void NarrateEffect(World world, ReadOnlySpan<byte> data)
+            {
+                var p = new StackDataReader(data);
+                p.Seek(1);
+
+                var type = (GraphicEffectType)p.ReadUInt8();
+
+                if (world.Player == null || type > GraphicEffectType.FixedFrom)
+                {
+                    return;
+                }
+
+                uint source = p.ReadUInt32BE();
+                uint target = p.ReadUInt32BE();
+                ushort graphic = p.ReadUInt16BE();
+
+                p.Skip(16); // where from and to, speed, duration, two unused bytes, two flags
+
+                uint hue = data[0] == 0x70 ? 0 : p.ReadUInt32BE();
+
+                Output.Raw($"[EFFECT] {type} 0x{graphic:X4} hue 0x{hue:X4}: 0x{source:X8} -> 0x{target:X8}");
+            }
+
+            Wrap(0x70, NarrateEffect);
+            Wrap(0xC0, NarrateEffect);
+            Wrap(0xC7, NarrateEffect);
+
             // 0x21 - the server refused a step and resynced us
             Wrap(0x21, (World world, ReadOnlySpan<byte> data) =>
             {
