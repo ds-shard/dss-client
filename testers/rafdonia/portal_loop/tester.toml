@@ -11,7 +11,6 @@ paths = [
     "notatree-uo:crates/uo-world/src/floor1.rs",
     "notatree-uo:crates/uo-world/src/cavern.rs",
     "notatree-uo:data/floors/floor1_crystal_cavern.toml",
-    "notatree-uo:crates/uo-server/src/defaults.rs",
     "notatree-uo:crates/uo-world/src/live_map.rs",
     "godot/GUO/src/Game/UltimaLive.cs",
 ]
