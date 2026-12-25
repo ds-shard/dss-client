@@ -4833,6 +4833,11 @@ namespace GUO.Network
 
                     break;
 
+                case Notatree.Focus.ThingWire.Subcommand: // notatree: what can be done with a thing
+                    Notatree.Focus.WorldFocus.OnDeeds(ref p);
+
+                    break;
+
                 case Notatree.ShardUi.UiWire.UpdateSubcommand: // notatree #40
                     Notatree.ShardUi.ShardWindows.OnUpdate(world, ref p);
 

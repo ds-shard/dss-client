@@ -9,11 +9,16 @@ file that no longer differs. Keep each change as small as a hook into our own co
 | `AGENTS.md` | Our constitution. GUO's guide moved to `docs/upstream/GUO-AGENTS.md` |
 | `CLAUDE.md` | The one-line pointer to `AGENTS.md`. GUO's moved to `docs/upstream/GUO-CLAUDE.md` |
 | `godot/GUO/src/Game/Scenes/LoginScene.cs` | One hook after `0x91` that announces the shard capability bits (`Notatree/Capabilities/`, #2) |
-| `godot/GUO/src/Network/PacketHandlers.cs` | One `0xBF` case that hands the capability answer to `Notatree/Capabilities/` (#2), one that hands a body scale to `Notatree/Body/` (#20), one for the miasma's grey in `Notatree/Miasma/` (#21), and one for the shard's windows in `Notatree/ShardUi/` (#40); `Get(id)` so the agent's narrator can wrap a handler at run time (#4); one line in `CreateGump` and one in the `0xBF` close-gump case that let `Notatree/Gumps/` draw and close shard gumps as Godot controls (#33) |
-| `godot/GUO/src/Client/GameController.cs` | One hook before the game's own input that hands a native shard gump or a window of the shard's the events meant for it (`Notatree/ShardUi/ShardPane`, #33, #40) |
-| `godot/GUO/src/Bootstrap/Main.cs` | One line in `_Ready` that attaches the agent node (`Notatree/Agent/AgentNode`, #4), and one that attaches the life and spirit orbs (`Notatree/Hud/OrbHud`, #35) |
+| `godot/GUO/src/Network/PacketHandlers.cs` | One `0xBF` case that hands the capability answer to `Notatree/Capabilities/` (#2), one that hands a body scale to `Notatree/Body/` (#20), one for the miasma's grey in `Notatree/Miasma/` (#21), one for the shard's windows in `Notatree/ShardUi/` (#40), and one for what can be done with a thing in `Notatree/Focus/`; `Get(id)` so the agent's narrator can wrap a handler at run time (#4); one line in `CreateGump` and one in the `0xBF` close-gump case that let `Notatree/Gumps/` draw and close shard gumps as Godot controls (#33) |
+| `godot/GUO/src/Client/GameController.cs` | One hook before the game's own input that hands our windows and the keyboard layer the events meant for them (`Notatree/Keys/GameKeys`, `Notatree/ShardUi/ShardPane`, #33, #40) |
+| `godot/GUO/src/Bootstrap/Main.cs` | One line in `_Ready` that attaches the agent node (`Notatree/Agent/AgentNode`, #4), one that attaches the life and spirit orbs (`Notatree/Hud/OrbHud`, #35), and two for the thing in focus (`Notatree/Focus/WorldFocus`) and the keyboard (`Notatree/Keys/GameKeys`) |
 | `godot/GUO/src/Game/UltimaLive.cs` | A block the shard sends reloads also when it lost its last static or its chunk is not loaded, and `Notatree/LiveMap/` gives each running client a copy of the maps of its own; the agent's path planner forgets the block (#42) |
-| `godot/GUO/src/Input/Touch/UoTheme.cs` | One hook in `Font` that puts the player's own font, An Corp when it is installed, before the client's (`Notatree/Text/PlayerFont`, #49) |
+| `godot/GUO/src/Input/Touch/UoTheme.cs` | One hook in `Font` that puts the player's own font, An Corp when it is installed, before the client's (`Notatree/Text/PlayerFont`, #49); the letters of Portuguese in the client's font |
+| `godot/GUO/src/Input/GodotInput.cs` | `ToKeycode` is internal: the keyboard layer asks whether the player has a macro on a key (`Notatree/Keys/GameKeys`) |
+| `godot/GUO/src/Input/Gamepad/GamepadInput.cs` | A pad's click reaches the shard's windows before the game (`Notatree/ShardUi/ShardPane`) |
+| `godot/GUO/src/Game/Scenes/GameScene.cs` | A step by key runs while Shift is down (`Notatree/Keys/GameKeys`) |
+| `godot/GUO/src/Game/GameCursor.cs` | No classic tooltip over the thing in focus: its card says it (`Notatree/Focus/FocusView`) |
+| `godot/GUO/src/Game/GameActions.cs` | A click that asks for a thing's context menu lists what can be done with it (`Notatree/Focus/WorldFocus`) |
 | `godot/GUO/src/Game/UI/Gumps/TradingGump.cs` | Exposes the other trader's name to the agent (#4) |
 | `godot/GUO/src/Game/UI/Gumps/SystemChatControl.cs` | `/loot` tells the shard, as the party window does (#41); messages start to the right of the life orb (`Notatree/Hud/OrbHud`, #35) |
 | `godot/GUO/src/UI/Authoring/AuthoredGumpView.cs` | A `resizepic`'s nine pieces in the order the client data has them; GUO tiled the bottom right corner over the middle (#33) |
@@ -40,3 +45,4 @@ file that no longer differs. Keep each change as small as a hook into our own co
 | `tools/android/README.md` | "In GitHub Actions" describes our `android-apk.yml` and how to set the signing secrets, in place of GUO's removed `release.yml` |
 | `tools/android/run.py` | Marks the unpacked `gradlew` executable, so the export runs on Linux and macOS |
 | `tools/android/test_source_template.py` | A test for that |
+| `launchers/_shared/config.local.sh.example` | The sample `UO_CLIENT_DATA` points at `~/dev/UO-Data/`, the client data folder name that dss's `uo-server.example.toml` uses too |

@@ -684,7 +684,11 @@ namespace GUO.Game
                 return;
             }
 
-            Socket.Send_RequestPopupMenu(serial);
+            // PORT DEVIATION (notatree): the list of what can be done with a thing in place of the menu.
+            if (!GUO.Notatree.Focus.WorldFocus.Clicked(serial))
+            {
+                Socket.Send_RequestPopupMenu(serial);
+            }
         }
 
         public static void ResponsePopupMenu(uint serial, ushort index)

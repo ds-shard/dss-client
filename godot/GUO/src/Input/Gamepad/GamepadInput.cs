@@ -1505,7 +1505,7 @@ namespace GUO.Input.Gamepad
 
             // The window menu takes pointer events before the game does, as it
             // does a touch; outside the card a press closes it.
-            if (Touch.WindowMenu.HandleInput(click))
+            if (Touch.WindowMenu.HandleInput(click) || GUO.Notatree.ShardUi.ShardPane.HandleInput(click)) // notatree: and the shard's windows
             {
                 return;
             }

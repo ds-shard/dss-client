@@ -22,14 +22,6 @@ namespace GUO.Notatree.Hud
         /// <summary>Above the world and the classic gumps, below GUO's cards (90 and up).</summary>
         private const int LayerIndex = 60;
 
-        /// <summary>An orb's side, in art pixels; UoTheme's whole-number scale applies.</summary>
-        private const int Side = 96;
-
-        private const int Margin = 8;
-
-        /// <summary>Under the orbs: the line the player types on, which stays free.</summary>
-        private const int BottomMargin = 22;
-
         /// <summary>
         /// Adds the orbs under <paramref name="parent"/> unless the player switched them off. A touch
         /// screen has its stick and buttons in those corners, so there the player has to ask.
@@ -53,13 +45,13 @@ namespace GUO.Notatree.Hud
         {
             if (_current is not { _life: not null } || !_current._layer.Visible)
                 return 0;
-            int edge = (2 * Margin + Side) * Math.Max(1, UoTheme.PixelScale);
-            return Math.Max(0, (int)(edge / GUO.Client.Game.DpiScale) - x);
+            return _current._layout.Clear(x, GUO.Client.Game.DpiScale);
         }
 
         private CanvasLayer _layer;
         private Control _root;
         private Orb _life, _spirit;
+        private OrbLayout _layout;
 
         public override void _Ready()
         {
@@ -77,14 +69,21 @@ namespace GUO.Notatree.Hud
         }
 
         /// <summary>
-        /// Keeps the orbs in the corners of the window. The client resizes its window behind the back
-        /// of Godot's viewport, which may go on being larger, and corners of its own are then out of
-        /// sight: 1280x720 in a window of 640x480, where nothing maximizes it.
+        /// Keeps the orbs in the corners of the window, at the size it asks for. The client resizes its
+        /// window behind the back of Godot's viewport, which may go on being larger, and corners of
+        /// its own are then out of sight: 1280x720 in a window of 640x480, where nothing maximizes it.
         /// </summary>
-        private void FillWindow()
+        private void Fit()
         {
             Compat.Rectangle window = GUO.Client.Game.Window.ClientBounds;
-            _root.Size = _root.GetViewportRect().Size.Min(new Vector2(window.Width, window.Height));
+            Vector2 seen = _root.GetViewportRect().Size.Min(new Vector2(window.Width, window.Height));
+            var layout = OrbLayout.For((int) seen.X, (int) seen.Y, GUO.Client.Game.DpiScale);
+            _root.Size = seen;
+            if (layout == _layout)
+                return;
+            _layout = layout;
+            Place(_life, left: true);
+            Place(_spirit, left: false);
         }
 
         /// <summary>
@@ -93,24 +92,22 @@ namespace GUO.Notatree.Hud
         /// </summary>
         private void BuildOrbs()
         {
-            int side = Side * Math.Max(1, UoTheme.PixelScale);
-            _life = new Orb(side, "Vida");
-            _spirit = new Orb(side, "Espírito");
-            Place(_life.Root, left: true, side);
-            Place(_spirit.Root, left: false, side);
+            _life = new Orb("Vida");
+            _spirit = new Orb("Espírito");
             _root.AddChild(_life.Root);
             _root.AddChild(_spirit.Root);
         }
 
-        private static void Place(Control c, bool left, int side)
+        private void Place(Orb orb, bool left)
         {
-            int margin = Margin * Math.Max(1, UoTheme.PixelScale);
-            int bottom = BottomMargin * Math.Max(1, UoTheme.PixelScale);
+            (int side, int margin, int bottom, int text) = _layout;
+            Control c = orb.Root;
             c.SetAnchorsPreset(left ? Control.LayoutPreset.BottomLeft : Control.LayoutPreset.BottomRight);
             c.OffsetLeft = left ? margin : -margin - side;
             c.OffsetRight = left ? margin + side : -margin;
             c.OffsetTop = -bottom - side;
             c.OffsetBottom = -bottom;
+            orb.TextScale(text);
         }
 
         public override void _Process(double delta)
@@ -122,7 +119,7 @@ namespace GUO.Notatree.Hud
 
             if (_life == null)
                 BuildOrbs();
-            FillWindow();
+            Fit();
             _life.Show(OrbReading.Life(player.Hits, player.HitsMax, player.Stamina, player.StaminaMax,
                 player.IsPoisoned, player.IsParalyzed, player.IsDead));
             _spirit.Show(OrbReading.Spirit(player.Mana, player.ManaMax));
@@ -136,7 +133,7 @@ namespace GUO.Notatree.Hud
             private readonly Label _value;
             private OrbLiquid? _liquid;
 
-            public Orb(int side, string name)
+            public Orb(string name)
             {
                 Root = new Control { MouseFilter = Control.MouseFilterEnum.Ignore, Name = name };
                 _material = new ShaderMaterial { Shader = Shared };
@@ -152,14 +149,19 @@ namespace GUO.Notatree.Hud
                 };
                 if (UoTheme.Font is Font font)
                     _value.AddThemeFontOverride("font", font);
-                _value.AddThemeFontSizeOverride("font_size", UoTheme.FontSize * Math.Max(1, UoTheme.PixelScale));
                 _value.AddThemeColorOverride("font_color", UoTheme.Cream);
                 // The client's font is a bitmap one, which has no outline to draw.
                 _value.AddThemeColorOverride("font_shadow_color", Colors.Black);
-                _value.AddThemeConstantOverride("shadow_offset_x", Math.Max(1, UoTheme.PixelScale));
-                _value.AddThemeConstantOverride("shadow_offset_y", Math.Max(1, UoTheme.PixelScale));
                 _value.SetAnchorsPreset(Control.LayoutPreset.FullRect);
                 Root.AddChild(_value);
+            }
+
+            /// <summary>Writes the value at a whole number of times the font's own size.</summary>
+            public void TextScale(int times)
+            {
+                _value.AddThemeFontSizeOverride("font_size", UoTheme.FontSize * times);
+                _value.AddThemeConstantOverride("shadow_offset_x", times);
+                _value.AddThemeConstantOverride("shadow_offset_y", times);
             }
 
             public void Show(OrbReading r)
