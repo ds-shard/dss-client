@@ -49,7 +49,7 @@ namespace GUO.Notatree.Keys
             new(KeyAction.Backpack, Open, "Mochila", new[] { "I", "B" }),
             new(KeyAction.Character, Open, "Personagem", new[] { "C" }),
             new(KeyAction.Status, Open, "Atributos", new[] { "T" }),
-            new(KeyAction.Skills, Open, "Habilidades", new[] { "K" }),
+            new(KeyAction.Skills, Open, "Skills", new[] { "K" }),
             new(KeyAction.Journal, Open, "Diário", new[] { "J" }),
             new(KeyAction.Map, Open, "Mapa", new[] { "M" }),
             new(KeyAction.Party, Open, "Grupo", new[] { "P" }),

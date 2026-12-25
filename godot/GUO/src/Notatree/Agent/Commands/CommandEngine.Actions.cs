@@ -14,6 +14,7 @@ using GUO.Game.Managers;
 using GUO.Game.Scenes;
 using GUO.Game.UI.Gumps;
 using GUO.Network;
+using GUO.Notatree.Skills;
 
 namespace GUO.Notatree.Agent
 {
@@ -836,6 +837,16 @@ namespace GUO.Notatree.Agent
                     return;
                 }
 
+                if (ctx.Game(_ => SkillSheet.On))
+                {
+                    foreach (string line in ctx.Game(_ => DescribeSkills()))
+                    {
+                        ctx.Print(line);
+                    }
+
+                    return;
+                }
+
                 ctx.Game(w => NetClient.Socket.Send_SkillsRequest(w.Player.Serial));
 
                 // The reply is a packet, so there is nothing to await deterministically; give the
@@ -889,6 +900,12 @@ namespace GUO.Notatree.Agent
                 }
 
                 string query = string.Join(" ", ctx.Args.Skip(1)).Trim();
+
+                if (ctx.Game(_ => SkillSheet.On))
+                {
+                    UseShardSkill(ctx, query);
+                    return;
+                }
 
                 (int index, string name, string error) = ctx.Game<(int, string, string)>(w =>
                 {

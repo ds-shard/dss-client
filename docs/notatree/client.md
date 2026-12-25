@@ -330,6 +330,24 @@ clicks. They grow with the window, to about a fifth of its height. `--no-orbs` a
 `NOTATREE_ORBS=0`) leaves them out. On a touch screen, whose controls are in the same corners, they
 are off until you ask with `--orbs`.
 
+## Skills
+
+`K` (or the paperdoll's button) opens the shard's own skills, 262 of them in twelve domains
+(notatree-uo RFC-0046), in place of the classic scroll. "Minhas Skills" has what the character
+practised, the best first; "Catálogo Completo" has all there are, each trunk with its specialties
+under it. A search that does not mind accents and three filters (trunk or specialty, attribute,
+difficulty) narrow both down, and each domain says how many of its skills are left.
+
+The right side tells of the skill that is picked: what it is for, what it is worth and why (the
+character's own practice, or a part of what they know of another), what it was at its best and what it
+falls to without use, and which skills it helps. There one stops or resumes learning it, and uses the
+few that are used by asking. The keyboard does all of it: up and down choose, left and right go from
+the domains to the skills to the buttons. The chat says when practice wakes a skill or raises it, as the
+client's option for skill messages has it.
+
+`--no-skills` after `--` (or `NOTATREE_SKILLS=0`) goes back to the classic scroll with its 58 skills; so
+does a touch screen, for now. The agent's `skills` and `useskill` follow what is in use.
+
 ## The keyboard
 
 The chat line is shut until you press Y or Enter, so every letter does something: WASD walks (Shift

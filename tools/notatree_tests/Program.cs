@@ -15,6 +15,7 @@ using GUO.Notatree.LiveMap;
 using GUO.Notatree.Miasma;
 using GUO.Notatree.Mcp;
 using GUO.Notatree.ShardUi;
+using GUO.Notatree.Skills;
 using GUO.Notatree.Text;
 using GUO.UI.Authoring;
 
@@ -29,7 +30,7 @@ void Check(bool condition, string message) { checks++; if (!condition) throw new
     {
         Capability.UiTree, Capability.MapDefs, Capability.Patches, Capability.SkillsExt,
         Capability.ViewExt, Capability.UnicodeNames, Capability.AgentSurface, Capability.SlotsExt,
-        Capability.BodyScale, Capability.MiasmaGrey
+        Capability.BodyScale, Capability.MiasmaGrey, Capability.MenuText
     };
     for (int n = 0; n < inOrder.Length; n++)
         Check((uint) inOrder[n] == 1u << n, $"{inOrder[n]} is bit {n}");
@@ -45,14 +46,14 @@ void Check(bool condition, string message) { checks++; if (!condition) throw new
 
 // The client announces what it supports, and a new announcement forgets any earlier answer.
 {
-    Check(CapabilityHandshake.Supported == (Capability.AgentSurface | Capability.BodyScale | Capability.MiasmaGrey | Capability.UiTree | Capability.MenuText),
-        "the client announces the agent surface, body scale, the miasma's grey, the shard's windows and what can be done with a thing");
+    Check(CapabilityHandshake.Supported == (Capability.AgentSurface | Capability.BodyScale | Capability.MiasmaGrey | Capability.UiTree | Capability.MenuText | Capability.SkillsExt),
+        "the client announces the agent surface, body scale, the miasma's grey, the shard's windows, what can be done with a thing and the shard's skills");
     CapabilityHandshake.Apply(Capability.AgentSurface);
     byte[] start = CapabilityHandshake.StartAnnouncement();
-    Check(start.SequenceEqual(new byte[] { 0xBF, 0x00, 0x09, 0x4E, 0x54, 0x00, 0x00, 0x07, 0x41 }), "the announcement carries bits 0, 6, 8, 9 and 10");
+    Check(start.SequenceEqual(new byte[] { 0xBF, 0x00, 0x09, 0x4E, 0x54, 0x00, 0x00, 0x07, 0x49 }), "the announcement carries bits 0, 3, 6, 8, 9 and 10");
     Check(!CapabilityHandshake.Answered, "a new announcement forgets the last answer");
     start = CapabilityHandshake.StartAnnouncement(Capability.UiTree);
-    Check(start.SequenceEqual(new byte[] { 0xBF, 0x00, 0x09, 0x4E, 0x54, 0x00, 0x00, 0x07, 0x40 }), "what the player switched off is not announced");
+    Check(start.SequenceEqual(new byte[] { 0xBF, 0x00, 0x09, 0x4E, 0x54, 0x00, 0x00, 0x07, 0x48 }), "what the player switched off is not announced");
     CapabilityHandshake.Apply(CapabilityHandshake.Supported);
     Check(!CapabilityHandshake.Has(Capability.UiTree) && CapabilityHandshake.Has(Capability.BodyScale), "nor accepted, whatever the shard answers");
     CapabilityHandshake.StartAnnouncement();
@@ -108,7 +109,7 @@ foreach (int payloadLength in new[] { 0, 3, 5 })
     Check(CapabilityHandshake.Describe(Capability.None) == "none", "describe none");
     Check(CapabilityHandshake.Describe(Capability.BodyScale) == "body_scale", "describe body_scale");
     Check(CapabilityHandshake.Describe(Capability.MiasmaGrey) == "miasma_grey", "describe miasma_grey");
-    Check(CapabilityHandshake.Describe(Capability.UiTree | Capability.AgentSurface | (Capability) (1u << 10)) == "ui_tree,agent_surface,bit10",
+    Check(CapabilityHandshake.Describe(Capability.UiTree | Capability.AgentSurface | Capability.MenuText | (Capability) (1u << 11)) == "ui_tree,agent_surface,menu_text,bit11",
         "describe names bits and falls back to bitN");
 }
 
@@ -527,6 +528,102 @@ foreach (byte sent in new byte[] { 0, 1 })
     };
     for (int i = 0; i < wrong.Length; i++)
         Check(Read(wrong[i], out _) == null, $"malformed deeds {i} are refused");
+}
+
+// The shard's skills on the wire (notatree-uo RFC-0046, its uo-protocol/src/skills_ext.rs).
+{
+    Check(SkillWire.AskCatalog(0x01020304).SequenceEqual(new byte[] { 0xBF, 0, 10, 0x4E, 0x57, 1, 1, 2, 3, 4 }), "the catalog is asked for by its hash");
+    Check(SkillWire.AskStates().SequenceEqual(new byte[] { 0xBF, 0, 6, 0x4E, 0x57, 2 }), "and what the character has with no more");
+    Check(SkillWire.SetLock(0x0102, SkillLock.Locked).SequenceEqual(new byte[] { 0xBF, 0, 9, 0x4E, 0x57, 3, 1, 2, 2 }), "a lock names its skill");
+    Check(SkillWire.Use(0x0102).SequenceEqual(new byte[] { 0xBF, 0, 8, 0x4E, 0x57, 4, 1, 2 }), "and so does a use");
+
+    SkillNews Read(params byte[] body)
+    {
+        var p = new StackDataReader(body);
+        return SkillWire.Read(ref p);
+    }
+    byte[] Text(string text) => new byte[] { 0, (byte) System.Text.Encoding.UTF8.GetByteCount(text) }.Concat(System.Text.Encoding.UTF8.GetBytes(text)).ToArray();
+    // An id, a domain, a trunk's parent or 0xFFFF, and what it is worth a part of.
+    byte[] Skill(byte id, byte domain, byte parent, string name, params (byte Of, ushort Factor)[] sources) =>
+        new byte[] { 0, id, domain, (byte) (parent == 0xFF ? 0 : 1), (byte) (parent == 0xFF ? 0xFF : 0), parent, 1, 2, 0, (byte) sources.Length }
+            .Concat(sources.SelectMany(s => new byte[] { 0, s.Of, (byte) (s.Factor >> 8), (byte) s.Factor }))
+            .Concat(Text("s" + id)).Concat(Text(name)).Concat(Text("Papel " + id)).ToArray();
+    byte[] Piece(byte index, byte count, string[] domains, params byte[][] skills) =>
+        new byte[] { 1, 0, 0, 0, 7, 0x02, 0xBC, 0, index, 0, count, (byte) domains.Length }
+            .Concat(domains.SelectMany(d => Text("d").Concat(Text(d)).Concat(Text("motor"))))
+            .Concat(new byte[] { 0, (byte) skills.Length }).Concat(skills.SelectMany(s => s)).ToArray();
+    byte[] State(byte op, params (byte Id, ushort Base, ushort Peak, byte Lock)[] states) =>
+        new byte[] { op, 0, (byte) states.Length }.Concat(states.SelectMany(s => new byte[]
+            { 0, s.Id, (byte) (s.Base >> 8), (byte) s.Base, (byte) (s.Base >> 8), (byte) s.Base, (byte) (s.Peak >> 8), (byte) s.Peak, 0x03, 0xE8, s.Lock })).ToArray();
+
+    byte[] first = Piece(0, 2, new[] { "Combate", "Poções" }, Skill(0, 0, 0xFF, "Espadas"), Skill(1, 0, 0, "Montantes", (0, 5000)));
+    byte[] second = Piece(1, 2, Array.Empty<string>(), Skill(2, 1, 0xFF, "Poção à mão", (0, 2500), (1, 10000)), Skill(3, 0, 0xFF, "Machados"));
+    var piece = Read(first) as SkillNews.Piece;
+    Check(piece is { Hash: 7, DecayFloor: 700, Index: 0, Count: 2 } && piece.Domains.Count == 2 && piece.Domains[1].Name == "Poções", "a piece reads, with its domains");
+    Check(piece.Skills[1] is { Id: 1, Parent: 0, Layer: SkillLayer.Specialty, Attr: SkillAttr.Des, Difficulty: SkillDifficulty.Hard, Kind: SkillKind.Passive, Name: "Montantes" }
+        && piece.Skills[1].Sources is [{ Skill: 0, Factor: 5000 }] && piece.Skills[0].Parent == null, "and its skills");
+    // The second is the vector of the shard's own test (uo-protocol, skills_ext.rs), after its op.
+    Check(Read(0, 0, 0, 0, 9) is SkillNews.UpToDate { Hash: 9 } && Read(4, 0, 2, 0, 0x3E, 1, 5) is SkillNews.Usable { Skills: [62, 261] }, "so do the short ones");
+    Check(Read(new byte[] { 4, 4, 0 }.Concat(new byte[2048]).ToArray()) != null && Read(new byte[] { 4, 4, 1 }.Concat(new byte[2050]).ToArray()) == null, "a list has an end");
+    Check(Read(State(3, (1, 123, 0, 2))) is SkillNews.Changed { States: [{ Id: 1, Base: 123, Cap: 1000, Lock: SkillLock.Locked }] }, "and what changed");
+    foreach (byte[] whole in new[] { first, second, State(2, (1, 1, 1, 0)), new byte[] { 0, 0, 0, 0, 9 }, new byte[] { 4, 0, 1, 0, 5 } })
+    {
+        for (int cut = 0; cut < whole.Length; cut++)
+            Check(Read(whole[..cut]) == null, $"news cut at {cut} of {whole.Length} is refused");
+        Check(Read(whole.Append((byte) 0).ToArray()) == null, "and so is one with more after it");
+    }
+    byte[][] wrong =
+    {
+        new byte[] { 9 }, new byte[] { 0, 0, 0, 0, 0 }, Piece(2, 2, Array.Empty<string>()), State(2, (1, 1, 1, 3)),
+        Piece(0, 1, Array.Empty<string>(), Skill(0, 0, 0xFF, "x", (1, 0))), Piece(0, 1, Array.Empty<string>(), Skill(0, 0, 0xFF, "x", (1, 10001))),
+    };
+    for (int i = 0; i < wrong.Length; i++)
+        Check(Read(wrong[i]) == null, $"malformed news {i} is refused");
+
+    // The book: the catalog is there once all its pieces are, in any order.
+    var book = new SkillBook();
+    Check(book.Take(Read(4, 0, 1, 0, 3)), "what can be used may come before the catalog");
+    Check(book.Take(Read(second)) && book.Hash == 0 && book.Take(Read(first)) && book.Hash == 7 && book.Skills.Count == 4, "the pieces make a catalog");
+    Check(book.Take(Read(0, 0, 0, 0, 7)) && !book.Take(Read(0, 0, 0, 0, 8)), "the shard may say it is still the same one, and no other");
+    byte[][] broken =
+    {
+        Piece(0, 1, new[] { "d" }, Skill(0, 1, 0xFF, "of no domain")), Piece(0, 1, new[] { "d" }, Skill(0, 0, 3, "of no trunk")),
+        Piece(0, 1, new[] { "d" }, Skill(0, 0, 0xFF, "x", (3, 100))), Piece(0, 1, new[] { "d" }, Skill(0, 0, 0xFF, "x", (0, 100))),
+        Piece(0, 1, new[] { "d" }, Skill(0, 0, 0xFF, "x"), Skill(0, 0, 0xFF, "twice")),
+    };
+    for (int i = 0; i < broken.Length; i++)
+        Check(!book.Take(Read(broken[i])) && book.Skills.Count == 4, $"catalog {i} does not hold together, and the old one stays");
+
+    // What a skill is worth: the character's own practice, or what another lends it, one step away.
+    var steps = new List<SkillStep>();
+    Check(!book.HasStates && book.Take(Read(State(2, (0, 800, 850, 0)))) && book.HasStates, "the character's own come all at once");
+    SkillDef swords = book.Skill(0), great = book.Skill(1), potion = book.Skill(2), axes = book.Skill(3);
+    Check(book.Worth(swords) == 800 && book.Lender(swords) == null, "practice is worth itself");
+    Check(book.Worth(great) == 400 && book.Lender(great) is { Skill: 0 }, "a specialty never practised is worth a part of its trunk");
+    Check(book.Worth(potion) == 200, "what is only lent is not lent again");
+    Check(book.Take(Read(State(3, (1, 450, 0, 0), (0, 799, 850, 0))), steps) && book.Lender(great) == null && book.Worth(great) == 450, "until practice passes it");
+    Check(steps.Count == 2 && steps[0] == new SkillStep(great, 0, 450, true) && steps[1] == new SkillStep(swords, 800, 799, false), "and the player is told of both");
+    Check(book.Worth(potion) == 450 && book.Heirs(0).Select(h => h.Skill.Id).SequenceEqual(new ushort[] { 1, 2 }), "the best of two lenders lends, and the most helped is first");
+    Check(SkillWords.Step(steps[0]) == "Você despertou uma skill: Montantes (45,0)." && SkillWords.Step(steps[1]) == "Espadas caiu para 79,9, por falta de prática."
+        && SkillWords.Step(new SkillStep(swords, 799, 801, false)) == "Espadas subiu para 80,1 (+0,2).", "in Portuguese");
+    Check(SkillWords.Worth(book, swords).SequenceEqual(new[] { "Vem do seu próprio treino.", "Já foi 85,0: até lá, volta mais depressa.", "Sem prática, cai aos poucos até 70,0." }),
+        "the window says what was, and what will be");
+
+    // Finding one.
+    ushort[] Ids(SkillFilter filter) => book.Find(filter).Select(s => s.Id).ToArray();
+    Check(Ids(new SkillFilter()).SequenceEqual(new ushort[] { 0, 1, 3, 2 }), "the catalog goes by domain, and a trunk has its specialties under it");
+    Check(Ids(new SkillFilter(Mine: true)).SequenceEqual(new ushort[] { 0, 1 }), "one's own are those practised, the best first");
+    Check(Ids(new SkillFilter(Text: "pocao")).SequenceEqual(new ushort[] { 2 }) && Ids(new SkillFilter(Text: "MÃO  poções")).SequenceEqual(new ushort[] { 2 }), "words are found without their accents, in any order");
+    Check(Ids(new SkillFilter(Text: "espadas")).SequenceEqual(new ushort[] { 0, 1 }) && Ids(new SkillFilter(Text: "espadas papel 1")).SequenceEqual(new ushort[] { 1 }), "a trunk's name finds its specialties, and a role its skill");
+    Check(Ids(new SkillFilter(Domain: 0, Layer: SkillLayer.Trunk)).SequenceEqual(new ushort[] { 0, 3 }) && Ids(new SkillFilter(Attr: SkillAttr.For)).Length == 0
+        && Ids(new SkillFilter(Difficulty: SkillDifficulty.Hard)).Length == 4, "and the filters narrow it down");
+    Check(book.Named("poção à mão") is [{ Id: 2 }] && book.Named("s3") is [{ Id: 3 }] && book.Named("1") is [{ Id: 1 }] && book.Named("mo") is [{ Id: 1 }] && book.Named("").Count == 0, "a skill goes by its name, its slug or its number");
+    Check(book.CanUse(axes) && !book.CanUse(swords) && book.Take(Read(4, 0, 1, 0, 0)) && book.CanUse(swords) && !book.CanUse(axes), "the shard says which can be used");
+    book.Take(Read(State(3, (3, 0, 0, 2))));
+    Check(Ids(new SkillFilter(Mine: true)).Contains((ushort) 3), "one the player had a word on is theirs too");
+    book.Leave();
+    Check(book.Hash == 7 && !book.HasStates && book.Worth(swords) == 0 && !book.CanUse(swords), "the next character begins with the same catalog and nothing in it");
+    Check(SkillWords.Next<SkillLayer>(null) == SkillLayer.Trunk && SkillWords.Next<SkillLayer>(SkillLayer.Specialty) == null && SkillBook.Points(5) == "0,5", "a filter goes round");
 }
 
 Console.WriteLine($"notatree_tests: {checks} checks passed");

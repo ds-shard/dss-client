@@ -206,7 +206,7 @@ namespace GUO.Notatree.Keys
             _window = window;
             if (window is Gump gump)
                 UIManager.MakeTopMostGump(gump);
-            Stand(InOrder().FirstOrDefault());
+            Stand((window as ShardPane)?.Start ?? InOrder().FirstOrDefault());
         }
 
         /// <summary>The things in the window as one reads them: by lines, from left to right.</summary>
@@ -227,6 +227,11 @@ namespace GUO.Notatree.Keys
         {
             if (_spot == null)
                 return Along(1);
+            if ((_window as ShardPane)?.Toward(_spot as Godot.Control, dx, dy) is { } told)
+            {
+                Stand(told);
+                return true;
+            }
             Vector2 from = Where(_window, _spot).GetCenter();
             object best = null;
             float least = float.MaxValue;
@@ -254,6 +259,7 @@ namespace GUO.Notatree.Keys
                 for (Node held = control; held != null; held = held.GetParent())
                     if (held is ScrollContainer scroll)
                         scroll.EnsureControlVisible(control);
+            (_window as ShardPane)?.Stood(spot as Godot.Control);
             if (spot != null)
                 Point();
         }

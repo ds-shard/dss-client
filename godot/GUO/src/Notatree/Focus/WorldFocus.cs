@@ -176,9 +176,10 @@ namespace GUO.Notatree.Focus
         {
             if (FromShard && Answers.TryGetValue(item.Serial, out Answer answer) && answer.Deeds != null)
             {
-                if (answer.Deeds.Count == 0 && item.Distance <= 2 * Beside && Now - answer.Asked > Stale)
+                bool some = answer.Deeds.Exists(deed => !deed.IsLook);
+                if (!some && item.Distance <= 2 * Beside && Now - answer.Asked > Stale)
                     Ask(item.Serial);
-                return answer.Deeds.Exists(deed => !deed.IsLook);
+                return some;
             }
             if (FromShard && item.Distance <= 2 * Beside)
                 Ask(item.Serial);
