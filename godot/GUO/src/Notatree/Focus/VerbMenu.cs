@@ -38,6 +38,13 @@ namespace GUO.Notatree.Focus
 
         public static void Shut() => Menu?.Remove();
 
+        /// <summary>Once a frame: the list goes with the thing it is about.</summary>
+        public static void Tend(World world)
+        {
+            if (Menu is { } menu && world.Get(menu._serial) is not { IsDestroyed: false })
+                menu.Remove();
+        }
+
         /// <summary>The shard said what can be done with a thing, maybe the one this list is about.</summary>
         public static void Answered(uint serial, IReadOnlyList<Deed> deeds)
         {
@@ -69,7 +76,7 @@ namespace GUO.Notatree.Focus
             {
                 int number = key[3] == '0' ? 10 : key[3] - '0';
                 if (menu._deeds != null && number <= menu._deeds.Count)
-                    menu.Choose(menu._deeds[number - 1]);
+                    menu.Choose(menu._deeds[number - 1], byKey: true);
                 return true;
             }
             switch (GameKeys.Map.ActionOf(key, Keyboard.Shift))
@@ -129,7 +136,7 @@ namespace GUO.Notatree.Focus
                 button.FocusMode = Control.FocusModeEnum.None;
                 if (deed.IsHostile)
                     button.AddThemeColorOverride("font_color", UoTheme.Danger);
-                button.Pressed += () => Choose(deed);
+                button.Pressed += () => Choose(deed, _byKey);
                 _rows.AddChild(button);
                 _buttons.Add(button);
             }
@@ -140,11 +147,11 @@ namespace GUO.Notatree.Focus
                 WindowKeys.Go(this);
         }
 
-        private void Choose(Deed deed)
+        private void Choose(Deed deed, bool byKey)
         {
             Remove();
             WindowKeys.Leave();
-            WorldFocus.Do(_serial, deed);
+            WorldFocus.Do(_serial, deed, byKey);
         }
     }
 }

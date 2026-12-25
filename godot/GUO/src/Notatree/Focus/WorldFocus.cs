@@ -36,8 +36,11 @@ namespace GUO.Notatree.Focus
         /// <summary>How far Tab reaches, and how near a thing must be to come into focus by itself, in tiles.</summary>
         private const int Around = 14, Beside = 2;
 
-        /// <summary>How long the mouse keeps the focus after it moved, and how old an answer may be, in milliseconds.</summary>
-        private const ulong MouseKeeps = 4000, Fresh = 1000;
+        /// <summary>
+        /// How old an answer may be, in milliseconds: of the thing in focus, and of one the shard had
+        /// nothing to say of.
+        /// </summary>
+        private const ulong Fresh = 1000, Stale = 10000;
 
         /// <summary>How long a walk towards a thing may take, in milliseconds.</summary>
         private const ulong WalkFor = 12000;
@@ -56,8 +59,15 @@ namespace GUO.Notatree.Focus
         private static readonly List<Entity> Near = new();
         private static uint _picked;
         private static Vector2 _mouse;
-        private static ulong _mouseMoved, _looked, _refreshed;
-        private static (uint Thing, Deed Deed, ulong Until)? _errand;
+        private static bool _mouseLeads;
+        private static ulong _looked, _refreshed;
+        private static Errand _errand;
+
+        /// <summary>A walk towards a thing for a deed, and where the thing was when the path was found.</summary>
+        private sealed record Errand(uint Thing, Deed Deed, bool ByKey, ulong Until)
+        {
+            public int X, Y;
+        }
 
         private FocusView _view;
 
@@ -76,6 +86,9 @@ namespace GUO.Notatree.Focus
 
         /// <summary>What the player is about to act on, or null.</summary>
         public static Entity Thing { get; private set; }
+
+        /// <summary>Whether the card is about a thing now, so the client's own tooltip need not be.</summary>
+        public static bool Describes(object thing) => On && thing != null && thing == Thing;
 
         /// <summary>Whether the player chose it, rather than stand beside it.</summary>
         public static bool Chosen { get; private set; }
@@ -113,6 +126,7 @@ namespace GUO.Notatree.Focus
             if (Thing != null)
                 Refresh(world, Thing);
             _view.Show(world, Thing);
+            VerbMenu.Tend(world);
         }
 
         private static void Forget()
@@ -121,8 +135,10 @@ namespace GUO.Notatree.Focus
             Chosen = false;
             _picked = 0;
             _errand = null;
+            _mouseLeads = false;
             Near.Clear();
             Answers.Clear();
+            VerbMenu.Shut();
         }
 
         // --- which thing -------------------------------------------------------------------------
@@ -141,20 +157,20 @@ namespace GUO.Notatree.Focus
         }
 
         /// <summary>
-        /// Whether a thing on the ground is one to act on. What is fixed to the ground is one when the
-        /// shard says there is something to do with it; it is asked once the player is near.
+        /// Whether a thing on the ground is one to act on. The shard says so when it is asked, once the
+        /// player is near; until then, and on a shard that does not, whatever is not fixed to the ground.
         /// </summary>
         private static bool Interesting(Item item)
         {
-            if (item.IsCorpse || item.ItemData.IsDoor || item.ItemData.IsContainer || !item.IsLocked)
-                return true;
-            if (!FromShard)
-                return false;
-            if (Answers.TryGetValue(item.Serial, out Answer answer))
-                return answer.Deeds is { Count: > 0 };
-            if (item.Distance <= 2 * Beside)
+            if (FromShard && Answers.TryGetValue(item.Serial, out Answer answer) && answer.Deeds != null)
+            {
+                if (answer.Deeds.Count == 0 && item.Distance <= 2 * Beside && Now - answer.Asked > Stale)
+                    Ask(item.Serial);
+                return answer.Deeds.Count > 0;
+            }
+            if (FromShard && item.Distance <= 2 * Beside)
                 Ask(item.Serial);
-            return false;
+            return item.IsCorpse || item.ItemData.IsDoor || item.ItemData.IsContainer || !item.IsLocked;
         }
 
         private static Entity Find(World world)
@@ -170,16 +186,23 @@ namespace GUO.Notatree.Focus
             return under ?? picked ?? Nearest(world);
         }
 
-        /// <summary>What the mouse is over, while it is the mouse the player is using.</summary>
+        /// <summary>The keyboard put the pointer on something in a window: that was not the mouse.</summary>
+        public static void PointerWasPut()
+        {
+            _mouse = new Vector2(Mouse.Position.X, Mouse.Position.Y);
+            _mouseLeads = false;
+        }
+
+        /// <summary>What the mouse is over, until the player walks or picks by key.</summary>
         private static Entity UnderMouse(World world)
         {
             var at = new Vector2(Mouse.Position.X, Mouse.Position.Y);
             if (at != _mouse)
             {
                 _mouse = at;
-                _mouseMoved = Now;
+                _mouseLeads = true;
             }
-            if (Now - _mouseMoved > MouseKeeps || !UIManager.IsMouseOverWorld)
+            if (!_mouseLeads || !UIManager.IsMouseOverWorld)
                 return null;
             Entity over = SelectedObject.Object switch
             {
@@ -190,9 +213,9 @@ namespace GUO.Notatree.Focus
             return over is { IsDestroyed: false } && over != world.Player && (over is Mobile || over is Item item && !IsScenery(item)) ? over : null;
         }
 
-        /// <summary>A fixed thing the shard was asked about and offers nothing for.</summary>
+        /// <summary>A thing the shard was asked about and offers nothing for.</summary>
         private static bool IsScenery(Item item) =>
-            item.IsLocked && FromShard && Answers.TryGetValue(item.Serial, out Answer answer) && answer.Deeds is { Count: 0 };
+            FromShard && Answers.TryGetValue(item.Serial, out Answer answer) && answer.Deeds is { Count: 0 };
 
         /// <summary>The nearest thing within reach; of two as near, the one the player faces.</summary>
         private static Entity Nearest(World world)
@@ -286,7 +309,7 @@ namespace GUO.Notatree.Focus
         /// <summary>Goes to the next thing around, or the one before it, from the nearest to the farthest.</summary>
         public static bool Step(int by)
         {
-            if (World is not { } world || !On)
+            if (!On || World is not { } world)
                 return false;
             LookAround(world);
             if (Near.Count == 0)
@@ -301,7 +324,7 @@ namespace GUO.Notatree.Focus
         private static void Pick(uint serial)
         {
             _picked = serial;
-            _mouseMoved = 0;
+            _mouseLeads = false;
         }
 
         /// <summary>Lets go of what was picked. The nearest thing comes back into focus.</summary>
@@ -316,15 +339,20 @@ namespace GUO.Notatree.Focus
         {
             WindowKeys.Leave();
             VerbMenu.Shut();
+            _mouseLeads = false;
             if (_errand == null)
                 return;
             _errand = null;
             World?.Player.Pathfinder.StopAutoWalk();
         }
 
+        // Each of the keys below is the game's when there is no focus.
+
         /// <summary>Does the first deed with the thing in focus, or gives it to a target cursor.</summary>
         public static bool Interact()
         {
+            if (!On)
+                return false;
             if (World is not { } world || Thing is not { } thing)
                 return true;
             if (world.TargetManager.IsTargeting)
@@ -335,7 +363,7 @@ namespace GUO.Notatree.Focus
             if (DeedsOf(thing) is not { Count: > 0 } deeds)
                 GameActions.DoubleClick(world, thing.Serial);
             else
-                Do(thing.Serial, First(deeds));
+                Do(thing.Serial, First(deeds), byKey: true);
             return true;
         }
 
@@ -353,7 +381,7 @@ namespace GUO.Notatree.Focus
         {
             if (Thing is { } thing)
                 ActionsOf(thing.Serial, byKey: true);
-            return true;
+            return On;
         }
 
         /// <summary>Lists what can be done with a thing, one in a window too.</summary>
@@ -370,11 +398,12 @@ namespace GUO.Notatree.Focus
 
         /// <summary>
         /// A click on a thing, from the hook in <c>DelayedObjectClickManager</c>: it comes into focus and
-        /// says what can be done with it. False when this is off.
+        /// says what can be done with it. False when this is off, and on a shard that offers no deeds, which
+        /// may have the classic menu for it.
         /// </summary>
         public static bool Clicked(uint serial)
         {
-            if (!On || World is not { } world || serial == world.Player.Serial)
+            if (!On || !FromShard || World is not { } world || serial == world.Player.Serial)
                 return false;
             ActionsOf(serial, byKey: false);
             return true;
@@ -383,12 +412,14 @@ namespace GUO.Notatree.Focus
         /// <summary>Looks at the thing in focus as closely as the shard lets one.</summary>
         public static bool Examine()
         {
+            if (!On)
+                return false;
             if (World is not { } world || Thing is not { } thing)
                 return true;
             foreach (Deed deed in DeedsOf(thing) ?? Array.Empty<Deed>())
                 if (deed.IsLook)
                 {
-                    Do(thing.Serial, deed);
+                    Do(thing.Serial, deed, byKey: true);
                     return true;
                 }
             GameActions.SingleClick(world, thing.Serial);
@@ -398,6 +429,8 @@ namespace GUO.Notatree.Focus
         /// <summary>Attacks who is in focus, else the nearest who may be attacked without a crime.</summary>
         public static bool Attack()
         {
+            if (!On)
+                return false;
             if (World is not { } world)
                 return true;
             Mobile foe = Chosen ? Thing as Mobile : null;
@@ -417,48 +450,61 @@ namespace GUO.Notatree.Focus
             && mobile.NotorietyFlag is NotorietyFlag.Gray or NotorietyFlag.Criminal or NotorietyFlag.Enemy or NotorietyFlag.Murderer;
 
         /// <summary>Does a deed, after a walk up to the thing when it is farther than the deed reaches.</summary>
-        public static void Do(uint serial, Deed deed)
+        public static void Do(uint serial, Deed deed, bool byKey)
         {
             if (World is not { } world || world.Get(serial) is not { } thing)
                 return;
             _errand = null;
             if (thing is Item { OnGround: false } || deed.Reach == Deed.Anywhere || thing.Distance <= deed.Reach)
             {
-                Finish(world, thing, deed);
+                Finish(world, thing, deed, byKey);
                 return;
             }
-            if (world.Player.Pathfinder.WalkTo(thing.X, thing.Y, thing.Z, Math.Max(1, (int) deed.Reach)))
-                _errand = (serial, deed, Now + WalkFor);
+            var errand = new Errand(serial, deed, byKey, Now + WalkFor);
+            if (GoTo(world, thing, errand))
+                _errand = errand;
             else
                 GameActions.Print(world, "Não há caminho até lá.");
+        }
+
+        private static bool GoTo(World world, Entity thing, Errand errand)
+        {
+            (errand.X, errand.Y) = (thing.X, thing.Y);
+            return world.Player.Pathfinder.WalkTo(thing.X, thing.Y, thing.Z, errand.Deed.Reach);
         }
 
         /// <summary>Once a frame: does what the player walked up to a thing for.</summary>
         private static void Walk(World world)
         {
-            if (_errand is not var (serial, deed, until))
+            if (_errand is not { } errand)
                 return;
-            Entity thing = world.Get(serial);
-            if (thing is not { IsDestroyed: false } || Now > until)
+            Entity thing = world.Get(errand.Thing);
+            if (thing is not { IsDestroyed: false } || Now > errand.Until)
             {
                 _errand = null;
                 return;
             }
-            if (thing.Distance <= deed.Reach)
+            if (thing.Distance <= errand.Deed.Reach)
             {
                 _errand = null;
                 world.Player.Pathfinder.StopAutoWalk();
-                Finish(world, thing, deed);
+                Finish(world, thing, errand.Deed, errand.ByKey);
+                return;
             }
-            // It moved on, or the way was shut: look for another.
-            else if (!world.Player.Pathfinder.AutoWalking
-                && !world.Player.Pathfinder.WalkTo(thing.X, thing.Y, thing.Z, Math.Max(1, (int) deed.Reach)))
+            if (world.Player.Pathfinder.AutoWalking)
+                return;
+            // The walk is over. It got where the thing was, and the thing moved on: follow it. Else the
+            // player stopped it, or the way was shut, and that is the end of it.
+            int off = Math.Max(Math.Abs(world.Player.X - errand.X), Math.Abs(world.Player.Y - errand.Y));
+            bool moved = thing.X != errand.X || thing.Y != errand.Y;
+            if (off > Math.Max(1, (int) errand.Deed.Reach) || !moved || !GoTo(world, thing, errand))
                 _errand = null;
         }
 
-        private static void Finish(World world, Entity thing, Deed deed)
+        private static void Finish(World world, Entity thing, Deed deed, bool byKey)
         {
-            WindowKeys.Expect();
+            if (byKey)
+                WindowKeys.Expect();
             if (FromShard)
             {
                 NetClient.Socket.Send(ThingWire.DoIt(thing.Serial, deed.Id));

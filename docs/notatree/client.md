@@ -350,13 +350,13 @@ screen it is off until you ask with `--keys`.
 
 Something is always in focus: what the mouse is over, else what you picked with Tab or a click, else
 the nearest thing within two tiles. Its tile is marked and a card over it has its name, what the
-shard says of it and what E would do. A click, or F, lists every deed; choose with a click, its number
+shard says of it and what E would do. F, or a click, lists every deed; choose with a click, its number
 or the arrows. When the thing is too far for the deed, your character walks up to it first.
 
 The deeds and their names come from the shard
 ([RFC-0052](https://github.com/ds-shard/dss/blob/main/docs/rfcs/0052-what-can-be-done-with-a-thing.md)
-of `ds-shard/dss`). On a shard that offers none, the client has three of its own: use, attack and
-look. `--no-focus-card` after `--` (or `NOTATREE_FOCUS=0`) goes without all of it.
+of `ds-shard/dss`). On a shard that offers none, F lists three of the client's own (use, attack
+and look) and a click does what it does in ClassicUO. `--no-focus-card` after `--` (or `NOTATREE_FOCUS=0`) goes without all of it.
 
 ## Map data
 

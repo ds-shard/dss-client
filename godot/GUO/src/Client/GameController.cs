@@ -933,7 +933,7 @@ namespace GUO
             }
             // notatree #33, #40: a window of the shard's drawn with Godot controls takes what is meant for it.
             // Then the keyboard layer, while nobody is typing.
-            if (GUO.Notatree.ShardUi.ShardPane.HandleInput(@event) || GUO.Notatree.Keys.GameKeys.Handle(@event))
+            if (GUO.Notatree.Keys.GameKeys.HandleInput(@event))
             {
                 GetViewport().SetInputAsHandled();
                 return;

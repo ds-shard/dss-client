@@ -32,6 +32,8 @@ namespace GUO.Notatree.Focus
         private ProgressBar _hits;
         private HBoxContainer _hints;
         private string _hinted;
+        private ulong _hintedAt;
+        private uint _hintedOf;
         private bool _drawnInArt;
 
         public void Hide()
@@ -120,6 +122,7 @@ namespace GUO.Notatree.Focus
             _card.AddChild(body);
             _layer.AddChild(_card);
             _hinted = null;
+            _hintedOf = 0;
         }
 
         private static Label Centred(Color colour)
@@ -133,6 +136,10 @@ namespace GUO.Notatree.Focus
         /// <summary>The keys of the card: what the first deed is, and that there are others.</summary>
         private void Hint(Entity thing, bool targets)
         {
+            ulong now = Godot.Time.GetTicksMsec();
+            if (_hintedOf == thing.Serial && now - _hintedAt < 100)
+                return;
+            (_hintedOf, _hintedAt) = (thing.Serial, now);
             var hints = new List<(string Key, string Does)>();
             KeyMap map = GameKeys.Map;
             if (GameKeys.On && targets)

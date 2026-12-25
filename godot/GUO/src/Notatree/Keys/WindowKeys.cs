@@ -73,7 +73,9 @@ namespace GUO.Notatree.Keys
             return true;
         }
 
-        private static bool CanClose(object window) => window is ShardPane || window is Gump { CanCloseWithRightClick: true } or WorldMapGump;
+        /// <summary>Escape puts windows away, not what the player keeps on the screen to look at.</summary>
+        private static bool CanClose(object window) => window is ShardPane
+            || window is Gump { CanCloseWithRightClick: true } and not (BaseHealthBarGump or BuffGump) or WorldMapGump;
 
         private static void Close(Gump gump)
         {
@@ -117,7 +119,7 @@ namespace GUO.Notatree.Keys
                 case "Down": return Move(0, 1);
                 case "Left": return Move(-1, 0);
                 case "Right": return Move(1, 0);
-                case "Enter" or "KpEnter" when !echo: return Press();
+                case "Enter" or "KpEnter" when !echo && _spot != null: return Press();
                 case "Pageup": return Wheel(MouseButton.WheelUp);
                 case "Pagedown": return Wheel(MouseButton.WheelDown);
             }
@@ -125,7 +127,7 @@ namespace GUO.Notatree.Keys
             {
                 case KeyAction.Next: return Along(1);
                 case KeyAction.Previous: return Along(-1);
-                case KeyAction.Interact when !echo: return Press();
+                case KeyAction.Interact when !echo && _spot != null: return Press();
                 case KeyAction.Actions when !echo && _spot is ItemGump item:
                     WorldFocus.ActionsOf(item.LocalSerial, byKey: true);
                     return true;
@@ -258,6 +260,7 @@ namespace GUO.Notatree.Keys
         {
             using var motion = new InputEventMouseMotion { Position = At, GlobalPosition = At };
             Feed(motion);
+            WorldFocus.PointerWasPut();
         }
 
         private static bool Press()

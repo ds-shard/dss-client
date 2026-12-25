@@ -35,18 +35,19 @@ namespace GUO.Notatree.Keys
             new KeysWindow { Name = "NotatreeKeysWindow" }.Build();
         }
 
+        public static void Shut() => Window?.Remove();
+
         /// <summary>Takes the key the player gives to the action they picked.</summary>
-        public static bool Take(string key, bool shift)
+        public static bool Take(string key, bool shift, bool echo)
         {
             if (Window is not { _asks: not KeyAction.None } open)
                 return false;
-            // A press on its way to Shift+something is not the answer yet.
-            if (key is "Shift" or "Ctrl" or "Alt" or "Meta")
+            // A press on its way to Shift+something is not the answer yet, nor is the one that asked.
+            if (echo || key is "Shift" or "Ctrl" or "Alt" or "Meta")
                 return true;
             string name = KeyMap.Defaults.First(e => e.Action == open._asks).Name;
             string given = shift ? "Shift+" + key : key;
-            open.Say(key == "Escape" ? "Nada mudou."
-                : GameKeys.Give(open._asks, given) ? $"{name}: {KeyMap.Shown(given)}."
+            open.Say(GameKeys.Give(open._asks, given) ? $"{name}: {KeyMap.Shown(given)}."
                 : $"{KeyMap.Shown(given)} é a única tecla de outra ação, e não pode sair dela.");
             open._asks = KeyAction.None;
             open.Fill();
@@ -55,7 +56,18 @@ namespace GUO.Notatree.Keys
 
         protected override IEnumerable<Control> Controls => _controls;
 
-        protected override void CloseByPlayer() => Remove();
+        /// <summary>Escape first lets go of the action that waits for a key.</summary>
+        protected override void CloseByPlayer()
+        {
+            if (_asks == KeyAction.None)
+            {
+                Remove();
+                return;
+            }
+            _asks = KeyAction.None;
+            Say("Nada mudou.");
+            Fill();
+        }
 
         protected override void Moved(Compat.Point at) { }
 

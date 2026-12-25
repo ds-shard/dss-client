@@ -13,6 +13,7 @@ using GUO.Game.UI.Gumps;
 using GUO.Input;
 using GUO.Input.Touch;
 using GUO.Notatree.Focus;
+using GUO.Notatree.ShardUi;
 using GUO.Utility.Logging;
 
 namespace GUO.Notatree.Keys
@@ -81,6 +82,8 @@ namespace GUO.Notatree.Keys
                 _chat = chat;
                 if (chat != null)
                     Enter(chat);
+                else
+                    Out();
             }
             if (chat == null)
                 return;
@@ -104,6 +107,14 @@ namespace GUO.Notatree.Keys
             GameActions.Print(World, $"{Map.Cap(KeyAction.Up)}{Map.Cap(KeyAction.Left)}{Map.Cap(KeyAction.Down)}{Map.Cap(KeyAction.Right)} anda, "
                 + $"{Map.Cap(KeyAction.Interact)} interage, {Map.Cap(KeyAction.Actions)} mostra as ações, {Map.Cap(KeyAction.Talk)} conversa. "
                 + $"{Map.Cap(KeyAction.Help)} mostra todas as teclas.");
+        }
+
+        /// <summary>The character left the world: nothing of the keyboard stays on the login screen.</summary>
+        private static void Out()
+        {
+            Walking.Clear();
+            WindowKeys.Leave();
+            KeysWindow.Shut();
         }
 
         /// <summary>Where the player's own keys are kept: beside the client's settings.</summary>
@@ -152,15 +163,26 @@ namespace GUO.Notatree.Keys
 
         // --- a key ---------------------------------------------------------------------------
 
-        /// <summary>Takes a key that is this layer's. False when it is the game's.</summary>
-        public static bool Handle(InputEvent e)
+        /// <summary>
+        /// All of our own input, before the game's: the windows over it, then this layer. True when it is
+        /// taken. What the keyboard does to a window does not come through here (<see cref="WindowKeys"/>).
+        /// </summary>
+        public static bool HandleInput(InputEvent e)
         {
-            if (_current == null || _current._chat == null || e is not InputEventKey key || World is not { InGame: true } world)
-                return false;
-
+            // Whoever clicks has left the keyboard's place in a window: Enter is for the chat again.
+            if (e is InputEventMouseButton { Pressed: true })
+                WindowKeys.Leave();
             // The end of a step is told whatever is open by now, or the character would walk on.
-            if (!key.Pressed)
-                return Walking.Remove(key.Keycode, out Key arrow) && Arrow(arrow, pressed: false);
+            if (e is InputEventKey { Pressed: false } up && Walking.Remove(up.Keycode, out Key arrow))
+                return Arrow(arrow, pressed: false);
+            return ShardPane.HandleInput(e) || Handle(e);
+        }
+
+        /// <summary>Takes a key that is this layer's. False when it is the game's.</summary>
+        private static bool Handle(InputEvent e)
+        {
+            if (_current == null || _current._chat == null || e is not InputEventKey { Pressed: true } key || World is not { InGame: true } world)
+                return false;
 
             SystemChatControl chat = _current._chat;
             if (chat.IsActive)
@@ -176,7 +198,7 @@ namespace GUO.Notatree.Keys
                 return false;
 
             string name = key.Keycode.ToString();
-            if (KeysWindow.Take(name, key.ShiftPressed) || VerbMenu.Take(name) || WindowKeys.Take(name, key.Echo))
+            if (KeysWindow.Take(name, key.ShiftPressed, key.Echo) || VerbMenu.Take(name) || WindowKeys.Take(name, key.Echo))
                 return true;
 
             KeyAction action = Map.ActionOf(name, key.ShiftPressed);
