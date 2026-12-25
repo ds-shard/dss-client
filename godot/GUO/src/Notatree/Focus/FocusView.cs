@@ -57,6 +57,7 @@ namespace GUO.Notatree.Focus
             bool chosen = WorldFocus.Chosen, targets = world.TargetManager.IsTargeting;
             Color colour = Colour(thing);
             _mark.Show(thing, colour, chosen);
+            _mark.Visible = !WindowKeys.Covers(TileMark.Bounds(thing));
 
             world.OPL.TryGetNameAndData(thing.Serial, out string name, out string said);
             _name.Text = string.IsNullOrWhiteSpace(name) ? NameOf(thing) : name;
@@ -207,6 +208,8 @@ namespace GUO.Notatree.Focus
             float top = 28 * GUO.Client.Game.DpiScale;
             _card.Position = new Vector2(Math.Clamp(at.X, 0, Math.Max(0, screen.X - size.X)),
                 Math.Clamp(at.Y, top, Math.Max(top, screen.Y - size.Y))).Round();
+            // The client draws its windows with the world, under this layer: what they cover stays covered.
+            _card.Visible = !WindowKeys.Covers(new Rect2(_card.Position, size));
         }
     }
 
@@ -225,19 +228,34 @@ namespace GUO.Notatree.Focus
             QueueRedraw();
         }
 
-        public override void _Draw()
+        /// <summary>The tile under a thing, on the screen.</summary>
+        public static Rect2 Bounds(Entity thing)
         {
-            if (_thing is not { IsDestroyed: false } || GUO.Client.Game?.Scene?.Camera == null)
-                return;
-            Compat.Point at = _thing.RealScreenPosition;
-            int x = at.X + (int) _thing.Offset.X + 22, y = at.Y + (int) (_thing.Offset.Y - _thing.Offset.Z) + 22;
-            Vector2[] tile =
+            if (GUO.Client.Game?.Scene?.Camera == null)
+                return default;
+            Vector2[] tile = Tile(thing);
+            return new Rect2(tile[0], Vector2.Zero).Expand(tile[1]).Expand(tile[2]).Expand(tile[3]);
+        }
+
+        /// <summary>The corners of the tile: top, right, bottom, left.</summary>
+        private static Vector2[] Tile(Entity thing)
+        {
+            Compat.Point at = thing.RealScreenPosition;
+            int x = at.X + (int) thing.Offset.X + 22, y = at.Y + (int) (thing.Offset.Y - thing.Offset.Z) + 22;
+            return new[]
             {
                 RadarView.ToWindow(new Compat.Point(x, y - 22)),
                 RadarView.ToWindow(new Compat.Point(x + 22, y)),
                 RadarView.ToWindow(new Compat.Point(x, y + 22)),
                 RadarView.ToWindow(new Compat.Point(x - 22, y)),
             };
+        }
+
+        public override void _Draw()
+        {
+            if (_thing is not { IsDestroyed: false } || GUO.Client.Game?.Scene?.Camera == null)
+                return;
+            Vector2[] tile = Tile(_thing);
             float line = Math.Max(1f, MathF.Round(GUO.Client.Game.DpiScale));
             if (_chosen)
                 DrawColoredPolygon(tile, new Color(_colour, 0.18f));

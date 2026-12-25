@@ -1148,23 +1148,8 @@ namespace GUO.Game.UI.Gumps
                     using var mapReader = new BinaryReader(File.Open(mapFile.FilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite));
                     using var staticsReader = new BinaryReader(File.Open(staticFile.FilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite));
 
-                    static string calculateMd5(BinaryReader file)
-                    {
-                        var md5Ctx = new MD5Behaviour.MD5Context();
-                        MD5Behaviour.Initialize(ref md5Ctx);
-
-                        var h = new byte[4096];
-                        int bytesRead;
-                        while ((bytesRead = file.Read(h)) > 0)
-                            MD5Behaviour.Update(ref md5Ctx, h.AsSpan(0, bytesRead));
-                        MD5Behaviour.Finalize(ref md5Ctx);
-
-                        var strSb = new StringBuilder();
-                        for (int i = 0; i < 16; ++i)
-                            strSb.AppendFormat("{0:x2}", md5Ctx.Digest(i));
-
-                        return strSb.ToString();
-                    }
+                    // notatree: the same sum from .NET, in a twentieth of the time (Notatree/LiveMap/MapPicture).
+                    static string calculateMd5(BinaryReader file) => Notatree.LiveMap.MapPicture.Sum(file.BaseStream);
 
                     var sum = calculateMd5(mapReader) + calculateMd5(staticsReader);
                     var md5Ctx = new MD5Behaviour.MD5Context();
@@ -1179,6 +1164,8 @@ namespace GUO.Game.UI.Gumps
                     fileMapPath = Path.Combine(_mapsCachePath, $"map{mapIndex}_{hash}.png");
                     _mapCache[mapFile.FilePath] = fileMapPath;
                 }
+
+                Image made = null; // notatree
 
                 if (!File.Exists(fileMapPath))
                 {
@@ -1364,18 +1351,7 @@ namespace GUO.Game.UI.Gumps
 
                         Buffer.BlockCopy(imgBuffer, 0, pngBytes, 0, pngBytes.Length);
 
-                        Directory.CreateDirectory(_mapsCachePath);
-
-                        Error saveError = Image
-                            .CreateFromData(imgWidth, imgHeight, false, Image.Format.Rgba8, pngBytes)
-                            .SavePng(fileMapPath);
-
-                        if (saveError != Error.Ok)
-                        {
-                            Log.Error($"error saving worldmap cache '{fileMapPath}': {saveError}");
-
-                            return;
-                        }
+                        made = Image.CreateFromData(imgWidth, imgHeight, false, Image.Format.Rgba8, pngBytes);
                     }
                     catch (Exception ex)
                     {
@@ -1389,12 +1365,32 @@ namespace GUO.Game.UI.Gumps
                     }
                 }
 
-                if (File.Exists(fileMapPath))
+                // notatree: a new picture is shown before it is written, which takes as long as making it.
+                if (made != null)
+                {
+                    _mapTexture = ImageTexture.CreateFromImage(made);
+                }
+                else if (File.Exists(fileMapPath))
                 {
                     _mapTexture = GameController.TextureFromPng(File.ReadAllBytes(fileMapPath));
                 }
 
                 GameActions.Print(World, ResGumps.WorldMapLoaded, 0x48);
+
+                if (made != null)
+                {
+                    try
+                    {
+                        if (!Notatree.LiveMap.MapPicture.Keep(fileMapPath, mapIndex, path => made.SavePng(path) == Error.Ok))
+                        {
+                            Log.Error($"error saving worldmap cache '{fileMapPath}'");
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Log.Error($"error saving worldmap cache '{fileMapPath}': {ex}");
+                    }
+                }
             }
             catch (ThreadInterruptedException)
             {
