@@ -23,6 +23,8 @@
     <Compile Include="../../godot/GUO/src/Notatree/Gumps/ShardGump.cs" Link="Notatree/ShardGump.cs" />
     <Compile Include="../../godot/GUO/src/UI/Authoring/GumpDocument.cs" Link="GUO/GumpDocument.cs" />
     <Compile Include="../../godot/GUO/src/UI/Authoring/ClassicGumpCodec.cs" Link="GUO/ClassicGumpCodec.cs" />
+    <Compile Include="../../godot/GUO/src/Notatree/ShardUi/UiTree.cs" Link="Notatree/UiTree.cs" />
+    <Compile Include="../../godot/GUO/src/Notatree/ShardUi/UiWire.cs" Link="Notatree/UiWire.cs" />
     <Compile Include="../../godot/GUO/src/Notatree/Hud/OrbReading.cs" Link="Notatree/OrbReading.cs" />
     <Compile Include="../../godot/GUO/src/IO/StackDataReader.cs" Link="GUO/StackDataReader.cs" />
     <Compile Include="../../godot/GUO/src/Utility/ValueStringBuilder.cs" Link="GUO/ValueStringBuilder.cs" />

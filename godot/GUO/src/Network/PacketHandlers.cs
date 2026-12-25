@@ -4833,6 +4833,11 @@ namespace GUO.Network
 
                     break;
 
+                case Notatree.ShardUi.UiWire.UpdateSubcommand: // notatree #40
+                    Notatree.ShardUi.ShardWindows.OnUpdate(world, ref p);
+
+                    break;
+
                 default:
                     Log.Warn($"Unhandled 0xBF - sub: {cmd.ToHex()}");
 

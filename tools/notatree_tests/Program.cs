@@ -12,6 +12,7 @@ using GUO.Notatree.Hud;
 using GUO.Notatree.LiveMap;
 using GUO.Notatree.Miasma;
 using GUO.Notatree.Mcp;
+using GUO.Notatree.ShardUi;
 using GUO.Notatree.Text;
 using GUO.UI.Authoring;
 
@@ -42,12 +43,17 @@ void Check(bool condition, string message) { checks++; if (!condition) throw new
 
 // The client announces what it supports, and a new announcement forgets any earlier answer.
 {
-    Check(CapabilityHandshake.Supported == (Capability.AgentSurface | Capability.BodyScale | Capability.MiasmaGrey),
-        "the client announces the agent surface, body scale and the miasma's grey");
+    Check(CapabilityHandshake.Supported == (Capability.AgentSurface | Capability.BodyScale | Capability.MiasmaGrey | Capability.UiTree),
+        "the client announces the agent surface, body scale, the miasma's grey and the shard's windows");
     CapabilityHandshake.Apply(Capability.AgentSurface);
     byte[] start = CapabilityHandshake.StartAnnouncement();
-    Check(start.SequenceEqual(new byte[] { 0xBF, 0x00, 0x09, 0x4E, 0x54, 0x00, 0x00, 0x03, 0x40 }), "the announcement carries bits 6, 8 and 9");
+    Check(start.SequenceEqual(new byte[] { 0xBF, 0x00, 0x09, 0x4E, 0x54, 0x00, 0x00, 0x03, 0x41 }), "the announcement carries bits 0, 6, 8 and 9");
     Check(!CapabilityHandshake.Answered, "a new announcement forgets the last answer");
+    start = CapabilityHandshake.StartAnnouncement(Capability.UiTree);
+    Check(start.SequenceEqual(new byte[] { 0xBF, 0x00, 0x09, 0x4E, 0x54, 0x00, 0x00, 0x03, 0x40 }), "what the player switched off is not announced");
+    CapabilityHandshake.Apply(CapabilityHandshake.Supported);
+    Check(!CapabilityHandshake.Has(Capability.UiTree) && CapabilityHandshake.Has(Capability.BodyScale), "nor accepted, whatever the shard answers");
+    CapabilityHandshake.StartAnnouncement();
 }
 
 // Nothing is accepted until the server answers.
@@ -81,9 +87,9 @@ void Check(bool condition, string message) { checks++; if (!condition) throw new
 // The server cannot add bits the client did not announce.
 {
     CapabilityHandshake.Reset();
-    CapabilityHandshake.Apply(Capability.UiTree | Capability.AgentSurface | (Capability) (1u << 20));
+    CapabilityHandshake.Apply(Capability.MapDefs | Capability.AgentSurface | (Capability) (1u << 20));
     Check(CapabilityHandshake.Accepted == Capability.AgentSurface, "accepted is narrowed to the supported set");
-    Check(!CapabilityHandshake.Has(Capability.UiTree), "ui_tree is not accepted");
+    Check(!CapabilityHandshake.Has(Capability.MapDefs), "map_defs is not accepted");
 }
 
 // A malformed answer is ignored.
@@ -370,6 +376,95 @@ foreach (byte sent in new byte[] { 0, 1 })
         OwnCopy.ReleaseAll();
         Directory.Delete(root, true);
     }
+}
+
+// The shard's windows (#40, notatree-uo RFC-0010 §2): the bytes, against the ones its codec's own
+// test pins, and what a malformed packet gets.
+{
+    UiUpdate Read(params byte[] body)
+    {
+        var p = new StackDataReader(body);
+        UiUpdate read = UiWire.Read(ref p, out uint? about);
+        Check(about == (body.Length >= 5 ? 7u : null), "whose window it is is read from whatever is long enough");
+        return read;
+    }
+
+    byte[] open = { 1, 0, 0, 0, 7, 0, 2, (byte) 'H', (byte) 'i', 0, 1, 2, 0, 1, 0, 2, 5, 0, 0, 0, 60 };
+    UiUpdate window = Read(open);
+    Check(window is { Op: UiOp.Open, Window: 7, Title: "Hi" }, "an open window has its number and title");
+    Check(window.Root is { Id: 1, Kind: UiKind.Row, Held.Count: 1 }, "it holds a row");
+    Check(window.Root.Held[0] is { Id: 2, Kind: UiKind.Countdown, Value: 60 }, "with a countdown of a minute");
+    for (int cut = 0; cut < open.Length; cut++)
+        Check(Read(open[..cut]) == null, $"a window cut short at {cut} is refused");
+    Check(Read(open.Append((byte) 0).ToArray()) == null, "and one with a byte left over");
+
+    UiUpdate change = Read(2, 0, 0, 0, 7, 0, 3, 3, 0, 2, 1, 0, 3, 4, 0, 0, 0, 1, 0, 0, 0, 2, 2, 0, 1, 0, 5, 0, 4, 6, 0, 1, (byte) 'x');
+    Check(change is { Op: UiOp.Change, Window: 7, Changes.Count: 3 }, "changes are read in order");
+    Check(change.Changes[0] is { Kind: UiChangeKind.Remove, Id: 2, Node: null }, "a removal");
+    Check(change.Changes[1] is { Kind: UiChangeKind.Replace, Id: 3, Node: { Kind: UiKind.Bar, Value: 1, Max: 2 } }, "a replacement");
+    Check(change.Changes[2] is { Kind: UiChangeKind.Insert, Id: 1, At: 5, Node: { Id: 4, Kind: UiKind.Button, Text: "x" } }, "an insertion");
+    Check(Read(3, 0, 0, 0, 7) is { Op: UiOp.Close, Window: 7 }, "and an end");
+
+    byte[] Widget(params byte[] node) => new byte[] { 1, 0, 0, 0, 7, 0, 0 }.Concat(node).ToArray();
+    Check(Read(Widget(0, 1, 3, 0, 2, 0xC3, 0xA9)).Root.Text == "\u00e9", "a text is UTF-8");
+    byte[][] wrong =
+    {
+        Widget(0, 1, 3, 0, 1, 0xFF), Widget(0, 1, 7), Widget(0, 1, 0), Widget(0, 1, 1, 0xFF, 0xFF),
+        Widget(0, 1, 4, 0, 0, 0, 0, 0, 0, 0, 0), Widget(0, 1, 4, 0, 0, 0, 2, 0, 0, 0, 1),
+        new byte[] { 0, 0, 0, 0, 7 }, new byte[] { 4, 0, 0, 0, 7 }, new byte[] { 2, 0, 0, 0, 7, 0, 0 }, new byte[] { 2, 0, 0, 0, 7, 0, 1, 4, 0, 1 },
+        new byte[] { 2, 0, 0, 0, 7, 1, 1 }.Concat(Enumerable.Repeat(new byte[] { 3, 0, 1 }, 257).SelectMany(it => it)).ToArray(),
+        Widget(new byte[] { 0, 1, 3, 2, 1 }.Concat(new byte[513]).ToArray()),
+        Widget(Enumerable.Range(1, 9).SelectMany(it => new byte[] { 0, (byte) it, 1, 0, (byte) (it < 9 ? 1 : 0) }).ToArray()),
+    };
+    for (int i = 0; i < wrong.Length; i++)
+        Check(Read(wrong[i]) == null, $"malformed window {i} is refused");
+    Check(Read(Widget(Enumerable.Range(1, 8).SelectMany(it => new byte[] { 0, (byte) it, 1, 0, (byte) (it < 8 ? 1 : 0) }).ToArray())) != null, "a window may be 8 deep");
+
+    Check(UiWire.PressEvent(7, 6).SequenceEqual(new byte[] { 0xBF, 0, 12, 0x4E, 0x59, 2, 0, 0, 0, 7, 0, 6 }), "a press is the bytes the shard reads");
+    Check(UiWire.CloseEvent(7).SequenceEqual(new byte[] { 0xBF, 0, 10, 0x4E, 0x59, 1, 0, 0, 0, 7 }), "and so is a window closed");
+}
+
+// What the shard's changes make of a window, and the ones that do not fit it.
+{
+    UiNode Text(ushort id, string text = "") => new() { Id = id, Kind = UiKind.Text, Text = text };
+    UiNode Row(ushort id, params UiNode[] held) => new() { Id = id, Kind = UiKind.Row, Held = held.ToList() };
+    UiChange Replace(UiNode node) => new() { Kind = UiChangeKind.Replace, Id = node.Id, Node = node };
+    UiChange Insert(ushort holder, ushort at, UiNode node) => new() { Kind = UiChangeKind.Insert, Id = holder, At = at, Node = node };
+    UiChange Remove(ushort id) => new() { Kind = UiChangeKind.Remove, Id = id };
+    string Show(UiNode node) => node.Held == null ? $"{node.Id}{node.Text}" : $"{node.Id}({string.Join(" ", node.Held.Select(Show))})";
+    UiTree New() => UiTree.Open(Row(1, Text(2), Row(3, Text(4), Text(5))));
+
+    UiTree tree = New();
+    Check(tree.Apply(Remove(2)) && Show(tree.Root) == "1(3(4 5))", "a widget goes");
+    Check(tree.Apply(Insert(1, 1, Text(2, "b"))) && Show(tree.Root) == "1(3(4 5) 2b)", "its number is free again");
+    Check(tree.Apply(Replace(Row(3, Text(5), Text(4)))) && Show(tree.Root) == "1(3(5 4) 2b)", "a row in another order keeps its numbers");
+    Check(tree.Apply(Insert(3, 1, Row(6, Text(7)))) && Show(tree.Root) == "1(3(5 6(7) 4) 2b)", "a row comes between two widgets");
+    Check(tree.Find(7) != null && tree.Apply(Replace(Text(3, "c"))) && Show(tree.Root) == "1(3c 2b)", "a widget changes its kind");
+    Check(tree.Find(7) == null && tree.Find(4) == null, "and all the old one held went with it");
+    Check(tree.Apply(Replace(Row(1, Text(4)))) && Show(tree.Root) == "1(4)", "the outermost can be replaced");
+
+    UiChange[] unfit =
+    {
+        Remove(1), Remove(9), Replace(Text(9)), Insert(9, 0, Text(8)), Insert(2, 0, Text(8)), Insert(1, 3, Text(8)),
+        Insert(1, 0, Text(5)), Insert(1, 0, Text(0)), Insert(1, 0, Row(8, Text(9), Text(9))), Replace(Row(3, Text(2))),
+    };
+    for (int i = 0; i < unfit.Length; i++)
+        Check(!New().Apply(unfit[i]), $"change {i} does not fit");
+
+    UiNode Deep(int levels, ushort from) => levels == 1 ? Text(from) : Row(from, Deep(levels - 1, (ushort) (from + 1)));
+    Check(UiTree.Open(Deep(8, 1)) != null && UiTree.Open(Deep(9, 1)) == null, "a window is 8 deep at most");
+    Check(New().Apply(Insert(3, 0, Deep(6, 10))) && !New().Apply(Insert(3, 0, Deep(7, 10))), "with what is put into it");
+    UiNode Wide(int count) => Row(1, Enumerable.Range(2, count - 1).Select(id => Text((ushort) id)).ToArray());
+    UiTree full = UiTree.Open(Wide(512));
+    Check(full != null && UiTree.Open(Wide(513)) == null, "a window has 512 widgets at most");
+    Check(!full.Apply(Insert(1, 0, Text(600))), "however they came");
+}
+
+// A countdown reads as the shard counts: a second begun is a whole one.
+{
+    (long, string)[] clocks = { (0, "0:00"), (-5, "0:00"), (1, "0:01"), (1000, "0:01"), (1001, "0:02"), (65_000, "1:05"), (3_599_500, "1:00:00"), (3_665_000, "1:01:05") };
+    foreach ((long left, string text) in clocks)
+        Check(UiClock.Read(left) == text, $"{left} ms read {text}, not {UiClock.Read(left)}");
 }
 
 Console.WriteLine($"notatree_tests: {checks} checks passed");
