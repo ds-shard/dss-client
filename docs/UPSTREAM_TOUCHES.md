@@ -40,3 +40,4 @@ file that no longer differs. Keep each change as small as a hook into our own co
 | `tools/android/README.md` | "In GitHub Actions" describes our `android-apk.yml` and how to set the signing secrets, in place of GUO's removed `release.yml` |
 | `tools/android/run.py` | Marks the unpacked `gradlew` executable, so the export runs on Linux and macOS |
 | `tools/android/test_source_template.py` | A test for that |
+| `launchers/_shared/config.local.sh.example` | The sample `UO_CLIENT_DATA` points at `~/dev/UO-Data/`, the client data folder name that dss's `uo-server.example.toml` uses too |
