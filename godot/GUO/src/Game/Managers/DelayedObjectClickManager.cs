@@ -29,8 +29,7 @@ namespace GUO.Game.Managers
 
             Entity entity = _world.Get(Serial);
 
-            // notatree: a click says what can be done with the thing.
-            if (entity != null && !GUO.Notatree.Focus.WorldFocus.Clicked(Serial))
+            if (entity != null)
             {
                 if (!_world.ClientFeatures.TooltipsEnabled || SerialHelper.IsItem(Serial) && ((Item) entity).IsLocked && ((Item) entity).ItemData.Weight == 255 && !((Item) entity).ItemData.IsContainer)
                 {

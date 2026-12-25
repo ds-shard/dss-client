@@ -45,7 +45,7 @@ void Check(bool condition, string message) { checks++; if (!condition) throw new
 
 // The client announces what it supports, and a new announcement forgets any earlier answer.
 {
-    Check(CapabilityHandshake.Supported == (Capability.AgentSurface | Capability.BodyScale | Capability.MiasmaGrey | Capability.UiTree | Capability.Deeds),
+    Check(CapabilityHandshake.Supported == (Capability.AgentSurface | Capability.BodyScale | Capability.MiasmaGrey | Capability.UiTree | Capability.MenuText),
         "the client announces the agent surface, body scale, the miasma's grey, the shard's windows and what can be done with a thing");
     CapabilityHandshake.Apply(Capability.AgentSurface);
     byte[] start = CapabilityHandshake.StartAnnouncement();
@@ -500,24 +500,30 @@ foreach (byte sent in new byte[] { 0, 1 })
     Check(KeyMap.Shown("Shift+Key1") == "Shift+1" && KeyMap.Shown("Space") == "Espaço", "a key reads as on the keyboard");
 }
 
-// What can be done with a thing, as the shard writes it (notatree-uo RFC-0052).
+// What can be done with a thing, as the shard writes it (notatree-uo RFC-0010 §3).
 {
-    Check(ThingWire.AskAbout(0x01020304).SequenceEqual(new byte[] { 0xBF, 0, 10, 0x4E, 0x5A, 1, 1, 2, 3, 4 }), "the question is the bytes the shard reads");
-    Check(ThingWire.DoIt(7, 0x0102).SequenceEqual(new byte[] { 0xBF, 0, 12, 0x4E, 0x5A, 2, 0, 0, 0, 7, 1, 2 }), "and so is the deed");
+    Check(ThingWire.AskAbout(0x01020304).SequenceEqual(new byte[] { 0xBF, 0, 9, 0, 0x13, 1, 2, 3, 4 }), "the question is the bytes the shard reads");
+    Check(ThingWire.DoIt(7, 0x0102).SequenceEqual(new byte[] { 0xBF, 0, 11, 0, 0x15, 0, 0, 0, 7, 1, 2 }), "and so is the deed");
     List<Deed> Read(byte[] body, out uint serial)
     {
         var p = new StackDataReader(body);
         return ThingWire.Read(ref p, out serial);
     }
-    byte[] One(byte[] name, byte count = 1) => new byte[] { 1, 0, 0, 0, 9, count, 0, 5, 2, 1, (byte) name.Length }.Concat(name).ToArray();
+    byte[] One(byte[] name, byte count = 1, byte reach = 0, byte kind = 0) =>
+        new byte[] { 0, 0, 0, 9, count, 0, 5, reach, kind, 0, (byte) name.Length }.Concat(name).ToArray();
     byte[] food = System.Text.Encoding.UTF8.GetBytes("Poção");
     List<Deed> deeds = Read(One(food), out uint of);
-    Check(of == 9 && deeds.Count == 1 && deeds[0] == new Deed(5, 2, DeedKind.First, "Poção") && deeds[0].IsFirst, "the answer reads with its accents");
-    Check(Read(new byte[] { 1, 0, 0, 0, 9, 0 }, out _) is { Count: 0 }, "nothing can be done with some things");
+    Check(of == 9 && deeds.Count == 1 && deeds[0] == new Deed(5, Deed.Anywhere, DeedKind.None, "Poção"), "the answer reads with its accents");
+    Deed far = Read(One(food, reach: 3, kind: 3), out _)[0];
+    Check(far == new Deed(5, 2, DeedKind.Waits | DeedKind.First, "Poção") && far.IsFirst, "with how near one must stand");
+    Check(far.CanDo(2) == false && far.CanDo(3), "what waits for the player to come nearer is done from afar, and only that");
+    Check(!new Deed(5, Deed.Anywhere, DeedKind.Waits, "x").CanDo(9) && new Deed(5, 2, DeedKind.None, "x").CanDo(1), "what waits for something else is not");
+    Check(Read(One(food, reach: 1), out _)[0].Reach == 0, "onto the thing itself, for a portal");
+    Check(Read(new byte[] { 0, 0, 0, 9, 0 }, out _) is { Count: 0 }, "nothing can be done with some things");
     byte[][] wrong =
     {
-        Array.Empty<byte>(), new byte[] { 1, 0, 0, 0, 9 }, new byte[] { 2, 0, 0, 0, 9, 0 }, new byte[] { 1, 0, 0, 0, 9, 33 }, One(food, 2), One(food, 0),
-        One(Array.Empty<byte>()), One(new byte[] { 0xFF }), One(new byte[65]), One(food)[..^1], One(food).Append((byte) 0).ToArray(),
+        Array.Empty<byte>(), new byte[] { 0, 0, 0, 9 }, One(food, 2), One(food, 0), One(Array.Empty<byte>()), One(new byte[] { 0xFF }),
+        One(food)[..^1], One(food)[..8], One(food).Append((byte) 0).ToArray(),
     };
     for (int i = 0; i < wrong.Length; i++)
         Check(Read(wrong[i], out _) == null, $"malformed deeds {i} are refused");

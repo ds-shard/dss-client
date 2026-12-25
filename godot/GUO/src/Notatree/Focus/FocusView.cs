@@ -79,7 +79,7 @@ namespace GUO.Notatree.Focus
         private static string NameOf(Entity thing)
         {
             string name = string.IsNullOrWhiteSpace(thing.Name) && thing is Item item ? item.ItemData.Name : thing.Name;
-            return string.IsNullOrWhiteSpace(name) ? "…" : name.Trim();
+            return string.IsNullOrWhiteSpace(name) ? "..." : name.Trim();
         }
 
         /// <summary>Red for who may attack the player, gold for a thing, and the rest as the world has them.</summary>
@@ -150,9 +150,14 @@ namespace GUO.Notatree.Focus
             }
             else if (GameKeys.On && WorldFocus.DeedsOf(thing) is { Count: > 0 } deeds)
             {
-                hints.Add((map.Cap(KeyAction.Interact), WorldFocus.First(deeds).Name));
-                if (deeds.Count > 1)
-                    hints.Add((map.Cap(KeyAction.Actions), $"mais {deeds.Count - 1}"));
+                if (WorldFocus.First(deeds) is not { } first)
+                    hints.Add((map.Cap(KeyAction.Interact), deeds.Count == 1 ? "1 ação" : $"{deeds.Count} ações"));
+                else
+                {
+                    hints.Add((map.Cap(KeyAction.Interact), first.Name));
+                    if (deeds.Count > 1)
+                        hints.Add((map.Cap(KeyAction.Actions), $"mais {deeds.Count - 1}"));
+                }
             }
 
             string all = string.Join('\n', hints);

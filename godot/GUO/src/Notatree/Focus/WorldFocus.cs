@@ -42,6 +42,12 @@ namespace GUO.Notatree.Focus
         /// </summary>
         private const ulong Fresh = 1000, Stale = 10000;
 
+        /// <summary>
+        /// How long the shard may say nothing to a question, in milliseconds, before that is the answer:
+        /// it may have no list for a thing that nothing can be done with.
+        /// </summary>
+        private const ulong Silence = 3000;
+
         /// <summary>How long a walk towards a thing may take, in milliseconds.</summary>
         private const ulong WalkFor = 12000;
 
@@ -51,7 +57,10 @@ namespace GUO.Notatree.Focus
         private sealed class Answer
         {
             public List<Deed> Deeds;
-            public ulong Asked, Came;
+            public ulong Asked;
+
+            /// <summary>When the question that is still open was first asked; 0 while none is.</summary>
+            public ulong Open;
         }
 
         private static WorldFocus _current;
@@ -249,15 +258,24 @@ namespace GUO.Notatree.Focus
 
         // --- what the shard says of it --------------------------------------------------------------
 
-        private static bool FromShard => CapabilityHandshake.Has(Capability.Deeds);
+        private static bool FromShard => CapabilityHandshake.Has(Capability.MenuText);
 
-        private static void Ask(uint serial)
+        /// <summary>Asks what can be done with a thing, at most once a second.</summary>
+        public static void Ask(uint serial)
         {
             if (!Answers.TryGetValue(serial, out Answer answer))
                 Answers[serial] = answer = new Answer();
             else if (Now - answer.Asked < Fresh)
                 return;
+            else if (answer.Open != 0 && Now - answer.Open > Silence)
+            {
+                // Nothing came: ask on, and take it for nothing meanwhile.
+                answer.Deeds = new List<Deed>();
+                VerbMenu.Answered(serial, answer.Deeds);
+            }
             answer.Asked = Now;
+            if (answer.Open == 0)
+                answer.Open = Now;
             NetClient.Socket.Send(ThingWire.AskAbout(serial));
         }
 
@@ -284,13 +302,18 @@ namespace GUO.Notatree.Focus
                 return;
             }
             if (!Answers.TryGetValue(serial, out Answer answer))
+            {
+                // The game's own click asked, with the thing in focus left out.
+                if (!On && deeds.Count > 0 && World?.Get(serial) is { } thing)
+                    VerbMenu.Open(thing, deeds, byKey: false);
                 return;
+            }
             answer.Deeds = deeds;
-            answer.Came = Now;
+            answer.Open = 0;
             VerbMenu.Answered(serial, deeds);
         }
 
-        /// <summary>What can be done with a thing, the first deed first; null while the shard was not heard yet.</summary>
+        /// <summary>What can be done with a thing; null while the shard was not heard yet.</summary>
         public static IReadOnlyList<Deed> DeedsOf(Entity thing)
         {
             if (FromShard)
@@ -362,25 +385,30 @@ namespace GUO.Notatree.Focus
             }
             if (DeedsOf(thing) is not { Count: > 0 } deeds)
                 GameActions.DoubleClick(world, thing.Serial);
+            else if (First(deeds) is { } first)
+                Do(thing.Serial, first, byKey: true);
             else
-                Do(thing.Serial, First(deeds), byKey: true);
+                ActionsOf(thing.Serial, byKey: true);
             return true;
         }
 
-        /// <summary>The deed one key does.</summary>
-        public static Deed First(IReadOnlyList<Deed> deeds)
+        /// <summary>
+        /// The deed one key does. Null when the shard names none: which of the others spends or harms is
+        /// not for the client to guess, so the player picks.
+        /// </summary>
+        public static Deed? First(IReadOnlyList<Deed> deeds)
         {
             foreach (Deed deed in deeds)
                 if (deed.IsFirst)
                     return deed;
-            return deeds[0];
+            return null;
         }
 
-        /// <summary>Lists what can be done with the thing in focus.</summary>
+        /// <summary>Lists what can be done with the thing in focus; with nothing around, with oneself.</summary>
         public static bool Actions()
         {
-            if (Thing is { } thing)
-                ActionsOf(thing.Serial, byKey: true);
+            if (On && World is { } world && (Thing != null || FromShard))
+                ActionsOf((Thing ?? world.Player).Serial, byKey: true);
             return On;
         }
 
@@ -389,7 +417,7 @@ namespace GUO.Notatree.Focus
         {
             if (World?.Get(serial) is not { } thing)
                 return;
-            if (thing is not Item { OnGround: false })
+            if (thing is not Item { OnGround: false } && thing != World.Player)
                 Pick(serial);
             if (FromShard)
                 Ask(serial);
@@ -397,13 +425,13 @@ namespace GUO.Notatree.Focus
         }
 
         /// <summary>
-        /// A click on a thing, from the hook in <c>DelayedObjectClickManager</c>: it comes into focus and
-        /// says what can be done with it. False when this is off, and on a shard that offers no deeds, which
-        /// may have the classic menu for it.
+        /// A click on a thing, from the hook in <c>GameActions.OpenPopupMenu</c>: it comes into focus and
+        /// says what can be done with it. False when this is off, and on a shard that has only the classic
+        /// menu for it.
         /// </summary>
         public static bool Clicked(uint serial)
         {
-            if (!On || !FromShard || World is not { } world || serial == world.Player.Serial)
+            if (!On || !FromShard || World == null)
                 return false;
             ActionsOf(serial, byKey: false);
             return true;
@@ -455,7 +483,13 @@ namespace GUO.Notatree.Focus
             if (World is not { } world || world.Get(serial) is not { } thing)
                 return;
             _errand = null;
-            if (thing is Item { OnGround: false } || deed.Reach == Deed.Anywhere || thing.Distance <= deed.Reach)
+            bool atHand = thing is Item { OnGround: false } || deed.Reach == Deed.Anywhere || thing.Distance <= deed.Reach;
+            if (!deed.CanDo(atHand ? 0 : thing.Distance))
+            {
+                GameActions.Print(world, "Agora não dá para fazer isso.");
+                return;
+            }
+            if (atHand || !On)
             {
                 Finish(world, thing, deed, byKey);
                 return;
@@ -493,11 +527,16 @@ namespace GUO.Notatree.Focus
             }
             if (world.Player.Pathfinder.AutoWalking)
                 return;
-            // The walk is over. It got where the thing was, and the thing moved on: follow it. Else the
-            // player stopped it, or the way was shut, and that is the end of it.
-            int off = Math.Max(Math.Abs(world.Player.X - errand.X), Math.Abs(world.Player.Y - errand.Y));
+            // The walk is over, though the shard may still have its last steps to confirm: only then does
+            // it let the deed be done.
+            world.Player.GetEndPosition(out int x, out int y, out _, out _);
+            int Off(int toX, int toY) => Math.Max(Math.Abs(x - toX), Math.Abs(y - toY));
+            if (Off(thing.X, thing.Y) <= errand.Deed.Reach)
+                return;
+            // It got where the thing was, and the thing moved on: follow it. Else the player stopped it,
+            // or the way was shut, and that is the end of it.
             bool moved = thing.X != errand.X || thing.Y != errand.Y;
-            if (off > Math.Max(1, (int) errand.Deed.Reach) || !moved || !GoTo(world, thing, errand))
+            if (Off(errand.X, errand.Y) > Math.Max(1, (int) errand.Deed.Reach) || !moved || !GoTo(world, thing, errand))
                 _errand = null;
         }
 

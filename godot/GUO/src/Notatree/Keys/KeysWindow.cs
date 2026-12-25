@@ -169,7 +169,7 @@ namespace GUO.Notatree.Keys
         private void Fill()
         {
             foreach ((KeyAction action, Button cap) in _caps)
-                cap.Text = action == _asks ? "…" : string.Join(" ", GameKeys.Map.KeysOf(action).Take(2).Select(KeyMap.Shown));
+                cap.Text = action == _asks ? "..." : string.Join(" ", GameKeys.Map.KeysOf(action).Take(2).Select(KeyMap.Shown));
         }
 
         private void Say(string words) => _says.Text = words;

@@ -128,8 +128,9 @@ namespace GUO.Notatree.Keys
                 case KeyAction.Next: return Along(1);
                 case KeyAction.Previous: return Along(-1);
                 case KeyAction.Interact when !echo && _spot != null: return Press();
-                case KeyAction.Actions when !echo && _spot is ItemGump item:
-                    WorldFocus.ActionsOf(item.LocalSerial, byKey: true);
+                case KeyAction.Actions:
+                    if (!echo && _spot is ItemGump item)
+                        WorldFocus.ActionsOf(item.LocalSerial, byKey: true);
                     return true;
                 default: return false;
             }
@@ -168,6 +169,8 @@ namespace GUO.Notatree.Keys
         }
 
         private static bool Clickable(GumpControl c) => c.AcceptMouseInput && c.Width > 0 && c.Height > 0
+            // The little button that folds a bag up is only in the way of what is in it.
+            && c is not HitBox { Parent: ContainerGump }
             && (c is GumpButton or NiceButton or Checkbox or StbTextBox or HitBox or HSliderBar or Combobox or ClickableColorBox or ItemGump
                 // The windows' own rows and slots are private classes of theirs.
                 || c.GetType().Name is "GridSlot" or "ShopItem" or "TransactionItem" or "SkillItemControl");

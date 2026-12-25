@@ -43,6 +43,8 @@ namespace GUO.Notatree.Focus
         {
             if (Menu is { } menu && world.Get(menu._serial) is not { IsDestroyed: false })
                 menu.Remove();
+            else if (Menu is { _deeds: null } waiting)
+                WorldFocus.Ask(waiting._serial);
         }
 
         /// <summary>The shard said what can be done with a thing, maybe the one this list is about.</summary>
@@ -126,8 +128,9 @@ namespace GUO.Notatree.Focus
                 _rows.RemoveChild(old);
                 old.QueueFree();
             }
+            int distance = GUO.Client.Game.UO.World.Get(_serial) is { } thing and not Item { OnGround: false } ? thing.Distance : 0;
             if (deeds == null)
-                _rows.AddChild(UoTheme.Label("…", UoTheme.Muted));
+                _rows.AddChild(UoTheme.Label("...", UoTheme.Muted));
             for (int i = 0; i < (deeds?.Count ?? 0); i++)
             {
                 Deed deed = deeds[i];
@@ -136,7 +139,8 @@ namespace GUO.Notatree.Focus
                 button.FocusMode = Control.FocusModeEnum.None;
                 if (deed.IsHostile)
                     button.AddThemeColorOverride("font_color", UoTheme.Danger);
-                button.Pressed += () => Choose(deed, _byKey);
+                button.Disabled = !deed.CanDo(distance);
+                button.Pressed += () => Choose(deed, byKey: false);
                 _rows.AddChild(button);
                 _buttons.Add(button);
             }

@@ -170,7 +170,7 @@ namespace GUO.Notatree.Keys
         public static bool HandleInput(InputEvent e)
         {
             // Whoever clicks has left the keyboard's place in a window: Enter is for the chat again.
-            if (e is InputEventMouseButton { Pressed: true })
+            if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left or MouseButton.Right })
                 WindowKeys.Leave();
             // The end of a step is told whatever is open by now, or the character would walk on.
             if (e is InputEventKey { Pressed: false } up && Walking.Remove(up.Keycode, out Key arrow))

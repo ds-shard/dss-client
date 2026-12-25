@@ -34,7 +34,7 @@ namespace GUO.Notatree.Capabilities
         /// be done with a thing in `Notatree/Focus/`.
         /// </summary>
         public const Capability Supported = Capability.AgentSurface | Capability.BodyScale
-            | Capability.MiasmaGrey | Capability.UiTree | Capability.Deeds;
+            | Capability.MiasmaGrey | Capability.UiTree | Capability.MenuText;
 
         /// <summary>Bits announced on this connection: the supported ones the player did not switch off.</summary>
         public static Capability Announced { get; private set; } = Supported;

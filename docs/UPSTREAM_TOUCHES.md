@@ -18,7 +18,7 @@ file that no longer differs. Keep each change as small as a hook into our own co
 | `godot/GUO/src/Input/Gamepad/GamepadInput.cs` | A pad's click reaches the shard's windows before the game (`Notatree/ShardUi/ShardPane`) |
 | `godot/GUO/src/Game/Scenes/GameScene.cs` | A step by key runs while Shift is down (`Notatree/Keys/GameKeys`) |
 | `godot/GUO/src/Game/GameCursor.cs` | No classic tooltip over the thing in focus: its card says it (`Notatree/Focus/FocusView`) |
-| `godot/GUO/src/Game/Managers/DelayedObjectClickManager.cs` | A click on a thing lists what can be done with it (`Notatree/Focus/WorldFocus`) |
+| `godot/GUO/src/Game/GameActions.cs` | A click that asks for a thing's context menu lists what can be done with it (`Notatree/Focus/WorldFocus`) |
 | `godot/GUO/src/Game/UI/Gumps/TradingGump.cs` | Exposes the other trader's name to the agent (#4) |
 | `godot/GUO/src/Game/UI/Gumps/SystemChatControl.cs` | `/loot` tells the shard, as the party window does (#41); messages start to the right of the life orb (`Notatree/Hud/OrbHud`, #35) |
 | `godot/GUO/src/UI/Authoring/AuthoredGumpView.cs` | A `resizepic`'s nine pieces in the order the client data has them; GUO tiled the bottom right corner over the middle (#33) |
