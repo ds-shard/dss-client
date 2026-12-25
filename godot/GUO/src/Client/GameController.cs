@@ -931,8 +931,8 @@ namespace GUO
                 GetViewport().SetInputAsHandled();
                 return;
             }
-            // notatree #33: a shard gump drawn with Godot controls takes what is meant for it.
-            if (GUO.Notatree.Gumps.ShardGumpWindow.HandleInput(@event))
+            // notatree #33, #40: a window of the shard's drawn with Godot controls takes what is meant for it.
+            if (GUO.Notatree.ShardUi.ShardPane.HandleInput(@event))
             {
                 GetViewport().SetInputAsHandled();
                 return;

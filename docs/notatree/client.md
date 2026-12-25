@@ -297,6 +297,19 @@ around it. `--no-native-gumps` after `--` (or `NOTATREE_NATIVE_GUMPS=0`) goes ba
 - The agent and the testers read ClassicUO's gumps and do not see native ones. Under `--agent` the
   classic ones stay, unless you add `--native-gumps`. A touch screen always has the classic ones.
 
+## Windows of the shard
+
+`[labyrinth` opens a window with the hours of the Labyrinth's portals and floors, which stays true
+while it is open, and a button that shows how you stand. Later windows of the shard's own come the
+same way: the shard sends what a window holds and what changes in it, and the client draws it (the
+layout is in [RFC-0010 §2](https://github.com/ds-shard/dss/blob/main/docs/rfcs/0010-server-driven-ui-and-client-fork.md)
+of `ds-shard/dss`). Drag one by any part that is not a button; right-click it or press Esc to close
+it. It opens again where you left it.
+
+`--no-shard-windows` after `--` (or `NOTATREE_SHARD_WINDOWS=0`) goes without them, and the shard
+answers in text. It is so under `--agent`, which reads that text, unless you add `--shard-windows`,
+and always on a touch screen.
+
 ## The font: An Corp
 
 What the client draws with Godot (the orbs, the shard's gumps, the login and settings cards) is

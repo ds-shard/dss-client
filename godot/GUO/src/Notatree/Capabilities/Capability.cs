@@ -14,7 +14,7 @@ namespace GUO.Notatree.Capabilities
     {
         None = 0,
 
-        /// <summary>Bit 0: renders the rich UI tier (server-driven UI).</summary>
+        /// <summary>Bit 0: draws the shard's windows, <c>0xBF 0x4E58</c> (`Notatree/ShardUi/`, RFC-0010 §2).</summary>
         UiTree = 1u << 0,
 
         /// <summary>Bit 1: accepts <c>0x10</c> server map definitions.</summary>

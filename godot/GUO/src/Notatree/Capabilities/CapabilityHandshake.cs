@@ -29,11 +29,14 @@ namespace GUO.Notatree.Capabilities
 
         /// <summary>
         /// Bits this client supports. A shard feature adds its bit here when it lands: the agent
-        /// surface in `Notatree/Agent/` (notatree-guo #4), body scale in `Notatree/Body/` (#20) and the miasma's
-        /// grey in `Notatree/Miasma/` (#21).
+        /// surface in `Notatree/Agent/` (notatree-guo #4), body scale in `Notatree/Body/` (#20), the miasma's
+        /// grey in `Notatree/Miasma/` (#21) and the shard's windows in `Notatree/ShardUi/` (#40).
         /// </summary>
         public const Capability Supported = Capability.AgentSurface | Capability.BodyScale
-            | Capability.MiasmaGrey;
+            | Capability.MiasmaGrey | Capability.UiTree;
+
+        /// <summary>Bits announced on this connection: the supported ones the player did not switch off.</summary>
+        public static Capability Announced { get; private set; } = Supported;
 
         /// <summary>Bits the server accepted on this connection; none until it answers.</summary>
         public static Capability Accepted { get; private set; }
@@ -57,14 +60,16 @@ namespace GUO.Notatree.Capabilities
         }
 
         /// <summary>
-        /// Forgets the previous connection's answer and returns the announcement to send. The
+        /// Forgets the previous connection's answer and returns the announcement to send, but for the
+        /// bits <paramref name="without"/> names, which the player switched off. The
         /// socket side is in <c>CapabilityHandshake.Net.cs</c>, so the tests need no network.
         /// </summary>
-        public static byte[] StartAnnouncement()
+        public static byte[] StartAnnouncement(Capability without = Capability.None)
         {
             Reset();
+            Announced = Supported & ~without;
 
-            return BuildAnnouncement(Supported);
+            return BuildAnnouncement(Announced);
         }
 
         /// <summary>
@@ -89,9 +94,9 @@ namespace GUO.Notatree.Capabilities
         /// </summary>
         public static void Apply(Capability answered)
         {
-            Accepted = answered & Supported;
+            Accepted = answered & Announced;
             Answered = true;
-            Log.Info($"Shard accepted capabilities: {Describe(Accepted)} (announced {Describe(Supported)})");
+            Log.Info($"Shard accepted capabilities: {Describe(Accepted)} (announced {Describe(Announced)})");
         }
 
         /// <summary>Forgets the answer, for a new connection.</summary>
