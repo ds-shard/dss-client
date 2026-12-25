@@ -73,11 +73,11 @@ It needs a notatree-uo `main` from 2026-12-24 or later (`live_map`). With an old
 and says where the explorer got stuck.
 
 `python3 -m testers floor_changes` checks that the first floor takes other tunnels each cycle
-(notatree-uo RFC-0040 §3), on a shard whose clock leaps (`labyrinth_hurry`). The explorer runs to
-a corner of the chamber it arrived in, is cast out, goes down again in the next cycle and runs to
-the same corner. Its client must hold and draw the new walls there, and none of the old. **It fails
-since dss#396**, because arrivals are drawn over the whole floor and the two cycles no longer put
-the explorer in one chamber (#54).
+(notatree-uo RFC-0040 §3), on a shard whose clock leaps (`labyrinth_hurry`) and that takes
+everyone to one chamber (`labyrinth_landing`). The explorer runs to a corner of that chamber, is
+cast out, goes down again in the next cycle and runs to the same corner. Its client must hold and
+draw the new walls there, and none of the old. It needs a notatree-uo that knows
+`labyrinth_landing`.
 
 ## Verbs
 

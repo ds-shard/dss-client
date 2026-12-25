@@ -2,9 +2,10 @@
 """The Labyrinth's first floor changes shape from one cycle to the next (RFC-0040 §3).
 
 The explorer goes down in the first cycle and runs to a corner of the chamber it arrived in, where
-two walls are in sight. The floor casts it out, it goes down again, into the same chamber (the draw
-follows from the cycle and the character alone), and runs to the same place. There the client must
-hold and draw the new land and walls, and nothing of the old.
+two walls are in sight. The floor casts it out, it goes down again, into the same chamber (an
+arrival is drawn over the whole floor, so the shard is asked for this one: `labyrinth_landing`),
+and runs to the same place. There the client must hold and draw the new land and walls, and nothing
+of the old.
 """
 
 import struct
@@ -13,7 +14,7 @@ import time
 PLAZA_MAP, FLOOR_MAP = 0, 1
 FLOOR_ROWS = 512  # blocks from north to south
 BLUE, RED = (3592, 2066), (3598, 2066)
-FIRST, SECOND = (1874, 100), (1874, 172)  # where each cycle puts the explorer
+LANDING = (1874, 172)  # `labyrinth_landing` of tester.toml: where each cycle puts the explorer
 ARRIVAL_SPREAD = 8  # tiles around a spot that arrivals fall on
 LEG = 16  # tiles; the shard sends the land 24 tiles ahead
 WALLS = (1858, 190)  # by the chamber's west and south walls
@@ -85,17 +86,18 @@ def run(t):
     uo = client.uo
     t.wait_until(lambda: uo.name, 10, "the state file never named the character")
     go_down(t, uo)
-    t.check(near(uo, FIRST), f"the first cycle put the explorer at {tuple(uo.pos)}, not by {FIRST}")
+    t.check(near(uo, LANDING),
+            f"the first cycle put the explorer at {tuple(uo.pos)}, not by {LANDING}")
     run_to(t, uo, WALLS)
     time.sleep(2)  # the last of the land around it
     t.check(uo.map == FLOOR_MAP, "the floor closed before the explorer got there")
     before = blocks(client, WALLS)
-    t.note(f"first cycle: down at {FIRST}, ran to {tuple(uo.pos)}")
+    t.note(f"first cycle: down by {LANDING}, ran to {tuple(uo.pos)}")
 
     t.wait_until(lambda: uo.map == PLAZA_MAP, 60, "the floor never cast the explorer out")
     uo.cancel_walk()
     go_down(t, uo)
-    t.check(near(uo, SECOND), f"the second cycle put it at {tuple(uo.pos)}, not by {SECOND}")
+    t.check(near(uo, LANDING), f"the second cycle put it at {tuple(uo.pos)}, not by {LANDING}")
     run_to(t, uo, WALLS)
     time.sleep(2)
     after = blocks(client, WALLS)

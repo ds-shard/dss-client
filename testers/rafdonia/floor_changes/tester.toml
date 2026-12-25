@@ -1,7 +1,7 @@
 # The Labyrinth's first floor has other tunnels each cycle (RFC-0040 §3): an explorer who was cast
 # out finds, in the corner where it stood, the new land and nothing of the old. The shard's clock
-# leaps (`labyrinth_hurry`), so a cycle takes a minute. Needs the client data's terrain
-# (not --flat).
+# leaps (`labyrinth_hurry`), so a cycle takes a minute, and takes everyone to one chamber
+# (`labyrinth_landing`). Needs the client data's terrain (not --flat).
 name = "floor_changes"
 tags = ["rafdonia"]
 rfcs = ["RFC-0009", "RFC-0033", "RFC-0040"]
@@ -24,4 +24,5 @@ character = "Explorer"
 config = '''
 rafdonia_seed = 20
 labyrinth_hurry = 300
+labyrinth_landing = [1874, 172]
 '''
