@@ -133,6 +133,12 @@ namespace GUO.Game
 
         public static void OpenSkills(World world)
         {
+            // PORT DEVIATION (notatree): the shard's own skills, where it has them.
+            if (GUO.Notatree.Skills.SkillsWindow.Open())
+            {
+                return;
+            }
+
             StandardSkillsGump skillsGump = UIManager.GetGump<StandardSkillsGump>();
 
             if (skillsGump != null && skillsGump.IsMinimized)

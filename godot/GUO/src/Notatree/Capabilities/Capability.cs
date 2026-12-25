@@ -23,7 +23,7 @@ namespace GUO.Notatree.Capabilities
         /// <summary>Bit 2: fetches content-addressed client-data patches.</summary>
         Patches = 1u << 2,
 
-        /// <summary>Bit 3: accepts skill ids of 58 and above from the skills patch.</summary>
+        /// <summary>Bit 3: shows the shard's own skills, <c>0xBF 0x4E57</c> (`Notatree/Skills/`, RFC-0046 §4).</summary>
         SkillsExt = 1u << 3,
 
         /// <summary>Bit 4: accepts a view range above 18.</summary>

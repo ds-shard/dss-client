@@ -113,6 +113,7 @@ public partial class Main : Node
         Notatree.Hud.OrbHud.Attach(this); // notatree #35
         Notatree.Focus.WorldFocus.Attach(this); // notatree: what is near, and what can be done with it
         Notatree.Keys.GameKeys.Attach(this); // notatree: the keyboard
+        Notatree.Skills.SkillSheet.Attach(this); // notatree #52
         if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--hd-content-probe") >= 0) Store.StoreHdProbe.Run();
         if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--realtime-lights-probe") >= 0) Renderer.Lights.RealtimeLightsProbe.Run();
         if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--spell-lighting-probe") >= 0) Renderer.Lights.SpellLightingProbe.Run();

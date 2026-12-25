@@ -49,15 +49,13 @@ namespace GUO.Notatree.ShardUi
 
         private const byte Closed = 1, Pressed = 2;
 
-        private static readonly UTF8Encoding Utf8 = new(false, throwOnInvalidBytes: true);
-
         /// <summary>
         /// Reads an update; <paramref name="p"/> sits after the subcommand. Null when it is malformed;
         /// <paramref name="window"/> is still the one it is about, when it is long enough to say.
         /// </summary>
         public static UiUpdate Read(ref StackDataReader p, out uint? window)
         {
-            var bytes = new Cursor(p.Buffer.Slice(p.Position, p.Remaining));
+            var bytes = new WireBytes(p.Buffer.Slice(p.Position, p.Remaining), MaxText);
             window = bytes.Left >= 5 ? BinaryPrimitives.ReadUInt32BigEndian(p.Buffer.Slice(p.Position + 1)) : null;
             try
             {
@@ -92,7 +90,7 @@ namespace GUO.Notatree.ShardUi
             return packet;
         }
 
-        private static UiUpdate ReadUpdate(ref Cursor bytes)
+        private static UiUpdate ReadUpdate(ref WireBytes bytes)
         {
             var op = (UiOp) bytes.U8();
             uint window = bytes.U32();
@@ -116,7 +114,7 @@ namespace GUO.Notatree.ShardUi
             }
         }
 
-        private static UiChange ReadChange(ref Cursor bytes)
+        private static UiChange ReadChange(ref WireBytes bytes)
         {
             var kind = (UiChangeKind) bytes.U8();
             switch (kind)
@@ -134,7 +132,7 @@ namespace GUO.Notatree.ShardUi
             }
         }
 
-        private static UiNode ReadNode(ref Cursor bytes, int depth)
+        private static UiNode ReadNode(ref WireBytes bytes, int depth)
         {
             // Read no deeper than a window goes; the rest of the limits are UiTree's.
             if (depth > UiTree.MaxDepth)
@@ -163,39 +161,6 @@ namespace GUO.Notatree.ShardUi
                     return new UiNode { Id = id, Kind = kind, Value = bytes.U32() };
                 default:
                     throw new InvalidDataException("no such widget");
-            }
-        }
-
-        /// <summary>Reads big-endian numbers and never past the end, where StackDataReader gives zeros.</summary>
-        private ref struct Cursor
-        {
-            private ReadOnlySpan<byte> _left;
-
-            public Cursor(ReadOnlySpan<byte> bytes) => _left = bytes;
-
-            public readonly int Left => _left.Length;
-
-            public byte U8() => Take(1)[0];
-
-            public ushort U16() => BinaryPrimitives.ReadUInt16BigEndian(Take(2));
-
-            public uint U32() => BinaryPrimitives.ReadUInt32BigEndian(Take(4));
-
-            public string Text()
-            {
-                int length = U16();
-                if (length > MaxText)
-                    throw new InvalidDataException("a text too long");
-                return Utf8.GetString(Take(length));
-            }
-
-            private ReadOnlySpan<byte> Take(int count)
-            {
-                if (count > _left.Length)
-                    throw new InvalidDataException("cut short");
-                ReadOnlySpan<byte> taken = _left[..count];
-                _left = _left[count..];
-                return taken;
             }
         }
     }

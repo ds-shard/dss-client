@@ -71,34 +71,43 @@ namespace GUO.Notatree.Agent
                 // when it is on, which from the CLI is indistinguishable from "no menu exists".
                 ctx.Game(_ => NetClient.Socket.Send_RequestPopupMenu(serial));
 
-                for (int waited = 0; waited < CONTEXT_MENU_WAIT_MS; waited += CONTEXT_MENU_POLL_MS)
+                try
                 {
-                    if (!ctx.Sleep(CONTEXT_MENU_POLL_MS))
+                    for (int waited = 0; waited < CONTEXT_MENU_WAIT_MS; waited += CONTEXT_MENU_POLL_MS)
                     {
-                        return;
-                    }
-
-                    List<string> lines = ctx.Game(_ => DescribePopupMenus());
-
-                    if (lines.Count > 0)
-                    {
-                        ctx.Game(_ => WorldFocus.Listen(0));
-
-                        foreach (string line in lines)
+                        if (!ctx.Sleep(CONTEXT_MENU_POLL_MS))
                         {
-                            ctx.Print(line);
+                            return;
                         }
 
-                        ctx.Print($"  use 'contextpick 0x{serial:X8} <index>' to choose one");
+                        (List<string> lines, bool empty) = ctx.Game(_ => (DescribePopupMenus(), WorldFocus.Heard is { Count: 0 }));
 
-                        return;
+                        if (lines.Count > 0)
+                        {
+                            foreach (string line in lines)
+                            {
+                                ctx.Print(line);
+                            }
+
+                            ctx.Print($"  use 'contextpick 0x{serial:X8} <index>' to choose one");
+
+                            return;
+                        }
+
+                        if (empty)
+                        {
+                            ctx.Print($"Nothing can be done with 0x{serial:X8}");
+
+                            return;
+                        }
                     }
                 }
+                finally
+                {
+                    ctx.Game(_ => WorldFocus.Listen(0));
+                }
 
-                ctx.Game(_ => WorldFocus.Listen(0));
-
-                // Not an error: plenty of objects legitimately have no context menu, and the
-                // server simply says nothing rather than sending an empty one.
+                // Not an error: a shard that draws classic menus says nothing of an object that has none.
                 ctx.Print($"No context menu arrived for 0x{serial:X8} within {CONTEXT_MENU_WAIT_MS}ms " +
                           "- it may have none, or be out of range");
             }, "context", "cm");

@@ -27,6 +27,10 @@
     <Compile Include="../../godot/GUO/src/Notatree/ShardUi/UiWire.cs" Link="Notatree/UiWire.cs" />
     <Compile Include="../../godot/GUO/src/Notatree/Keys/KeyMap.cs" Link="Notatree/KeyMap.cs" />
     <Compile Include="../../godot/GUO/src/Notatree/Focus/ThingWire.cs" Link="Notatree/ThingWire.cs" />
+    <Compile Include="../../godot/GUO/src/Notatree/WireBytes.cs" Link="Notatree/WireBytes.cs" />
+    <Compile Include="../../godot/GUO/src/Notatree/Skills/SkillWire.cs" Link="Notatree/SkillWire.cs" />
+    <Compile Include="../../godot/GUO/src/Notatree/Skills/SkillBook.cs" Link="Notatree/SkillBook.cs" />
+    <Compile Include="../../godot/GUO/src/Notatree/Skills/SkillWords.cs" Link="Notatree/SkillWords.cs" />
     <Compile Include="../../godot/GUO/src/Notatree/Hud/OrbLayout.cs" Link="Notatree/OrbLayout.cs" />
     <Compile Include="../../godot/GUO/src/Notatree/Hud/OrbReading.cs" Link="Notatree/OrbReading.cs" />
     <Compile Include="../../godot/GUO/src/IO/StackDataReader.cs" Link="GUO/StackDataReader.cs" />

@@ -4838,6 +4838,11 @@ namespace GUO.Network
 
                     break;
 
+                case Notatree.Skills.SkillWire.Subcommand: // notatree #52
+                    Notatree.Skills.SkillSheet.OnNews(world, ref p);
+
+                    break;
+
                 case Notatree.ShardUi.UiWire.UpdateSubcommand: // notatree #40
                     Notatree.ShardUi.ShardWindows.OnUpdate(world, ref p);
 

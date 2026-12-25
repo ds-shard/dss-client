@@ -309,6 +309,8 @@ namespace GUO.Notatree.Keys
                     return Ask("[labirinto");
                 case KeyAction.Progress:
                     return Ask("[progresso");
+                case KeyAction.Skills when Skills.SkillsWindow.Shut():
+                    return true;
                 default:
                     return Window(world, action);
             }

@@ -43,6 +43,15 @@ namespace GUO.Notatree.ShardUi
         /// <summary>Whether the player can drag it.</summary>
         protected virtual bool CanMove => true;
 
+        /// <summary>Where the keyboard begins in it; null for the first control as one reads them.</summary>
+        public virtual Control Start => null;
+
+        /// <summary>Where an arrow takes the keyboard from a control; null for the nearest one that way.</summary>
+        public virtual Control Toward(Control from, int dx, int dy) => null;
+
+        /// <summary>The keyboard stands on a control of it now.</summary>
+        public virtual void Stood(Control on) { }
+
         /// <summary>The player asks to close it, with a right-click or Escape.</summary>
         protected abstract void CloseByPlayer();
 
@@ -269,8 +278,18 @@ namespace GUO.Notatree.ShardUi
         {
             Vector2 at = device - _picture.Position;
             foreach (Control control in Controls)
-                if (control.IsVisibleInTree() && control.MouseFilter != Control.MouseFilterEnum.Ignore && control.GetGlobalRect().HasPoint(at))
+                if (control.IsVisibleInTree() && control.MouseFilter != Control.MouseFilterEnum.Ignore && control.GetGlobalRect().HasPoint(at)
+                    && !ScrolledAway(control, at))
                     return true;
+            return false;
+        }
+
+        /// <summary>Whether what a control is scrolled in does not show it at a point.</summary>
+        private static bool ScrolledAway(Control control, Vector2 at)
+        {
+            for (Node held = control.GetParent(); held != null; held = held.GetParent())
+                if (held is ScrollContainer scroll)
+                    return control is not ScrollBar && !scroll.GetGlobalRect().HasPoint(at);
             return false;
         }
 

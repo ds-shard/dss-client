@@ -30,11 +30,11 @@ namespace GUO.Notatree.Capabilities
         /// <summary>
         /// Bits this client supports. A shard feature adds its bit here when it lands: the agent
         /// surface in `Notatree/Agent/` (notatree-guo #4), body scale in `Notatree/Body/` (#20), the miasma's
-        /// grey in `Notatree/Miasma/` (#21), the shard's windows in `Notatree/ShardUi/` (#40) and what can
-        /// be done with a thing in `Notatree/Focus/`.
+        /// grey in `Notatree/Miasma/` (#21), the shard's windows in `Notatree/ShardUi/` (#40), what can
+        /// be done with a thing in `Notatree/Focus/` and the shard's skills in `Notatree/Skills/` (#52).
         /// </summary>
         public const Capability Supported = Capability.AgentSurface | Capability.BodyScale
-            | Capability.MiasmaGrey | Capability.UiTree | Capability.MenuText;
+            | Capability.MiasmaGrey | Capability.UiTree | Capability.MenuText | Capability.SkillsExt;
 
         /// <summary>Bits announced on this connection: the supported ones the player did not switch off.</summary>
         public static Capability Announced { get; private set; } = Supported;
@@ -146,6 +146,7 @@ namespace GUO.Notatree.Capabilities
                 Capability.SlotsExt => "slots_ext",
                 Capability.BodyScale => "body_scale",
                 Capability.MiasmaGrey => "miasma_grey",
+                Capability.MenuText => "menu_text",
                 _ => null
             };
     }
