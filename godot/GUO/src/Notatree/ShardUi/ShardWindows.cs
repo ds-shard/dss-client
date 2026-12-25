@@ -43,35 +43,40 @@ namespace GUO.Notatree.ShardUi
                 return;
             }
 
-            UiUpdate update = UiWire.Read(ref p);
-            if (update == null)
+            UiUpdate update = UiWire.Read(ref p, out uint? about);
+            if (world?.Player == null || about is not { } number)
             {
-                Log.Warn("Ignored a malformed shard window");
+                Log.Warn("Ignored a shard window: malformed, or before the world");
                 return;
             }
 
-            if (world?.Player == null)
-                return;
-
-            ShardWindow window = ShardWindow.Find(update.Window);
-            switch (update.Op)
+            ShardWindow window = ShardWindow.Find(number);
+            switch (update?.Op)
             {
+                case null:
+                    Refuse(number, window, "it is malformed");
+                    break;
                 case UiOp.Open when UiTree.Open(update.Root) is { } tree:
-                    ShardWindow.Open(update.Window, update.Title, tree, Send);
+                    ShardWindow.Open(number, update.Title, tree, Send);
                     break;
                 case UiOp.Open:
-                    Log.Warn($"Refused shard window {update.Window}: it breaks a limit");
-                    window?.Remove();
-                    Send(UiWire.CloseEvent(update.Window));
+                    Refuse(number, window, "it breaks a limit");
                     break;
                 case UiOp.Change when window != null && !window.Apply(update.Changes):
-                    Log.Warn($"Closed shard window {update.Window}: a change does not fit it");
-                    window.Close();
+                    Refuse(number, window, "a change does not fit it");
                     break;
                 case UiOp.Close:
                     window?.Remove();
                     break;
             }
+        }
+
+        /// <summary>Takes a window off the screen and tells the shard, so that both ends forget it.</summary>
+        private static void Refuse(uint number, ShardWindow window, string why)
+        {
+            Log.Warn($"Refused shard window {number}: {why}");
+            window?.Remove();
+            Send(UiWire.CloseEvent(number));
         }
 
         private static void Send(byte[] packet) => NetClient.Socket.Send(packet);

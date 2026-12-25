@@ -384,7 +384,9 @@ foreach (byte sent in new byte[] { 0, 1 })
     UiUpdate Read(params byte[] body)
     {
         var p = new StackDataReader(body);
-        return UiWire.Read(ref p);
+        UiUpdate read = UiWire.Read(ref p, out uint? about);
+        Check(about == (body.Length >= 5 ? 7u : null), "whose window it is is read from whatever is long enough");
+        return read;
     }
 
     byte[] open = { 1, 0, 0, 0, 7, 0, 2, (byte) 'H', (byte) 'i', 0, 1, 2, 0, 1, 0, 2, 5, 0, 0, 0, 60 };
@@ -409,7 +411,7 @@ foreach (byte sent in new byte[] { 0, 1 })
     {
         Widget(0, 1, 3, 0, 1, 0xFF), Widget(0, 1, 7), Widget(0, 1, 0), Widget(0, 1, 1, 0xFF, 0xFF),
         Widget(0, 1, 4, 0, 0, 0, 0, 0, 0, 0, 0), Widget(0, 1, 4, 0, 0, 0, 2, 0, 0, 0, 1),
-        new byte[] { 0, 0, 0, 0, 7 }, new byte[] { 4, 0, 0, 0, 7 }, new byte[] { 2, 0, 0, 0, 7, 0, 1, 4, 0, 1 },
+        new byte[] { 0, 0, 0, 0, 7 }, new byte[] { 4, 0, 0, 0, 7 }, new byte[] { 2, 0, 0, 0, 7, 0, 0 }, new byte[] { 2, 0, 0, 0, 7, 0, 1, 4, 0, 1 },
         new byte[] { 2, 0, 0, 0, 7, 1, 1 }.Concat(Enumerable.Repeat(new byte[] { 3, 0, 1 }, 257).SelectMany(it => it)).ToArray(),
         Widget(new byte[] { 0, 1, 3, 2, 1 }.Concat(new byte[513]).ToArray()),
         Widget(Enumerable.Range(1, 9).SelectMany(it => new byte[] { 0, (byte) it, 1, 0, (byte) (it < 9 ? 1 : 0) }).ToArray()),

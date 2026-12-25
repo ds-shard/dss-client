@@ -14,10 +14,16 @@ namespace GUO.Notatree.ShardUi
     /// </summary>
     internal sealed partial class ShardWindow : ShardPane
     {
-        /// <summary>The width a long text is broken at, in art pixels.</summary>
+        /// <summary>The width a long text is broken at, in art pixels, and a long caption is cut at.</summary>
         private const int TextWidth = 320;
 
         private const int BarWidth = 120, BarHeight = 12;
+
+        /// <summary>What a card keeps free of the client's window, across and down, in client pixels.</summary>
+        private const int Margin = 40;
+
+        /// <summary>How far from the last window the next one opens, in client pixels.</summary>
+        private const int Step = 24;
 
         /// <summary>Where the player left the last window of each number.</summary>
         private static readonly Dictionary<uint, Compat.Point> Places = new();
@@ -28,10 +34,12 @@ namespace GUO.Notatree.ShardUi
         private readonly Dictionary<ushort, ulong> _ends = new();
 
         private readonly PanelContainer _card = new();
-        private readonly VBoxContainer _body = new();
+        private readonly ScrollContainer _scroll = new() { MouseFilter = Control.MouseFilterEnum.Pass };
+        private readonly VBoxContainer _body = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         private readonly UiTree _tree;
         private readonly Action<byte[]> _send;
         private bool _drawnInArt;
+        private int _step;
 
         /// <summary>Its number on the wire.</summary>
         public uint Number { get; }
@@ -96,6 +104,8 @@ namespace GUO.Notatree.ShardUi
                 foreach (Control control in _controls.Values)
                     if (control is BaseButton)
                         yield return control;
+                yield return _scroll.GetVScrollBar();
+                yield return _scroll.GetHScrollBar();
             }
         }
 
@@ -125,21 +135,45 @@ namespace GUO.Notatree.ShardUi
         {
             _card.Theme = UoTheme.Theme;
             _card.MouseFilter = Control.MouseFilterEnum.Ignore;
-            _body.AddThemeConstantOverride("separation", 6);
-            _body.AddChild(UoTheme.Label(title, UoTheme.Heading));
-            _body.AddChild(new HSeparator { MouseFilter = Control.MouseFilterEnum.Ignore });
-            _card.AddChild(_body);
+            var card = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+            card.AddThemeConstantOverride("separation", 6);
+            card.AddChild(Wrapped(UoTheme.Label(title, UoTheme.Heading)));
+            card.AddChild(new HSeparator { MouseFilter = Control.MouseFilterEnum.Ignore });
+            card.AddChild(_scroll);
+            _scroll.AddChild(_body);
+            _card.AddChild(card);
             Put(_body, _tree.Root, -1);
 
-            Vector2I size = Needed();
-            Compat.Rectangle screen = Client.Game.ClientBounds;
-            if (!Places.TryGetValue(Number, out Compat.Point at))
-                at = new Compat.Point((screen.Width - size.X) / 2, screen.Height / 6);
-            Show(_card, size, at);
+            // Its size is known only once it is on the screen, under its theme.
+            _step = Count<ShardWindow>() * Step;
+            Show(_card, Vector2I.One, Places.GetValueOrDefault(Number));
             Fit();
         }
 
-        private Vector2I Needed() => (Vector2I) _card.GetCombinedMinimumSize().Ceil();
+        /// <summary>The middle of the client's window, a little off for each window already open.</summary>
+        private Compat.Point Middle()
+        {
+            Compat.Rectangle screen = Client.Game.ClientBounds;
+            Vector2 free = new Vector2(screen.Width, screen.Height) - (Vector2) Size / ClientToArt;
+            return new Compat.Point((int) free.X / 2 + _step, (int) Math.Min(free.Y / 2, screen.Height / 6) + _step);
+        }
+
+        /// <summary>The size of the card around what it holds; what does not fit the client's window scrolls.</summary>
+        private Vector2I Needed()
+        {
+            Compat.Rectangle screen = Client.Game.ClientBounds;
+            Vector2 most = new Vector2(screen.Width - Margin, screen.Height - Margin) * ClientToArt;
+            Vector2 frame = _card.GetCombinedMinimumSize() - _scroll.CustomMinimumSize;
+            Vector2 body = _body.GetCombinedMinimumSize();
+            Vector2 room = (most - new Vector2(0, frame.Y)).Max(new Vector2(TextWidth / 2, TextWidth / 4));
+            // Each bar takes its room from the other side.
+            if (body.Y > room.Y)
+                body.X += _scroll.GetVScrollBar().GetCombinedMinimumSize().X;
+            if (body.X > room.X)
+                body.Y += _scroll.GetHScrollBar().GetCombinedMinimumSize().Y;
+            _scroll.CustomMinimumSize = body.Min(room).Ceil();
+            return (Vector2I) _card.GetCombinedMinimumSize().Ceil();
+        }
 
         /// <summary>
         /// Makes the card as big as what it holds. It grows no narrower while it is open, or a
@@ -153,6 +187,8 @@ namespace GUO.Notatree.ShardUi
                 return;
             _card.Size = size;
             Resize(size);
+            if (!Places.ContainsKey(Number))
+                MoveTo(Middle());
         }
 
         // --- widgets -------------------------------------------------------------------------
@@ -181,19 +217,14 @@ namespace GUO.Notatree.ShardUi
                     box.AddThemeConstantOverride("separation", node.Kind == UiKind.Row ? 12 : 4);
                     return box;
                 case UiKind.Text:
-                    Label text = UoTheme.Label(node.Text, UoTheme.Ink);
-                    if (UoTheme.Font.GetStringSize(node.Text, fontSize: UoTheme.FontSize).X > TextWidth)
-                    {
-                        text.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-                        text.CustomMinimumSize = new Vector2(TextWidth, 0);
-                    }
-                    return text;
+                    return Wrapped(UoTheme.Label(node.Text, UoTheme.Ink));
                 case UiKind.Countdown:
                     _ends[node.Id] = Godot.Time.GetTicksMsec() + node.Value * 1000ul;
                     Label clock = UoTheme.Label(Clock(node.Id), UoTheme.Heading);
                     // At the end of its row, so the clocks of a column stand under one another.
                     clock.HorizontalAlignment = HorizontalAlignment.Right;
                     clock.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                    clock.CustomMinimumSize = new Vector2(0, LineHeight);
                     return clock;
                 case UiKind.Bar:
                     var bar = new ProgressBar
@@ -201,16 +232,20 @@ namespace GUO.Notatree.ShardUi
                         MaxValue = node.Max,
                         Value = node.Value,
                         ShowPercentage = false,
-                        CustomMinimumSize = new Vector2(BarWidth, BarHeight),
-                        SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+                        CustomMinimumSize = new Vector2(BarWidth, LineHeight),
                         MouseFilter = Control.MouseFilterEnum.Ignore,
                     };
-                    bar.AddThemeStyleboxOverride("background", new StyleBoxFlat { BgColor = UoTheme.Ink });
-                    bar.AddThemeStyleboxOverride("fill", new StyleBoxFlat { BgColor = UoTheme.Gold });
+                    bar.AddThemeStyleboxOverride("background", Stripe(UoTheme.Ink));
+                    bar.AddThemeStyleboxOverride("fill", Stripe(UoTheme.Gold));
                     return bar;
                 case UiKind.Button:
                     Button button = UoTheme.Button(node.Text);
                     button.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
+                    if (Width(node.Text) > TextWidth)
+                    {
+                        button.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+                        button.CustomMinimumSize = new Vector2(TextWidth, UoTheme.ButtonHeight);
+                    }
                     // Keys belong to the game, not to a button that was once clicked.
                     button.FocusMode = Control.FocusModeEnum.None;
                     ushort id = node.Id;
@@ -219,6 +254,37 @@ namespace GUO.Notatree.ShardUi
                 default:
                     throw new ArgumentOutOfRangeException(nameof(node), node.Kind, "no such widget");
             }
+        }
+
+        private static float Width(string text) => UoTheme.Font.GetStringSize(text, fontSize: UoTheme.FontSize).X;
+
+        /// <summary>
+        /// The height of a line, whatever it holds: the columns of a table then stand in line, with a
+        /// bar in one and words in the other.
+        /// </summary>
+        private static int LineHeight => Math.Max(UoTheme.ButtonHeight, Mathf.CeilToInt(UoTheme.Font.GetHeight(UoTheme.FontSize)));
+
+        /// <summary>A label at least a line tall, broken into more when it is too long for one.</summary>
+        private static Label Wrapped(Label label)
+        {
+            bool longer = Width(label.Text) > TextWidth || label.Text.Contains('\n');
+            label.CustomMinimumSize = new Vector2(longer ? TextWidth : 0, LineHeight);
+            if (longer)
+                label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            return label;
+        }
+
+        /// <summary>A bar's colour, in the middle of its line.</summary>
+        private static StyleBoxFlat Stripe(Color color)
+        {
+            int above = (LineHeight - BarHeight) / 2;
+            return new StyleBoxFlat
+            {
+                BgColor = color,
+                BorderColor = Colors.Transparent,
+                BorderWidthTop = above,
+                BorderWidthBottom = LineHeight - BarHeight - above,
+            };
         }
 
         private string Clock(ushort id)

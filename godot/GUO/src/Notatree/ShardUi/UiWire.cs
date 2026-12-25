@@ -51,10 +51,14 @@ namespace GUO.Notatree.ShardUi
 
         private static readonly UTF8Encoding Utf8 = new(false, throwOnInvalidBytes: true);
 
-        /// <summary>Reads an update; <paramref name="p"/> sits after the subcommand. Null when it is malformed.</summary>
-        public static UiUpdate Read(ref StackDataReader p)
+        /// <summary>
+        /// Reads an update; <paramref name="p"/> sits after the subcommand. Null when it is malformed;
+        /// <paramref name="window"/> is still the one it is about, when it is long enough to say.
+        /// </summary>
+        public static UiUpdate Read(ref StackDataReader p, out uint? window)
         {
             var bytes = new Cursor(p.Buffer.Slice(p.Position, p.Remaining));
+            window = bytes.Left >= 5 ? BinaryPrimitives.ReadUInt32BigEndian(p.Buffer.Slice(p.Position + 1)) : null;
             try
             {
                 UiUpdate update = ReadUpdate(ref bytes);
@@ -99,8 +103,8 @@ namespace GUO.Notatree.ShardUi
                     return new UiUpdate { Op = op, Window = window, Title = title, Root = ReadNode(ref bytes, 1) };
                 case UiOp.Change:
                     int count = bytes.U16();
-                    if (count > MaxChanges)
-                        throw new InvalidDataException("too many changes");
+                    if (count is 0 or > MaxChanges)
+                        throw new InvalidDataException("no changes, or too many");
                     var changes = new List<UiChange>();
                     for (int i = 0; i < count; i++)
                         changes.Add(ReadChange(ref bytes));

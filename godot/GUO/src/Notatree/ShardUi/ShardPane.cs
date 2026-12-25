@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using GUO.Network;
 
 namespace GUO.Notatree.ShardUi
 {
@@ -51,6 +52,9 @@ namespace GUO.Notatree.ShardUi
         protected static T Front<T>(Predicate<T> which) where T : ShardPane =>
             Panes.FindLast(pane => pane is T it && which(it)) as T;
 
+        /// <summary>How many panes of a kind are open.</summary>
+        protected static int Count<T>() where T : ShardPane => Panes.FindAll(pane => pane is T).Count;
+
         /// <summary>Takes it off the screen without a word to the shard.</summary>
         public void Remove()
         {
@@ -67,6 +71,9 @@ namespace GUO.Notatree.ShardUi
 
         /// <summary>Art pixels to device pixels, a whole number so that the pixel art stays square.</summary>
         protected int Scale { get; } = Math.Max(1, (int) Math.Round(Dpi));
+
+        /// <summary>Client pixels to art pixels.</summary>
+        protected float ClientToArt => Dpi / Scale;
 
         /// <summary>Puts it on the screen, in front, around <paramref name="root"/>.</summary>
         protected void Show(Control root, Vector2I size, Compat.Point at)
@@ -109,7 +116,7 @@ namespace GUO.Notatree.ShardUi
         }
 
         /// <summary>Puts it at a place in client pixels, with a part of it always on the screen.</summary>
-        private void MoveTo(Compat.Point at)
+        protected void MoveTo(Compat.Point at)
         {
             const int Handle = 40;
             Compat.Rectangle screen = Client.Game.ClientBounds;
@@ -129,7 +136,8 @@ namespace GUO.Notatree.ShardUi
 
         public override void _Process(double delta)
         {
-            if (!(Client.Game?.UO?.World?.InGame ?? false))
+            // A lost connection leaves the world up until the player answers the box that says so.
+            if (!(Client.Game?.UO?.World?.InGame ?? false) || !NetClient.Socket.IsConnected)
                 Remove();
         }
 
@@ -174,6 +182,9 @@ namespace GUO.Notatree.ShardUi
             ShardPane typing = Panes.FindLast(pane => pane._viewport.GuiGetFocusOwner() is LineEdit);
             if (key.Keycode == Key.Escape && key.Pressed)
             {
+                // A target cursor is what Escape is for first, and the game sees to that.
+                if (typing == null && Client.Game.UO.World.TargetManager.IsTargeting)
+                    return false;
                 if (typing != null)
                     typing._viewport.GuiReleaseFocus();
                 else
