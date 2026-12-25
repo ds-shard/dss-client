@@ -672,13 +672,20 @@ foreach (byte sent in new byte[] { 0, 1 })
         ['ê'] = Draw("...", "xxx"),
         ['e'] = Draw("###", "..."),
         ['é'] = Draw("...", "...", "xxx"),
+        ['E'] = Draw("...", "...", "...", "###"),
+        ['U'] = Draw("...", "...", "...", "#.#"),
+        ['Ê'] = Draw("...", "...", "...", "xxx"),
     }, out int made);
     Check(Read(font['ó']).SequenceEqual(new[] { ".##", "##.", "...", "###", "#.#", "###", "...", "..." }), "a mark goes over the letter, a row above it");
     Check(Read(font['í']).SequenceEqual(new[] { ".##", "##.", "...", ".#.", ".#.", ".#.", "...", "..." }), "an i gives it the place of its dot");
     Check(Read(font['ç']).SequenceEqual(new[] { "...", "...", "...", "###", "#..", "###", ".#.", "..#" }), "a cedilla goes under it, as far as there is room");
-    Check(Read(font['ê']).SequenceEqual(new[] { "...", "xxx" }) && !font.ContainsKey('á') && !font.ContainsKey('Ó'), "a letter the font has stays, and none is made from nothing");
-    Check(Read(font['é']).SequenceEqual(new[] { "###", "..." }), "but one that hangs below the line is drawn again");
-    Check(made == font.Count - 5, "and it says how many it made");
+    Check(Read(font['Ê']).SequenceEqual(new[] { "...", "...", "...", "xxx" }) && !font.ContainsKey('á') && !font.ContainsKey('Ó'), "a letter the font has stays, and none is made from nothing");
+    Check(Read(font['é']).SequenceEqual(new[] { "###", "..." }) && Read(font['ê']).SequenceEqual(new[] { "###", "..." }), "but when a small one hangs below the line, all the small ones are drawn");
+    Check(made == font.Count - 7, "and it says how many it made");
+    font = Fill(new() { ['E'] = Draw("...", "...", "###"), ['O'] = Draw("...", "...", "#.#"), ['É'] = Draw("...", "xxx", "xxx"), ['Õ'] = Draw("xxx", "...", "...") }, out _);
+    Check(Read(font['É']).SequenceEqual(new[] { ".##", "##.", "###" }), "a capital that is another letter's goes with the one that is off the line");
+    font = Fill(new() { ['o'] = Draw("...", "###"), ['i'] = Draw("###", "..."), ['e'] = Draw("###") }, out _, drop: 1);
+    Check(!font.ContainsKey('í') && !font.ContainsKey('é') && !font.ContainsKey('ó'), "and a letter that has no room is left alone");
     font = Fill(new() { ['u'] = Draw("...", "...", "#.#", "###", "..."), ['U'] = Draw("...", "...", "#.#", "###", "...") }, out _, drop: 1);
     Check(Read(font['ú']).SequenceEqual(new[] { ".##", "##.", "...", "#.#", "###" }) && Read(font['Ú']).SequenceEqual(new[] { ".##", "##.", "#.#", "###", "..." }),
         "a small letter goes down with the others");

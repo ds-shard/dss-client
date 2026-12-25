@@ -324,13 +324,15 @@ ClassicUO draws itself, such as speech and the journal, keeps the classic letter
 ## Language
 
 The interface is in Brazilian Portuguese, the shard's language. `--no-portuguese` after `--` (or
-`NOTATREE_PORTUGUESE=0`) goes back to English. The texts are in
+`NOTATREE_PORTUGUESE=0`) goes back to English, except for names the client saved in the
+player's profile while in Portuguese: skill groups, macros and the info bar's labels. The texts are in
 `godot/GUO/src/Notatree/Text/pt-BR.json`: GUO's own by name, each beside the English it was written
 from, and those of the client's data files by number. `scripts/check.sh` fails when GUO adds a text or
 changes its English, so none falls back unseen. What GUO writes inside its code, and the words painted
 on the client's buttons, are still English.
 
-Half of the classic fonts have no accented letters; the client draws them from the plain ones.
+Half of the classic fonts have no accented letters, and three have some out of place; the client draws
+them from the plain ones.
 
 ## Life and spirit orbs
 

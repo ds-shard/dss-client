@@ -8,9 +8,11 @@ namespace GUO.Notatree.Text
 {
     /// <summary>
     /// The accented letters that half of the classic fonts (<c>fonts.mul</c>) leave blank, drawn from
-    /// the plain ones: the letter as it is, in its own colours, with the mark over or under it. One
-    /// the font has stays, unless it does not stand on the line with the others, as in the font of
-    /// the drop-down lists. Pure: no engine, and no font data of its own.
+    /// the plain ones: the letter as it is, in its own colours, with the mark over or under it. Those
+    /// a font has stay, unless one of them does not stand on the line: the small ones of the font of
+    /// the drop-down lists hang below it, and in the two book fonts each capital is in the place of
+    /// another. Then all its small letters, or all its capitals, are drawn. Pure: no engine, and no
+    /// font data of its own.
     /// </summary>
     internal static class AccentedLetters
     {
@@ -48,6 +50,7 @@ namespace GUO.Notatree.Text
             // The heavy fonts are the wide ones; their marks are three rows, the others' two.
             string[][] marks = font('O').Width >= 13 ? Bold : Thin;
             int made = 0;
+            bool smallAreRight = Right(small: true), capitalsAreRight = Right(small: false);
             for (int i = 0, mark = 0; i < Letters.Length; i++)
             {
                 if (Letters[i] == ' ')
@@ -56,23 +59,28 @@ namespace GUO.Notatree.Text
                     continue;
                 }
                 Glyph plain = font(Plain[i]);
-                bool under = mark == Cedilla;
-                int lower = char.IsLower(Plain[i]) ? drop : 0;
-                if (!plain.HasInk || OnTheLine(font(Letters[i]), plain, lower, under))
+                bool under = mark == Cedilla, small = char.IsLower(Plain[i]);
+                int lower = small ? drop : 0;
+                if (!plain.HasInk || font(Letters[i]).HasInk && (small ? smallAreRight : capitalsAreRight))
                     continue;
                 // An "i" gives its dot for the mark: what is above the round letters goes.
                 int from = Plain[i] == 'i' && font('o').HasInk ? Rows(font('o')).Top : 0;
-                draw(Letters[i], With(Lowered(plain, from, lower), marks[mark], under));
+                Glyph letter = Lowered(plain, from, lower);
+                if (!letter.HasInk)
+                    continue;
+                draw(Letters[i], With(letter, marks[mark], under));
                 made++;
             }
             return made;
+
+            bool Right(bool small) => Enumerable.Range(0, Letters.Length)
+                .Where(i => Letters[i] != ' ' && char.IsLower(Letters[i]) == small && font(Plain[i]).HasInk && font(Letters[i]).HasInk)
+                .All(i => OnTheLine(font(Letters[i]), font(Plain[i]), small ? drop : 0, under: Plain[i] is 'c' or 'C'));
         }
 
         /// <summary>Whether the font's own letter stands where the plain one does, give or take a row.</summary>
         private static bool OnTheLine(Glyph own, Glyph plain, int lower, bool under)
         {
-            if (!own.HasInk)
-                return false;
             (int Top, int Bottom) has = Rows(own), wants = Rows(plain);
             return Math.Abs(under ? has.Top - wants.Top - lower : has.Bottom - wants.Bottom - lower) <= 1;
         }
@@ -81,7 +89,8 @@ namespace GUO.Notatree.Text
         private static Glyph Lowered(Glyph plain, int from, int rows)
         {
             ushort[] data = new ushort[plain.Data.Length];
-            Array.Copy(plain.Data, from * plain.Width, data, (from + rows) * plain.Width, data.Length - (from + rows) * plain.Width);
+            int first = Math.Min(from * plain.Width, data.Length), to = Math.Min((from + rows) * plain.Width, data.Length);
+            Array.Copy(plain.Data, first, data, to, data.Length - to);
             return plain with { Data = data };
         }
 

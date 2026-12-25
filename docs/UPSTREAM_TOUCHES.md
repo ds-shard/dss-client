@@ -18,6 +18,7 @@ file that no longer differs. Keep each change as small as a hook into our own co
 | `godot/GUO/src/Game/UI/Gumps/OptionsGump.cs` | The second section of the first page stands under the first, not over it |
 | `godot/GUO/src/Game/UltimaLive.cs` | A block the shard sends reloads also when it lost its last static or its chunk is not loaded, and `Notatree/LiveMap/` gives each running client a copy of the maps of its own; the agent's path planner forgets the block (#42) |
 | `godot/GUO/src/Input/Touch/UoTheme.cs` | One hook in `Font` that puts the player's own font, An Corp when it is installed, before the client's (`Notatree/Text/PlayerFont`, #49); the letters of Portuguese in the client's font |
+| `godot/GUO/src/Input/Touch/JournalReader.cs` | Knows the lines of the system by their name in Portuguese too (`Notatree/Text/Portuguese`) |
 | `godot/GUO/src/Input/GodotInput.cs` | `ToKeycode` is internal: the keyboard layer asks whether the player has a macro on a key (`Notatree/Keys/GameKeys`) |
 | `godot/GUO/src/Input/Gamepad/GamepadInput.cs` | A pad's click reaches the shard's windows before the game (`Notatree/ShardUi/ShardPane`) |
 | `godot/GUO/src/Game/Scenes/GameScene.cs` | A step by key runs while Shift is down (`Notatree/Keys/GameKeys`) |

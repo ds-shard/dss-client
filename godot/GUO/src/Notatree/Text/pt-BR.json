@@ -718,11 +718,11 @@
   },
   "AutoOpenCorpses": {
    "en": "Auto Open Corpses",
-   "pt": "Abrir cadáveres sozinho"
+   "pt": "Abrir cadáveres automaticamente"
   },
   "AutoOpenDoors": {
    "en": "Auto Open Doors",
-   "pt": "Abrir portas sozinho"
+   "pt": "Abrir portas automaticamente"
   },
   "CircleTransType_Full": {
    "en": "Full",
@@ -746,7 +746,7 @@
   },
   "CorpseOpt_NotHid": {
    "en": "Not Hiding",
-   "pt": "Fora do esconderijo"
+   "pt": "Sem estar escondido"
   },
   "CorpseOpt_NotTar": {
    "en": "Not Targeting",
@@ -770,7 +770,7 @@
   },
   "EnablePathfinding": {
    "en": "Enable pathfinding",
-   "pt": "Achar o caminho sozinho"
+   "pt": "Caminho automático"
   },
   "FPSInactive": {
    "en": "Reduce FPS when game is inactive",
@@ -1386,7 +1386,7 @@
   },
   "DisableClickAutomove": {
    "en": "Disable Right+Left Click Automove",
-   "pt": "Desligar andar sozinho com botão direito + esquerdo"
+   "pt": "Desligar o andar automático com botão direito + esquerdo"
   },
   "ShowInfoBar": {
    "en": "Show Info Bar",
@@ -1506,7 +1506,7 @@
   },
   "Autologin": {
    "en": "Autologin",
-   "pt": "Entrar sozinho"
+   "pt": "Login automático"
   },
   "SaveAccount": {
    "en": "Save Account",
@@ -2830,7 +2830,7 @@
   "1044013": "REPETIR",
   "1044037": "Você não tem metal suficiente para fazer isso.",
   "1044043": "Você não conseguiu fazer o item, e parte do material se perdeu.",
-  "1044153": "Você ainda não tem a skill para tentar isso.",
+  "1044153": "Você ainda não tem a skill necessária para tentar isso.",
   "1044154": "Você fez o item.",
   "1044165": "Você ainda não fez nada.",
   "1044267": "Para forjar, fique perto de uma bigorna e de uma forja.",

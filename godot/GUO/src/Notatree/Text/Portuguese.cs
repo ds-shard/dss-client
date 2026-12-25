@@ -32,10 +32,18 @@ namespace GUO.Notatree.Text
             if (!PlayerOption.Read(OS.GetCmdlineUserArgs(), "portuguese", environment, byDefault: true))
                 return;
 
-            using Stream json = typeof(Portuguese).Assembly.GetManifestResourceStream("notatree/pt-BR.json");
-            _table = TextTable.Read(json);
-            bool ok = Lay(typeof(ResGumps)) & Lay(typeof(ResGeneral)) & Lay(typeof(ResErrorMessages));
-            GD.Print(ok ? "[NOTATREE] interface in Portuguese" : "[NOTATREE] interface partly in English: a resource set changed its shape");
+            try
+            {
+                using Stream json = typeof(Portuguese).Assembly.GetManifestResourceStream("notatree/pt-BR.json");
+                _table = TextTable.Read(json);
+                bool ok = Lay(typeof(ResGumps)) & Lay(typeof(ResGeneral)) & Lay(typeof(ResErrorMessages));
+                GD.Print(ok ? "[NOTATREE] interface in Portuguese" : "[NOTATREE] interface partly in English: a resource set changed its shape");
+            }
+            catch (Exception ex)
+            {
+                // The game plays in English too: this is the first thing the client does, and must not be its last.
+                Log.Error($"no Portuguese: {ex}");
+            }
         }
 
         /// <summary>The numbered texts, over those of the client's files and under the player's own.</summary>
