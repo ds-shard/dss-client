@@ -7,6 +7,7 @@ using GUO.Game.Managers;
 using GUO.Game.UI.Controls;
 using GUO.Game.UI.Gumps;
 using GUO.Network;
+using GUO.Notatree.Focus;
 
 namespace GUO.Notatree.Agent
 {
@@ -33,6 +34,7 @@ namespace GUO.Notatree.Agent
     /// client builds one HitBox per entry carrying the server's index in Tag, followed by the
     /// Label holding that entry's text, so walking the children recovers both halves without
     /// touching ClassicUO proper - the same "observe rather than instrument" stance Narrator takes.
+    /// The shard's lists in words make no gump: WorldFocus keeps their entries for this command.
     /// </summary>
     internal sealed partial class CommandEngine
     {
@@ -58,7 +60,11 @@ namespace GUO.Notatree.Agent
 
                 // Any menu still on screen is from a previous request; drop it so the entries we
                 // list cannot be last request's answer.
-                ctx.Game(_ => ClosePopupMenus());
+                ctx.Game(_ =>
+                {
+                    ClosePopupMenus();
+                    WorldFocus.Listen(serial);
+                });
 
                 // Deliberately the raw packet rather than GameActions' helper: that one is gated
                 // behind the profile's HoldShiftForContext setting and would silently send nothing
@@ -76,6 +82,8 @@ namespace GUO.Notatree.Agent
 
                     if (lines.Count > 0)
                     {
+                        ctx.Game(_ => WorldFocus.Listen(0));
+
                         foreach (string line in lines)
                         {
                             ctx.Print(line);
@@ -86,6 +94,8 @@ namespace GUO.Notatree.Agent
                         return;
                     }
                 }
+
+                ctx.Game(_ => WorldFocus.Listen(0));
 
                 // Not an error: plenty of objects legitimately have no context menu, and the
                 // server simply says nothing rather than sending an empty one.
@@ -124,6 +134,17 @@ namespace GUO.Notatree.Agent
         private static List<string> DescribePopupMenus()
         {
             var lines = new List<string>();
+
+            if (WorldFocus.Heard is { Count: > 0 } deeds)
+            {
+                lines.Add("[CONTEXT] menu:");
+
+                foreach (Deed deed in deeds)
+                {
+                    string near = deed.Reach == Deed.Anywhere ? "" : $", within {deed.Reach} tiles";
+                    lines.Add($"  [entry {deed.Id}] {deed.Name}" + (deed.CanDo(0) ? "" : $" (not now{near})"));
+                }
+            }
 
             foreach (var gump in UIManager.Gumps.OfType<PopupMenuGump>().Where(g => !g.IsDisposed))
             {

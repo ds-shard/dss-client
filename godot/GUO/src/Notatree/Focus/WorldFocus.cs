@@ -71,6 +71,8 @@ namespace GUO.Notatree.Focus
         private static bool _mouseLeads;
         private static ulong _looked, _refreshed;
         private static Errand _errand;
+        private static uint _listened;
+        private static List<Deed> _heard;
 
         /// <summary>A walk towards a thing for a deed, and where the thing was when the path was found.</summary>
         private sealed record Errand(uint Thing, Deed Deed, bool ByKey, ulong Until)
@@ -168,6 +170,7 @@ namespace GUO.Notatree.Focus
         /// <summary>
         /// Whether a thing on the ground is one to act on. The shard says so when it is asked, once the
         /// player is near; until then, and on a shard that does not, whatever is not fixed to the ground.
+        /// A lamp that is only there to be looked at takes no place among them: the mouse points at it.
         /// </summary>
         private static bool Interesting(Item item)
         {
@@ -175,7 +178,7 @@ namespace GUO.Notatree.Focus
             {
                 if (answer.Deeds.Count == 0 && item.Distance <= 2 * Beside && Now - answer.Asked > Stale)
                     Ask(item.Serial);
-                return answer.Deeds.Count > 0;
+                return answer.Deeds.Exists(deed => !deed.IsLook);
             }
             if (FromShard && item.Distance <= 2 * Beside)
                 Ask(item.Serial);
@@ -301,10 +304,21 @@ namespace GUO.Notatree.Focus
                 Log.Warn("Ignored what can be done with a thing: malformed, or never asked for");
                 return;
             }
+            // On top, so that F and then Enter is E, and never something that costs.
+            int first = deeds.FindIndex(deed => deed.IsFirst);
+            if (first > 0)
+            {
+                Deed top = deeds[first];
+                deeds.RemoveAt(first);
+                deeds.Insert(0, top);
+            }
+            bool toAgent = serial == _listened;
+            if (toAgent)
+                _heard = deeds;
             if (!Answers.TryGetValue(serial, out Answer answer))
             {
                 // The game's own click asked, with the thing in focus left out.
-                if (!On && deeds.Count > 0 && World?.Get(serial) is { } thing)
+                if (!On && !toAgent && deeds.Count > 0 && World?.Get(serial) is { } thing)
                     VerbMenu.Open(thing, deeds, byKey: false);
                 return;
             }
@@ -312,6 +326,15 @@ namespace GUO.Notatree.Focus
             answer.Open = 0;
             VerbMenu.Answered(serial, deeds);
         }
+
+        /// <summary>
+        /// The agent's <c>contextmenu</c> asked about this thing itself: its answer is kept for
+        /// <see cref="Heard"/> and opens no list. 0 ends it.
+        /// </summary>
+        public static void Listen(uint serial) => (_listened, _heard) = (serial, null);
+
+        /// <summary>What the shard answered the agent; null while nothing came.</summary>
+        public static IReadOnlyList<Deed> Heard => _heard;
 
         /// <summary>What can be done with a thing; null while the shard was not heard yet.</summary>
         public static IReadOnlyList<Deed> DeedsOf(Entity thing)
@@ -469,6 +492,9 @@ namespace GUO.Notatree.Focus
                 return true;
             }
             Pick(foe.Serial);
+            // Nobody strikes with their weapon lowered.
+            if (!world.Player.InWarMode)
+                GameActions.RequestWarMode(world.Player, true);
             GameActions.Attack(world, foe.Serial);
             return true;
         }

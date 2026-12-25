@@ -34,6 +34,9 @@ namespace GUO.Notatree.Keys
         private static ulong _until;
         private static KeyRing _ring;
 
+        /// <summary>Whether the click that is being handled is Enter's.</summary>
+        public static bool Pressing { get; private set; }
+
         /// <summary>A window is asked for: when it comes, the arrows are its.</summary>
         public static void Expect()
         {
@@ -273,9 +276,17 @@ namespace GUO.Notatree.Keys
             // An item in a window is used with a double click; anything else answers to one.
             int clicks = _spot is ItemGump || _spot.GetType().Name is "GridSlot" ? 2 : 1;
             Point();
-            for (int i = 0; i < clicks; i++)
-                foreach (bool pressed in new[] { true, false })
-                    Button(MouseButton.Left, pressed);
+            Pressing = true;
+            try
+            {
+                for (int i = 0; i < clicks; i++)
+                    foreach (bool pressed in new[] { true, false })
+                        Button(MouseButton.Left, pressed);
+            }
+            finally
+            {
+                Pressing = false;
+            }
             return true;
         }
 

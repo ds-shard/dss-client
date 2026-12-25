@@ -140,7 +140,7 @@ namespace GUO.Notatree.Focus
                 if (deed.IsHostile)
                     button.AddThemeColorOverride("font_color", UoTheme.Danger);
                 button.Disabled = !deed.CanDo(distance);
-                button.Pressed += () => Choose(deed, byKey: false);
+                button.Pressed += () => Choose(deed, WindowKeys.Pressing);
                 _rows.AddChild(button);
                 _buttons.Add(button);
             }
