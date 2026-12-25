@@ -753,6 +753,10 @@ def ensure_android_source(p: Paths) -> None:
             if not destination.is_relative_to(target.resolve()):
                 raise ValueError("Unsafe Android source template path")
         archive.extractall(target)
+    # zipfile drops the executable bit, and Linux and macOS run gradlew directly.
+    gradlew = target / "gradlew"
+    if gradlew.exists():
+        gradlew.chmod(gradlew.stat().st_mode | 0o111)
     (p.project / "android" / ".build_version").write_text(p.templates_version, encoding="utf-8")
 
 

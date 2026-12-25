@@ -164,13 +164,41 @@ installs an update signed with the same key, so a lost key means a new app.
 A release APK does not install over a debug one (different keys): uninstall
 the debug build first.
 
-**In GitHub Actions** the `release` workflow builds the release APK on a `v*`
-tag or a manual run, only when the repository has three secrets:
-`ANDROID_RELEASE_KEYSTORE_B64` (the keystore, base64), `ANDROID_RELEASE_KEYSTORE_USER`
-and `ANDROID_RELEASE_KEYSTORE_PASSWORD`. Without them it says so in a notice and
-builds the debug APK as before. With them, the key is written to the runner's
-temp folder for that one step and deleted after it, and the APK is uploaded as
-`GUO-android-arm64-release` (and attached to a tag's draft release).
+### In GitHub Actions
+
+The `android-apk` workflow (`.github/workflows/android-apk.yml`) exports this same release APK on
+every tag, or when you run it by hand, and leaves it on the run's page under **Artifacts** (sign in
+to GitHub to download it). It signs with your key once the repository has three secrets. Until then
+each APK gets a throwaway key, says so in its name, and installs only after the previous one is
+uninstalled, which also deletes the UO data in the app's folder.
+
+To set your key up, once, on your computer (JDK 17 on the `PATH`, or `UO_ANDROID_JDK` set):
+
+1. Make the key. PowerShell, from the repository's folder:
+
+   ```powershell
+   $env:UO_ANDROID_RELEASE_KEYSTORE = "$HOME\dss-release.keystore"
+   $env:UO_ANDROID_RELEASE_KEYSTORE_USER = "dss"
+   $env:UO_ANDROID_RELEASE_KEYSTORE_PASSWORD = Read-Host "Password"
+   python tools\android\run.py release-keystore
+   ```
+
+   On Linux or macOS, `export` the same three variables and run
+   `python3 tools/android/run.py release-keystore`.
+2. Copy the keystore file and its password to a safe place.
+3. Copy the key as base64: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\dss-release.keystore")) | Set-Clipboard`
+   (Linux: `base64 -w0 ~/dss-release.keystore`).
+4. On GitHub, **Settings > Secrets and variables > Actions > New repository secret**, three times:
+
+   | Secret | Value |
+   |---|---|
+   | `ANDROID_RELEASE_KEYSTORE_B64` | the base64 text of step 3 |
+   | `ANDROID_RELEASE_KEYSTORE_USER` | the alias of step 1, `dss` |
+   | `ANDROID_RELEASE_KEYSTORE_PASSWORD` | the password of step 1 |
+
+The run's summary shows the signing certificate's SHA-256. It must stay the same from one tag to the
+next. Name your tags apart from GUO's own `v*` tags, which a merge from GUO brings in: `dss-v0.1.0`,
+for example.
 
 Proved 2026-10-18 with a throwaway key: `apksigner verify --print-certs`
 reports one signer, the throwaway key's DN, under APK Signature Scheme v2,

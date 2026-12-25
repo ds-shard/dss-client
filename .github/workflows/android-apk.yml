@@ -1,0 +1,138 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# notatree's APK: every tag exports the Android client (arm64, release build) and leaves the APK on
+# the run's page, under Artifacts. It can also be run by hand (Actions > android-apk > Run workflow).
+#
+# The APK is signed with the owner's key when the repository has its three secrets; see
+# "In GitHub Actions" in tools/android/README.md. With none of them the APK gets a key made for that
+# run and thrown away: it installs, but only after uninstalling the previous one.
+#
+# A pull request that changes this file or the export tool runs the same export, never with the
+# owner's key. No cache on purpose: a tag cannot read another tag's cache, and a signed build should
+# start clean.
+name: android-apk
+
+on:
+  push:
+    tags: ["**"]
+  workflow_dispatch: {}
+  pull_request:
+    paths:
+      - ".github/workflows/android-apk.yml"
+      - "tools/android/**"
+      - "!tools/android/**/*.md"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+
+jobs:
+  apk:
+    name: APK (arm64)
+    runs-on: ubuntu-24.04 # brings JDK 17 and the Android SDK
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: ClassicUO at GUO's pin
+        run: |
+          repo=$(jq -r .repo docs/upstream/UPSTREAM_PIN.json)
+          commit=$(jq -r .commit docs/upstream/UPSTREAM_PIN.json)
+          git init -q sources/ClassicUO
+          cd sources/ClassicUO
+          git remote add origin "$repo"
+          git fetch -q --depth 1 origin "$commit"
+          git checkout -q FETCH_HEAD
+          git submodule update -q --init --recursive --depth 1
+      # net9.0 is the target framework of an Android export (tools/android/README.md).
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+            10.0.x
+      - name: Godot and its export templates, at the pinned version
+        run: |
+          launchers/dev/fetch_godot.sh
+          version=$(. launchers/_shared/config.sh && echo "$GODOT_VERSION")
+          tpz="Godot_v${version}_mono_export_templates.tpz"
+          mkdir -p tools/godot/templates
+          curl -fsSL --retry 3 -o "tools/godot/templates/$tpz" \
+            "https://github.com/godotengine/godot/releases/download/$version/$tpz"
+          python3 tools/android/run.py templates
+          rm "tools/godot/templates/$tpz"
+      # A fresh checkout has no imported resources, and an export must not start without them.
+      - name: Import the project's resources
+        run: |
+          . launchers/_shared/common.sh
+          "$GODOT_EXE" --headless --path godot/GUO --import
+
+      - name: Export and sign
+        env:
+          KEYSTORE_B64: ${{ github.event_name != 'pull_request' && secrets.ANDROID_RELEASE_KEYSTORE_B64 || '' }}
+          UO_ANDROID_RELEASE_KEYSTORE_USER: ${{ github.event_name != 'pull_request' && secrets.ANDROID_RELEASE_KEYSTORE_USER || '' }}
+          UO_ANDROID_RELEASE_KEYSTORE_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD || '' }}
+          # Outside the checkout: the tool refuses a release key inside it.
+          UO_ANDROID_RELEASE_KEYSTORE: ${{ runner.temp }}/release.keystore
+          UO_ANDROID_KEYSTORE: ${{ runner.temp }}/debug.keystore
+        run: |
+          export UO_ANDROID_SDK="$ANDROID_HOME" UO_ANDROID_JDK="$JAVA_HOME_17_X64"
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          trap 'rm -f "$UO_ANDROID_RELEASE_KEYSTORE"' EXIT
+          umask 077
+
+          name="GUO-${GITHUB_REF_NAME//[^A-Za-z0-9._-]/-}"
+          [ "$GITHUB_REF_TYPE" = tag ] || name="$name-${GITHUB_SHA::8}"
+
+          case "${KEYSTORE_B64:+k}${UO_ANDROID_RELEASE_KEYSTORE_USER:+u}${UO_ANDROID_RELEASE_KEYSTORE_PASSWORD:+p}" in
+            kup)
+              signed_with="the owner's key"
+              base64 -d <<<"$KEYSTORE_B64" > "$UO_ANDROID_RELEASE_KEYSTORE"
+              ;;
+            "")
+              signed_with="a throwaway key"
+              name="$name-throwaway-key"
+              [ "$GITHUB_EVENT_NAME" = pull_request ] ||
+                echo "::warning::No ANDROID_RELEASE_KEYSTORE_* secrets: this APK has a throwaway key and will not install over another one"
+              export UO_ANDROID_RELEASE_KEYSTORE_USER=throwaway
+              UO_ANDROID_RELEASE_KEYSTORE_PASSWORD=$(openssl rand -hex 16)
+              export UO_ANDROID_RELEASE_KEYSTORE_PASSWORD
+              echo "::add-mask::$UO_ANDROID_RELEASE_KEYSTORE_PASSWORD"
+              python3 tools/android/run.py release-keystore --dname "CN=dss-client throwaway"
+              ;;
+            *)
+              echo "::error::Set all three secrets: ANDROID_RELEASE_KEYSTORE_B64, ANDROID_RELEASE_KEYSTORE_USER and ANDROID_RELEASE_KEYSTORE_PASSWORD"
+              exit 1
+              ;;
+          esac
+
+          python3 tools/android/run.py keystore # Godot wants a debug key set even for a release
+          apk="build/android/$name.apk"
+          python3 tools/android/run.py export --release --out "$apk" ||
+            { tail -n 200 build/android/export.log; exit 1; }
+
+          imported=$(unzip -l "$apk" | grep -c '/\.godot/imported/') ||
+            { echo "::error::The APK holds no imported resources"; exit 1; }
+          echo "$imported imported resources in the APK"
+
+          apksigner=$(printf '%s\n' "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
+          certs=$("$apksigner" verify --print-certs "$apk")
+          fingerprint=$(sed -n 's/.*certificate SHA-256 digest: //p' <<<"$certs" | head -n 1)
+          [ -n "$fingerprint" ]
+          {
+            echo "## $name.apk"
+            echo "- Commit: \`$GITHUB_SHA\`"
+            echo "- Signed with $signed_with, SHA-256 \`$fingerprint\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "APK=$apk" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: ${{ env.APK }}
+          archive: false # the APK itself, so a phone can download and open it
+          if-no-files-found: error

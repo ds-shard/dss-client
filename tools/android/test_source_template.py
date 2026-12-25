@@ -1,4 +1,5 @@
 """Protect the Gradle template from Godot imports and unsafe archive paths."""
+import os
 import tempfile
 import unittest
 import zipfile
@@ -24,6 +25,12 @@ class SourceTemplateTests(unittest.TestCase):
         build = self.paths.project / 'android/build'
         self.assertTrue((build / '.gdignore').exists())
         self.assertEqual((build / 'build.gradle').read_text(), '// pinned')
+
+    @unittest.skipIf(os.name == 'nt', 'Windows has no executable bit')
+    def test_gradlew_can_be_run(self):
+        self.archive({'build.gradle': '// pinned', 'gradlew': '#!/bin/sh'})
+        ensure_android_source(self.paths)
+        self.assertTrue(os.access(self.paths.project / 'android/build/gradlew', os.X_OK))
 
     def test_second_export_preserves_customizations_and_removes_generated_imports(self):
         self.archive({'build.gradle': '// pinned'})

@@ -37,3 +37,6 @@ file that no longer differs. Keep each change as small as a hook into our own co
 | `.github/workflows/release.yml` | Removed and ignored: it publishes GUO's releases (#9) |
 | `.github/workflows/wiki.yml` | Removed and ignored: it publishes GUO's wiki (#9) |
 | `docs/wiki/Install-and-Update.md` | Point release workflow link at upstream GUO after removing `.github/workflows/release.yml` (#23) |
+| `tools/android/README.md` | "In GitHub Actions" describes our `android-apk.yml` and how to set the signing secrets, in place of GUO's removed `release.yml` |
+| `tools/android/run.py` | Marks the unpacked `gradlew` executable, so the export runs on Linux and macOS |
+| `tools/android/test_source_template.py` | A test for that |
