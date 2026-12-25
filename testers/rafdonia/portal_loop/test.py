@@ -148,8 +148,7 @@ def run(t):
     uo.gotoexact(*found[0])
     t.wait_until(lambda: uo.map == FLOOR_MAP, 20,
                  f"the Blue portal at {found[0]} never led to the first floor")
-    uo.cancel_walk()  # its goal is on the other map
-    t.wait_until(lambda: not uo.nav.active, 10, "the walk to the portal never ended")
+    t.wait_until(lambda: not uo.nav.active, 2, "the walk to the portal goes on past it")
     t.note(f"arrived on the first floor at {tuple(uo.pos)}")
 
     others = [m.name for m in uo.mobiles() if m.name and m.name != CHARACTER]

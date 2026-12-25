@@ -43,7 +43,8 @@ namespace GUO.Notatree.Agent
             /// <summary>The planner could not reach the target at all.</summary>
             NoPath,
 
-            /// <summary>Cancelled by `stop`, or superseded by a newer movement command.</summary>
+            /// <summary>Cancelled by `stop`, superseded by a newer movement command, or on another
+            /// map, where its target means nothing.</summary>
             Stopped,
 
             /// <summary>The walk threw. <see cref="Reason"/> carries the message.</summary>
@@ -69,6 +70,35 @@ namespace GUO.Notatree.Agent
         public static string Reason { get; private set; }
 
         public static bool Active => Status == NavStatus.Walking;
+
+        /// <summary>The map the current walk goes over, or -1 before its first look around.</summary>
+        private static int _map;
+
+        /// <summary>
+        /// Ends the current walk once the character stands on another map than it began on. Its goal
+        /// is a tile of that map: after a portal the same numbers name a place nobody asked for, and
+        /// the walk used to turn around and run there.
+        /// </summary>
+        public static void StandsOn(int map)
+        {
+            lock (_lock)
+            {
+                if (!Active || _map == map)
+                {
+                    return;
+                }
+
+                if (_map < 0)
+                {
+                    _map = map;
+                }
+                else if (CancelRunning())
+                {
+                    Status = NavStatus.Stopped;
+                    Reason = "on another map";
+                }
+            }
+        }
 
         /// <summary>A new target this close to the active walk's is treated as the same walk.</summary>
         private const int SAME_TARGET_TILES = 2;
@@ -140,6 +170,7 @@ namespace GUO.Notatree.Agent
                 Command = command;
                 Reason = null;
 
+                _map = -1;
                 _plans = 0;
                 _planNodes = _planMs = _planMaxMs = 0;
 
