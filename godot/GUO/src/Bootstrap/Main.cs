@@ -108,6 +108,7 @@ public partial class Main : Node
 
     public override void _Ready()
     {
+        Notatree.Text.Portuguese.Start(); // notatree: the shard's language
         Automation.McpHost.Attach(this);
         Notatree.Agent.AgentNode.Attach(this); // notatree #4
         Notatree.Hud.OrbHud.Attach(this); // notatree #35
