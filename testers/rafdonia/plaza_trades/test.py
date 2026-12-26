@@ -9,21 +9,21 @@ must show what the shard made of it, to the coin, and the shard must save the sa
 
 from testers.rafdonia.explorer import BANDAGE, GOLD, STONE, Explorer
 
-# Who keeps a post, where from the middle of the plaza, and a word of what they answer to "help".
+# Who keeps a post and where from the middle of the plaza, in the order in which they are asked:
+# once round it. By first name, and by numbers in what they say: the shard's words change language.
 RESIDENTS = {
-    "Ilda the priest": (-2, -4, "recover"),
-    "Tobias the innkeeper": (2, -4, "rest"),
-    "Odo the Crown's collector": (0, -4, "tax"),
-    "Brom the blacksmith": (4, -4, "repair"),
-    "Hugo the stablemaster": (-4, -4, "stable"),
-    "Livia the exchange broker": (-2, 4, "exchange"),
-    "Ruy the banker": (2, 4, "bank"),
-    "Petra the armorer": (-6, 5, "buy"),
-    "Goran the weaponsmith": (0, 6, "buy"),
-    "Nadia the apothecary": (6, 5, "buy"),
+    "Odo": (0, -4),  # the Crown's collector
+    "Ilda": (-2, -4),  # the priest
+    "Hugo": (-4, -4),  # the stablemaster
+    "Petra": (-6, 5),  # the armorer
+    "Livia": (-2, 4),  # the exchange broker
+    "Goran": (0, 6),  # the weaponsmith
+    "Nadia": (6, 5),  # the apothecary
+    "Ruy": (2, 4),  # the banker
+    "Brom": (4, -4),  # the blacksmith
+    "Tobias": (2, -4),  # the innkeeper
 }
-# The order in which they are asked: once round the plaza.
-ROUND = ("Odo", "Ilda", "Hugo", "Petra", "Livia", "Goran", "Nadia", "Ruy", "Brom", "Tobias")
+A_WORD_TO_SAY = r"[\"“'‘]\w+"
 RATE = 20  # gold for a stone of a corpse (RFC-0033 §3.1)
 SAVINGS = 100
 COIF, TUNIC, KATANA = (0x13BB, 0x13C0), (0x13EC, 0x13ED), (0x13FE, 0x13FF)
@@ -32,15 +32,15 @@ COIF, TUNIC, KATANA = (0x13BB, 0x13C0), (0x13EC, 0x13ED), (0x13FE, 0x13FF)
 def meet_everybody(t, me, middle):
     """Everybody is at their post, and says what they do when asked."""
     uo = me.uo
-    for name, (dx, dy, _) in RESIDENTS.items():
-        who = t.wait_until(lambda n=name: next((m for m in uo.mobiles() if m.name == n), None), 10,
-                           f"{name} is not on the plaza")
+    for name, (dx, dy) in RESIDENTS.items():
+        who = t.wait_until(
+            lambda n=name: next((m for m in uo.mobiles() if m.name.startswith(n)), None), 10,
+            f"{name} is not on the plaza")
         post = (middle[0] + dx, middle[1] + dy)
         t.check((who.x, who.y) == post, f"{name} stands at {who.pos}, not at {post}")
-    for first in ROUND:
-        name, word = next((n, word) for n, (_, _, word) in RESIDENTS.items() if n.startswith(first))
-        me.ask(name, "help", word)
-    t.note(f"{len(ROUND)} people at their posts, and each said what they do")
+    for name in RESIDENTS:
+        me.ask(name, "help", A_WORD_TO_SAY)
+    t.note(f"{len(RESIDENTS)} people at their posts, and each said what to ask them for")
 
 
 def run(t):
@@ -60,7 +60,7 @@ def run(t):
     t.check(stones == 40, f"{stones} stones in the pack after two corpses of 20")
 
     # Stones into gold.
-    me.ask("Livia", "exchange", rf"{stones} magic stones for {stones * RATE} gold")
+    me.ask("Livia", "exchange", rf"\b{stones}\b.*\b{stones * RATE}\b")
     t.wait_until(lambda: (me.carried(STONE), me.carried(GOLD)) == (0, stones * RATE), 5,
                  "the pack does not hold the broker's gold in place of the stones")
     t.wait_until(lambda: uo.gold == stones * RATE, 5, "the status bar does not count the gold")

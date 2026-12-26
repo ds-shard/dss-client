@@ -42,7 +42,7 @@ def run(t):
     t.check(me.carried(STONE) == 2 * EACH, "the stones did not come back with it")
 
     gold = 2 * EACH * RATE
-    me.ask("Livia", "exchange", f"for {gold} gold")
+    me.ask("Livia", "exchange", rf"\b{gold}\b")
     t.wait_until(lambda: me.carried(GOLD) == gold, 5, f"no {gold} gold for the stones")
     spent = me.buy("Petra", {ware: 1 for ware in SUIT})
     for graphics, layer in SUIT.values():

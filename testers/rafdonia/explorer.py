@@ -189,7 +189,8 @@ class Explorer:
         return None
 
     def loot(self, corpse, graphic=STONE):
-        """Open `corpse` and put what it has of `graphic` in the pack; the units taken."""
+        """Open `corpse` and put all it holds in the pack; the units of `graphic` among it."""
+        self.halt()  # the last steps of the fight may lead away from it
         self.run_to((corpse.x, corpse.y), within=1)
         before = self.carried(graphic)
         self.look_back()
@@ -198,14 +199,13 @@ class Explorer:
         time.sleep(0.2)  # its contents come in the next packet
         inside = self.t.wait_until(lambda: self.uo.container(corpse), 5,
                                    f"{corpse.name} is empty")
-        kinds = {i.serial: i for i in inside if i.name == NAMES[graphic]}
-        for item in kinds.values():
+
+        def units():
+            return sum(i.amount for i in self.uo.backpack)
+
+        for item in inside:
+            want = units() + item.amount
             self.uo.get_item(item)
-            want = before + item.amount
-            self.t.wait_until(lambda: self.carried(graphic) >= want, 5,
+            self.t.wait_until(lambda: units() >= want, 5,
                               f"{item.amount} {item.name} never got into the pack")
-            before = want
-        return sum(i.amount for i in kinds.values())
-
-
-NAMES = {STONE: "magic stone", GOLD: "gold coin", BANDAGE: "clean bandage"}
+        return self.carried(graphic) - before

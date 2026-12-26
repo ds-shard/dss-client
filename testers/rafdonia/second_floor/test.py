@@ -39,7 +39,7 @@ def run(t):
     t.check(uo.map == FLOOR1, f"the portal led to map {uo.map}")
     me.run_to((WAY[0], WAY[1] + 2), within=1)
 
-    me.hears("The ways down to the second floor open", 90, "the hour of the ways down")
+    me.hears(r"\[SYSTEM\].*(second floor|segundo andar)", 90, "the hour of the ways down")
     me.go_down([WAY], timeout=15)
     t.check(uo.map == FLOOR2, f"the way down led to map {uo.map}")
     side = next((i for i, spots in enumerate(LANDINGS) if any(near(uo, s) for s in spots)), None)
@@ -60,8 +60,7 @@ def run(t):
     uo.war(False)
     t.note(f"slew and looted a kobold by {tuple(uo.pos)}")
 
-    me.hears("The second floor closes", 120, "the floor's end")
-    t.wait_until(lambda: uo.map == PLAZA_MAP, 10, "the floor closed and the client did not leave")
+    t.wait_until(lambda: uo.map == PLAZA_MAP, 120, "the floor never cast the explorer back")
     t.check(uo.xy == blue, f"it came back at {uo.xy}, not on the Blue portal's tile")
     t.check(me.carried(STONE) == EACH, "the stones did not come back with it")
     time.sleep(1)
