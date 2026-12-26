@@ -33,6 +33,7 @@ labyrinth_hurry = 400
 labyrinth_landing = [580, 1044]
 
 [[creatures]]
+key = "kobold"
 name = "a kobold"
 body = 0x2A
 facet = 2
@@ -49,6 +50,7 @@ damage = [1, 1]
 loot = [{ type = "MagicStone", min = 10, max = 10 }]
 
 [[creatures]]
+key = "kobold"
 name = "a kobold"
 body = 0x2A
 facet = 2

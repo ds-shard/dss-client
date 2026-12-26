@@ -25,6 +25,7 @@ config = '''
 rafdonia_seed = 20
 
 [[creatures]]
+key = "rabbit"
 name = "a rabbit"
 body = 205
 x = 3595

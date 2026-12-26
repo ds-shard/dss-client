@@ -28,6 +28,7 @@ labyrinth_hurry = 500
 labyrinth_landing = [136, 140]
 
 [[creatures]]
+key = "goblin"
 name = "a goblin"
 body = 0x11
 facet = 1
