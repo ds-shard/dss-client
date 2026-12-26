@@ -39,6 +39,10 @@ file that no longer differs. Keep each change as small as a hook into our own co
 | `godot/GUO/src/Network/OutgoingPackets.cs` | Gump replies with no switches or text entries send zero counts instead of crashing (#4) |
 | `godot/GUO/src/Automation/McpHost.cs` | Lists and dispatches the `dss_command` MCP tool (`Dss/Mcp/AgentCommandTool`, #6); `guo_ui` tells the words of a control that draws them itself (`Dss/Ui/Kit/IReadOut`, #69) |
 | `godot/GUO/src/Game/GameObjects/Views/MobileView.cs` | Draws, bounds and picks a mobile at its body scale, around the feet, through the helpers in `Dss/Body/Mobile.BodyScale.cs` (#20) |
+| `godot/GUO/src/Game/GameObjects/EntityTextContainer.cs` | Shifts overhead damage above a mobile's scaled head through `Dss/Body/Mobile.BodyScale.cs` (#27) |
+| `godot/GUO/src/Game/GameObjects/Mobile.cs` | Shifts overhead speech above a mobile's scaled head through `Dss/Body/Mobile.BodyScale.cs` (#27) |
+| `godot/GUO/src/Game/Managers/HealthLinesManager.cs` | Scales overhead health percentage and target brackets around a mobile's feet through `Dss/Body/Mobile.BodyScale.cs` (#27) |
+| `godot/GUO/src/Game/UI/Gumps/NameOverheadGump.cs` | Shifts overhead name plates above a mobile's scaled head through `Dss/Body/Mobile.BodyScale.cs` (#27) |
 | `godot/GUO/src/Render/PostFx/PostFxStack.cs` | Runs the shard's grey pass from `Dss/Miasma/` after the player's look, when the server asks (#21) |
 | `godot/GUO/src/Render/UltimaBatcher2D.cs` | An optional `scale` on `DrawShadow` and `DrawCharacterSitted`, as `Draw` has (#20) |
 | `godot/GUO/src/Render/shaders/uo_hue_core.gdshaderinc` | Includes `Dss/Body/sharp_bilinear.gdshaderinc` and skips hueing a sprite it already hued (#20) |

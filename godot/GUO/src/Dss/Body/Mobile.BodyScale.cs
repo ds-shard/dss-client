@@ -48,5 +48,29 @@ namespace GUO.Game.GameObjects
                 BodyScale.ToUnscaled(mouse.X, feet.X, BodyScalePercent),
                 BodyScale.ToUnscaled(mouse.Y, feet.Y, BodyScalePercent));
         }
+
+        /// <summary>
+        /// Extra world pixels above the unscaled head for overhead speech, damage, name plates and
+        /// health percentages, scaled around the feet (dss-client #27). Zero at 100% or without
+        /// <see cref="GUO.Dss.Capabilities.Capability.BodyScale"/>.
+        /// </summary>
+        internal int OverheadScaleShift(int height, int centerY) =>
+            BodyScale.OverheadShift(
+                height + centerY,
+                IsMounted,
+                IsGargoyle && IsFlying,
+                BodyScale.EffectivePercent(BodyScalePercent));
+
+        /// <summary>
+        /// Scales <c>GetAnimationDimensions</c> around the feet for target brackets and health
+        /// indicators (dss-client #27). Unchanged at 100% or without
+        /// <see cref="GUO.Dss.Capabilities.Capability.BodyScale"/>.
+        /// </summary>
+        internal void ScaleAnimationDimensions(ref int centerY, ref int width, ref int height) =>
+            BodyScale.ScaleDimensions(
+                ref centerY,
+                ref width,
+                ref height,
+                BodyScale.EffectivePercent(BodyScalePercent));
     }
 }

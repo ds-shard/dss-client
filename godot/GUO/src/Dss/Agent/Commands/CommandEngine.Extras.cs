@@ -1035,6 +1035,87 @@ namespace GUO.Dss.Agent
                     ctx.Print(line);
                 }
             });
+
+            Register("bodyscale", "bodyscale <self|serial> <percent>", "Apply a local 0xBF 0x4E55 body scale update (scene testing)", ctx =>
+            {
+                if (!ctx.RequireInGame())
+                {
+                    return;
+                }
+
+                string who = ctx.Arg(0);
+
+                if (string.IsNullOrWhiteSpace(who) || !ushort.TryParse(ctx.Arg(1), out ushort percent))
+                {
+                    ctx.Warn("usage: bodyscale <self|serial> <percent>");
+
+                    return;
+                }
+
+                string result = ctx.Game(w =>
+                {
+                    uint serial = who.Equals("self", StringComparison.OrdinalIgnoreCase)
+                        ? w.Player.Serial
+                        : CommandContext.ParseSerial(who);
+
+                    if (serial == 0 || w.Mobiles.Get(serial) == null)
+                    {
+                        return $"unknown mobile '{who}'";
+                    }
+
+                    byte[] payload = new byte[Body.BodyScale.PayloadLength];
+                    System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(payload.AsSpan(0, 4), serial);
+                    System.Buffers.Binary.BinaryPrimitives.WriteUInt16BigEndian(payload.AsSpan(4, 2), percent);
+                    var reader = new IO.StackDataReader(payload);
+                    Body.BodyScale.OnUpdate(w, ref reader);
+
+                    return $"0x{serial:X8} bodyScale={w.Mobiles.Get(serial).BodyScalePercent}%";
+                });
+
+                ctx.Print(result);
+            });
+
+            Register("worldtext", "worldtext <on|off>", "Toggle overhead name plates and mobile health bars (scene testing)", ctx =>
+            {
+                if (!ctx.RequireInGame())
+                {
+                    return;
+                }
+
+                string mode = ctx.Arg(0);
+
+                if (!mode.Equals("on", StringComparison.OrdinalIgnoreCase)
+                    && !mode.Equals("off", StringComparison.OrdinalIgnoreCase))
+                {
+                    ctx.Warn("usage: worldtext <on|off>");
+
+                    return;
+                }
+
+                bool on = mode.Equals("on", StringComparison.OrdinalIgnoreCase);
+
+                ctx.Game(w =>
+                {
+                    var profile = Configuration.ProfileManager.CurrentProfile;
+
+                    if (profile != null)
+                    {
+                        profile.ShowMobilesHP = on;
+                        profile.MobileHPType = 2; // percentage above head and bar under feet
+                        profile.MobileHPShowWhen = 0; // always
+                        profile.NameOverheadShowHpBar = true;
+                        profile.NameOverheadToggled = on;
+                    }
+
+                    w.NameOverHeadManager.IsToggled = on;
+                    foreach (var mobile in w.Mobiles.Values)
+                    {
+                        mobile.UpdateTextCoordsV();
+                    }
+                });
+
+                ctx.Print($"worldtext={(on ? "on" : "off")}");
+            });
         }
 
     }

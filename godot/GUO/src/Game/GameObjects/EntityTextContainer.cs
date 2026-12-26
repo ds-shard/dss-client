@@ -182,7 +182,7 @@ namespace GUO.Game.GameObjects
                     );
 
                     p.X += (int)m.Offset.X + 22;
-                    p.Y += (int)(m.Offset.Y - m.Offset.Z - (height + centerY + 8));
+                    p.Y += (int)(m.Offset.Y - m.Offset.Z - (height + centerY + m.OverheadScaleShift(height, centerY) + 8)); // dss-client #27
                 }
                 else
                 {

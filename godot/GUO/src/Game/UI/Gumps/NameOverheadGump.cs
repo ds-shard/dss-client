@@ -496,7 +496,7 @@ namespace GUO.Game.UI.Gumps
                 _lockedPosition.Y = (int)(
                     m.RealScreenPosition.Y
                     + (m.Offset.Y - m.Offset.Z)
-                    - (height + centerY + 8 + 10)
+                    - (height + centerY + m.OverheadScaleShift(height, centerY) + 8 + 10) // dss-client #27
                     + (
                         m.IsGargoyle && m.IsFlying
                             ? -22
@@ -595,7 +595,7 @@ namespace GUO.Game.UI.Gumps
                     y = (int)(
                         m.RealScreenPosition.Y
                         + (m.Offset.Y - m.Offset.Z)
-                        - (height + centerY + 8 + 10)
+                        - (height + centerY + m.OverheadScaleShift(height, centerY) + 8 + 10) // dss-client #27
                         + (
                             m.IsGargoyle && m.IsFlying
                                 ? -22
