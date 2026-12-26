@@ -24,8 +24,8 @@ namespace GUO
         public Renderer.Lights.Light Lights { get; private set; }
         public Renderer.MultiMaps.MultiMap MultiMaps { get; private set; }
         public Renderer.Sounds.Sound Sounds { get; private set; }
-        // notatree: begun again when the interface's scale changes
-        public Renderer.FontGlyphAtlas FontGlyphAtlas { get => Notatree.Text.ClassicLetters.AtDensity(ref _fontGlyphAtlas, FileManager.Fonts); private set => _fontGlyphAtlas = value; }
+        // dss: begun again when the interface's scale changes
+        public Renderer.FontGlyphAtlas FontGlyphAtlas { get => Dss.Text.ClassicLetters.AtDensity(ref _fontGlyphAtlas, FileManager.Fonts); private set => _fontGlyphAtlas = value; }
         private Renderer.FontGlyphAtlas _fontGlyphAtlas;
         public World World { get; private set; }
         public GameCursor GameCursor { get; private set; }
@@ -203,7 +203,7 @@ namespace GUO
             FileManager = new UOFileManager(clientVersion, clientPath, filesOverride);
             // PORT DEVIATION (GUO): the stage beside the files override may declare its facets' sizes.
             FileManager.Maps.StageSizes = GUO.Assets.StageMapSize.Read(Settings.GlobalSettings.OverrideFile);
-            FileManager.Fonts.OwnLetters = true; // notatree: the client's text in Notatree/Text's fonts
+            FileManager.Fonts.OwnLetters = true; // dss: the client's text in Dss/Text's fonts
             FileManager.Load(Settings.GlobalSettings.UseVerdata, Settings.GlobalSettings.Language, Settings.GlobalSettings.MapsLayouts);
 
             StaticFilters.Load(FileManager.TileData);

@@ -35,8 +35,7 @@ def go_down(t, uo):
         return False
 
     t.wait_until(down, 45, "neither portal ever led down")
-    uo.cancel_walk()  # its goal is on the other map
-    t.wait_until(lambda: not uo.nav.active, 10, "the walk to the portal never ended")
+    t.wait_until(lambda: not uo.nav.active, 2, "the walk to the portal goes on past it")
 
 
 def near(uo, spot):

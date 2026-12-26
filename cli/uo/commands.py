@@ -10,7 +10,7 @@ Two shapes, and the difference matters:
           for the commands whose whole purpose is output - shop, gumps, tiles, path, los, container
           for something other than your own backpack. Costs a round trip (~6ms after the poll fix).
 
-Never shells out to `notatree`: that spawns a .NET process, which measured 50-100ms - an order of
+Never shells out to `dss`: that spawns a .NET process, which measured 50-100ms - an order of
 magnitude more than the work itself.
 """
 

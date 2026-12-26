@@ -133,13 +133,14 @@
     <EmbeddedResource Update="src/Resources/embedded/ResErrorMessages.resx" LogicalName="ClassicUO.Resources.ResErrorMessages.resources" />
     <EmbeddedResource Update="src/Resources/embedded/ResGeneral.resx" LogicalName="ClassicUO.Resources.ResGeneral.resources" />
     <EmbeddedResource Update="src/Resources/embedded/ResGumps.resx" LogicalName="ClassicUO.Resources.ResGumps.resources" />
+    <EmbeddedResource Include="src/Dss/Text/pt-BR.json" LogicalName="dss/pt-BR.json" />
     <EmbeddedResource Include="src/Resources/embedded/cuologo.png" LogicalName="cuologo.png" />
     <EmbeddedResource Include="src/Resources/embedded/game-background.png" LogicalName="game-background.png" />
     <EmbeddedResource Include="src/Resources/embedded/backgrounds/*.png" LogicalName="backgrounds/%(Filename)%(Extension)" />
     <!-- GUO: input glyphs (Kenney Input Prompts Pixel, CC0), tools/glyphs -->
     <EmbeddedResource Include="src/Resources/embedded/glyphs/*.png" LogicalName="glyphs/%(Filename)%(Extension)" />
-    <!-- notatree: the fonts of Notatree/Text and their license -->
-    <EmbeddedResource Include="src/Notatree/Text/fonts/*.ttf;src/Notatree/Text/fonts/OFL.txt" LogicalName="notatree/fonts/%(Filename)%(Extension)" />
+    <!-- dss: the fonts of Dss/Text and their license -->
+    <EmbeddedResource Include="src/Dss/Text/fonts/*.ttf;src/Dss/Text/fonts/OFL.txt" LogicalName="dss/fonts/%(Filename)%(Extension)" />
     <!-- GUO: the community server catalogue, servers/ at the repo root (docs/data_formats.md 18) -->
     <EmbeddedResource Include="../../servers/catalogue.json" LogicalName="servers/catalogue.json" />
     <!--

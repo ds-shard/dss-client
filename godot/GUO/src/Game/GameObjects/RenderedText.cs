@@ -588,9 +588,9 @@ namespace GUO.Game
                 hueVector = new Vector3(0, 0, alpha);
             }
 
-            // notatree: the shader's hue would square the soft edges of our letters, so they are painted in it
+            // dss: the shader's hue would square the soft edges of our letters, so they are painted in it
             FontsLoader fonts = Client.Game.UO.FileManager.Fonts;
-            uint hued = drawHue > 1 && fonts.Letters != null ? Notatree.Text.ClassicLetters.Hued(fonts, IsUnicode, drawHue) : 0;
+            uint hued = drawHue > 1 && fonts.Letters != null ? Dss.Text.ClassicLetters.Hued(fonts, IsUnicode, drawHue) : 0;
             Vector3 glyphHue = hued != 0 ? new Vector3(0, 0, alpha) : hueVector;
 
             // Base style flags from FontStyle (non-HTML uses these for all chars)
@@ -650,7 +650,7 @@ namespace GUO.Game
                     bool charItalic = isItalic;
                     bool charUnderline = isUnderline;
                     uint charColor = baseColor; // baked base color for Unicode
-                    Vector3 charHueVector = glyphHue; // notatree
+                    Vector3 charHueVector = glyphHue; // dss
 
                     if (IsHTML)
                     {
@@ -666,7 +666,7 @@ namespace GUO.Game
                         }
                     }
 
-                    if (hued != 0) charColor = hued; // notatree
+                    if (hued != 0) charColor = hued; // dss
 
                     // Match GeneratePixelsUnicode: skip black border when text color is near-black.
                     // A black border on near-black text is invisible and produces artifacts.

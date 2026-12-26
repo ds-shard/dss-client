@@ -8,34 +8,38 @@ file that no longer differs. Keep each change as small as a hook into our own co
 | :--- | :--- |
 | `AGENTS.md` | Our constitution. GUO's guide moved to `docs/upstream/GUO-AGENTS.md` |
 | `CLAUDE.md` | The one-line pointer to `AGENTS.md`. GUO's moved to `docs/upstream/GUO-CLAUDE.md` |
-| `godot/GUO/src/Game/Scenes/LoginScene.cs` | One hook after `0x91` that announces the shard capability bits (`Notatree/Capabilities/`, #2) |
-| `godot/GUO/src/Network/PacketHandlers.cs` | One `0xBF` case that hands the capability answer to `Notatree/Capabilities/` (#2), one that hands a body scale to `Notatree/Body/` (#20), one for the miasma's grey in `Notatree/Miasma/` (#21), one for the shard's windows in `Notatree/ShardUi/` (#40), one for what can be done with a thing in `Notatree/Focus/`, and one for the shard's skills in `Notatree/Skills/` (#52); `Get(id)` so the agent's narrator can wrap a handler at run time (#4); one line in `CreateGump` and one in the `0xBF` close-gump case that let `Notatree/Gumps/` draw and close shard gumps as Godot controls (#33) |
-| `godot/GUO/src/Client/GameController.cs` | One hook before the game's own input that hands our windows and the keyboard layer the events meant for them (`Notatree/Keys/GameKeys`, `Notatree/ShardUi/ShardPane`, #33, #40) |
-| `godot/GUO/src/Bootstrap/Main.cs` | One line in `_Ready` that attaches the agent node (`Notatree/Agent/AgentNode`, #4), one that attaches the life and spirit orbs (`Notatree/Hud/OrbHud`, #35), and three for the thing in focus (`Notatree/Focus/WorldFocus`), the keyboard (`Notatree/Keys/GameKeys`) and the shard's skills (`Notatree/Skills/SkillSheet`, #52) |
-| `godot/GUO/src/Game/UltimaLive.cs` | A block the shard sends reloads also when it lost its last static or its chunk is not loaded, and `Notatree/LiveMap/` gives each running client a copy of the maps of its own; the agent's path planner forgets the block (#42) |
-| `godot/GUO/src/Assets/FontsLoader.cs` | `partial`, and one line at the end of `Load` that writes our letters into the client's font slots; the width of a space moved to `Notatree/Text/FontsLoader.Letters.cs`, as ours is narrower |
-| `godot/GUO/src/Client/Client.cs` | One line before the client data loads that asks for those letters, so the editor and the probes still see the data as it is, and the atlas they are drawn from begins again when the interface's scale changes (`Notatree/Text/ClassicLetters`) |
-| `godot/GUO/src/Render/FontGlyphAtlas.cs` | One hook that paints our letters into the atlas, smooth and at the resolution of the screen (`Notatree/Text/ClassicLetters`) |
+| `godot/GUO/src/Game/Scenes/LoginScene.cs` | One hook after `0x91` that announces the shard capability bits (`Dss/Capabilities/`, #2) |
+| `godot/GUO/src/Network/PacketHandlers.cs` | One `0xBF` case that hands the capability answer to `Dss/Capabilities/` (#2), one that hands a body scale to `Dss/Body/` (#20), one for the miasma's grey in `Dss/Miasma/` (#21), one for the shard's windows in `Dss/ShardUi/` (#40), one for what can be done with a thing in `Dss/Focus/`, and one for the shard's skills in `Dss/Skills/` (#52); `Get(id)` so the agent's narrator can wrap a handler at run time (#4); one line in `CreateGump` and one in the `0xBF` close-gump case that let `Dss/Gumps/` draw and close shard gumps as Godot controls (#33) |
+| `godot/GUO/src/Client/GameController.cs` | One hook before the game's own input that hands our windows and the keyboard layer the events meant for them (`Dss/Keys/GameKeys`, `Dss/ShardUi/ShardPane`, #33, #40) |
+| `godot/GUO/src/Bootstrap/Main.cs` | One line in `_Ready` that puts the interface in Portuguese (`Dss/Text/Portuguese`), one that attaches the agent node (`Dss/Agent/AgentNode`, #4), one that attaches the life and spirit orbs (`Dss/Hud/OrbHud`, #35), and three for the thing in focus (`Dss/Focus/WorldFocus`), the keyboard (`Dss/Keys/GameKeys`) and the shard's skills (`Dss/Skills/SkillSheet`, #52) |
+| `godot/GUO/GUO.csproj` | Embeds the interface's Portuguese texts (`Dss/Text/pt-BR.json`), and the fonts of `Dss/Text/fonts/` with their license |
+| `godot/GUO/src/Assets/ClilocLoader.cs` | Our Portuguese goes over the client's numbered texts, under the player's own `Clilocs.txt` (`Dss/Text/Portuguese`) |
+| `godot/GUO/src/Assets/FontsLoader.cs` | `partial`; draws the accented letters that a classic font lacks (`Dss/Text/AccentedLetters`), and at the end of `Load` writes our letters into the client's font slots; the width of a space moved to `Dss/Text/FontsLoader.Letters.cs`, as ours is narrower |
+| `godot/GUO/src/Client/Client.cs` | One line before the client data loads that asks for those letters, so the editor and the probes still see the data as it is, and the atlas they are drawn from begins again when the interface's scale changes (`Dss/Text/ClassicLetters`) |
+| `godot/GUO/src/Render/FontGlyphAtlas.cs` | One hook that paints our letters into the atlas, smooth and at the resolution of the screen (`Dss/Text/ClassicLetters`) |
 | `godot/GUO/src/Render/RenderTarget2D.cs` | A target can hold more pixels than what is drawn to it measures: a letter of ours is sharp at a scale of 2, and art looks as it did |
-| `godot/GUO/src/Render/RenderTargets.cs` | Makes the interface's target so, at the density `Notatree/Text/ClassicLetters` picks for the scale |
+| `godot/GUO/src/Render/RenderTargets.cs` | Makes the interface's target so, at the density `Dss/Text/ClassicLetters` picks for the scale |
 | `godot/GUO/src/Game/GameObjects/RenderedText.cs` | Our letters are painted in their hue, which the shader would give to their soft edges too strongly |
-| `godot/GUO/GUO.csproj` | Embeds the fonts of `Notatree/Text/fonts/` and their license |
-| `godot/GUO/src/Input/Touch/UoTheme.cs` | One hook in `Font` that puts our font of running text, or the player's own, before the client's (`Notatree/Text/PlayerFont`, #49); the letters of Portuguese in the client's font |
-| `godot/GUO/src/Input/GodotInput.cs` | `ToKeycode` is internal: the keyboard layer asks whether the player has a macro on a key (`Notatree/Keys/GameKeys`) |
-| `godot/GUO/src/Input/Gamepad/GamepadInput.cs` | A pad's click reaches the shard's windows before the game (`Notatree/ShardUi/ShardPane`) |
-| `godot/GUO/src/Game/Scenes/GameScene.cs` | A step by key runs while Shift is down (`Notatree/Keys/GameKeys`) |
-| `godot/GUO/src/Game/GameCursor.cs` | No classic tooltip over the thing in focus: its card says it (`Notatree/Focus/FocusView`) |
-| `godot/GUO/src/Game/GameActions.cs` | A click that asks for a thing's context menu lists what can be done with it (`Notatree/Focus/WorldFocus`), and what opens the skills opens the shard's own (`Notatree/Skills/SkillsWindow`, #52) |
+| `godot/GUO/src/Game/UI/Gumps/OptionsGump.cs` | The second section of the first page stands under the first, not over it |
+| `godot/GUO/src/Game/UI/Gumps/WorldMapGump.cs` | The world map's picture is named by .NET's MD5 and shown before it is written, so it comes in a quarter of the time (`Dss/LiveMap/MapPicture`) |
+| `godot/GUO/src/Game/UltimaLive.cs` | A block the shard sends reloads also when it lost its last static or its chunk is not loaded, and `Dss/LiveMap/` gives each running client a copy of the maps of its own; the agent's path planner forgets the block (#42) |
+| `godot/GUO/src/Input/Touch/UoTheme.cs` | One hook in `Font` that puts our font of running text, or the player's own, before the client's (`Dss/Text/PlayerFont`, #49); the letters of Portuguese in the client's font |
+| `godot/GUO/src/Input/Touch/JournalReader.cs` | Knows the lines of the system by their name in Portuguese too (`Dss/Text/Portuguese`) |
+| `godot/GUO/src/Input/GodotInput.cs` | `ToKeycode` is internal: the keyboard layer asks whether the player has a macro on a key (`Dss/Keys/GameKeys`) |
+| `godot/GUO/src/Input/Gamepad/GamepadInput.cs` | A pad's click reaches the shard's windows before the game (`Dss/ShardUi/ShardPane`) |
+| `godot/GUO/src/Game/Scenes/GameScene.cs` | A step by key runs while Shift is down (`Dss/Keys/GameKeys`) |
+| `godot/GUO/src/Game/GameCursor.cs` | No classic tooltip over the thing in focus: its card says it (`Dss/Focus/FocusView`) |
+| `godot/GUO/src/Game/GameActions.cs` | A click that asks for a thing's context menu lists what can be done with it (`Dss/Focus/WorldFocus`), and what opens the skills opens the shard's own (`Dss/Skills/SkillsWindow`, #52) |
 | `godot/GUO/src/Game/UI/Gumps/TradingGump.cs` | Exposes the other trader's name to the agent (#4) |
-| `godot/GUO/src/Game/UI/Gumps/SystemChatControl.cs` | `/loot` tells the shard, as the party window does (#41); messages start to the right of the life orb (`Notatree/Hud/OrbHud`, #35) |
+| `godot/GUO/src/Game/UI/Gumps/SystemChatControl.cs` | `/loot` tells the shard, as the party window does (#41); messages start to the right of the life orb (`Dss/Hud/OrbHud`, #35) |
 | `godot/GUO/src/UI/Authoring/AuthoredGumpView.cs` | A `resizepic`'s nine pieces in the order the client data has them; GUO tiled the bottom right corner over the middle (#33) |
 | `godot/GUO/src/Game/World.cs` | A logout switches the party's loot choice off, as the shard does (#41) |
 | `godot/GUO/src/Network/OutgoingPackets.cs` | Gump replies with no switches or text entries send zero counts instead of crashing (#4) |
-| `godot/GUO/src/Automation/McpHost.cs` | Lists and dispatches the `notatree_command` MCP tool (`Notatree/Mcp/AgentCommandTool`, #6) |
-| `godot/GUO/src/Game/GameObjects/Views/MobileView.cs` | Draws, bounds and picks a mobile at its body scale, around the feet, through the helpers in `Notatree/Body/Mobile.BodyScale.cs` (#20) |
-| `godot/GUO/src/Render/PostFx/PostFxStack.cs` | Runs the shard's grey pass from `Notatree/Miasma/` after the player's look, when the server asks (#21) |
+| `godot/GUO/src/Automation/McpHost.cs` | Lists and dispatches the `dss_command` MCP tool (`Dss/Mcp/AgentCommandTool`, #6) |
+| `godot/GUO/src/Game/GameObjects/Views/MobileView.cs` | Draws, bounds and picks a mobile at its body scale, around the feet, through the helpers in `Dss/Body/Mobile.BodyScale.cs` (#20) |
+| `godot/GUO/src/Render/PostFx/PostFxStack.cs` | Runs the shard's grey pass from `Dss/Miasma/` after the player's look, when the server asks (#21) |
 | `godot/GUO/src/Render/UltimaBatcher2D.cs` | An optional `scale` on `DrawShadow` and `DrawCharacterSitted`, as `Draw` has (#20) |
-| `godot/GUO/src/Render/shaders/uo_hue_core.gdshaderinc` | Includes `Notatree/Body/sharp_bilinear.gdshaderinc` and skips hueing a sprite it already hued (#20) |
+| `godot/GUO/src/Render/shaders/uo_hue_core.gdshaderinc` | Includes `Dss/Body/sharp_bilinear.gdshaderinc` and skips hueing a sprite it already hued (#20) |
 | `godot/GUO/src/Render/shaders/uo_hue.gdshader` | One `NT_SHARP_BODY` line after the art is sampled (#20) |
 | `godot/GUO/src/Render/shaders/uo_hue_cover.gdshader` | One `NT_SHARP_BODY` line after the art is sampled (#20) |
 | `godot/GUO/src/Render/shaders/uo_hue_multimesh.gdshader` | One `NT_SHARP_BODY` line after the art is sampled (#20) |

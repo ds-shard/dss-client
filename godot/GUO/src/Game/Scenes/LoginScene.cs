@@ -796,7 +796,7 @@ namespace GUO.Game.Scenes
                     }
 
                     NetClient.Socket.Send_SecondLogin(Account, Password, seed);
-                    Notatree.Capabilities.CapabilityHandshake.Announce(NetClient.Socket); // notatree #2
+                    Dss.Capabilities.CapabilityHandshake.Announce(NetClient.Socket); // dss-client #2
                 }
             }
             finally

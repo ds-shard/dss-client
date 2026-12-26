@@ -68,6 +68,7 @@ namespace GUO.Assets
             }
 
             ReadCliloc(path);
+            Dss.Text.Portuguese.Into(_entries); // dss: the shard's language
 
             ReadOurs();
         }

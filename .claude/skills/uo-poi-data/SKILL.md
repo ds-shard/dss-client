@@ -6,7 +6,7 @@ description: Build or extend the point-of-interest (POI) data the client's `poi`
 # POI data: what the client loads, and how to make it
 
 `closest <category>`, `findpoi <text>`, `poi` and `goto <name>` all read one index built from the
-directory named by `NOTATREE_POI_DIR` (or the client's `--poi-dir=` option). That is the only source: there
+directory named by `DSS_POI_DIR` (or the client's `--poi-dir=` option). That is the only source: there
 is no built-in fallback, so an unset or missing directory means every lookup answers "no POI data"
 and `poi` says which of the two it is. Nothing is downloaded and nothing is shard-aware; the data
 must describe the shard you are on.
@@ -99,8 +99,8 @@ Put the `.json` files in a directory of their own and point the client at it, ei
 environment the client starts from or on its command line:
 
 ```bash
-export NOTATREE_POI_DIR=/absolute/path/to/that/dir
-# or: launchers/notatree/agent.sh --poi-dir=/absolute/path/to/that/dir
+export DSS_POI_DIR=/absolute/path/to/that/dir
+# or: launchers/dss/agent.sh --poi-dir=/absolute/path/to/that/dir
 ```
 
 The index loads on first use, not at startup, so a change to the directory needs a client

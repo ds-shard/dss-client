@@ -256,7 +256,7 @@ The loop stays in the body on purpose, so your state lives in ordinary locals an
 `combat_movement_melee.py` (a full state machine) for the two worked examples.
 
 **One-off actions stay in bash, appended straight to the command file** — swapping a weapon, a
-single `say`, toggling war. `notatree` spawns a .NET process (50-100ms) to do what an append does in
+single `say`, toggling war. `dss` spawns a .NET process (50-100ms) to do what an append does in
 ~0.01ms, and you are going to confirm the result from the state file regardless:
 
 ```bash
@@ -266,7 +266,7 @@ jq -r '.equipped[] | select(.layer=="OneHanded") | .name' /tmp/cuostate.json
 
 For the handful of reads whose output is not in a file — `los`, `gumps`, `shop` — append the
 command and read the reply out of `/tmp/cuolog`, same as any other command. Never shell out to
-`notatree` directly; Python is for the loop, not for every interaction.
+`dss` directly; Python is for the loop, not for every interaction.
 
 The scripts import `cli/uo`, which gives state at ~4us a read, actions that do not block, and
 one canonical set of event patterns:

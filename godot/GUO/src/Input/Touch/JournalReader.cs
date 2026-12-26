@@ -146,7 +146,7 @@ internal sealed partial class JournalReader : ScrollContainer
 
     private static Control Row(JournalEntry e)
     {
-        bool system = string.IsNullOrEmpty(e.Name) || e.Name == "System";
+        bool system = string.IsNullOrEmpty(e.Name) || e.Name == "System" || e.Name == GUO.Resources.ResGeneral.System; // dss: "Sistema"
         var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         row.AddThemeConstantOverride("separation", 6);
         Label time = UoTheme.Label(e.Time.ToString("HH:mm"), UoTheme.Muted);

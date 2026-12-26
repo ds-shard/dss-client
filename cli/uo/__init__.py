@@ -1,4 +1,4 @@
-"""A Python layer for driving the notatree agent client.
+"""A Python layer for driving the dss agent client.
 
     import sys; sys.path.insert(0, "cli")
     from uo import Client

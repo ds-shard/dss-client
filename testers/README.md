@@ -1,16 +1,23 @@
 # Game testers
 
-Headless `notatree-guo` clients that play the game on an isolated test shard and check what
-happened (notatree-cuo [RFC-0002](https://github.com/wramalho/notatree-cuo/blob/main/docs/rfcs/0002-game-testers.md)).
-They moved here from notatree-cuo unchanged, except for how a client starts (below). Run
+Headless `dss-client` instances that play the game on an isolated test shard and check what
+happened ([RFC-0002](../docs/rfcs/README.md)).
+They moved here from the project's earlier ClassicUO client unchanged, except for how a client starts (below). Run
 everything from the repository root.
 
 You need what the client needs: .NET, Godot 4.7.2 .NET (`launchers/dev/fetch_godot.sh`, or
-`NOTATREE_GODOT`), and your own EA client data (`UO_CLIENT_DATA` in
-`launchers/_shared/config.local.sh`, or `--uo-directory`). You also need a notatree-uo `uo-server` that has test shards (`[test]` in its config) and
-`--replay-from` (notatree-uo PRs #57 and #54). The runner finds it at `--server`,
-`$NOTATREE_UO_SERVER`, or `target/debug/uo-server` of `$NOTATREE_UO` or of a `notatree-uo`
+`DSS_GODOT`), and your own EA client data (`UO_CLIENT_DATA` in
+`launchers/_shared/config.local.sh`, or `--uo-directory`). You also need a dss `uo-server` that has test shards (`[test]` in its config) and
+`--replay-from` (dss PRs #57 and #54). The runner finds it at `--server`,
+`$DSS_SERVER`, or `target/debug/uo-server` of `$DSS_HOME` or of a `dss`
 checkout beside this one; build it there with `cargo build -p uo-server`.
+
+Without an install of the game, pass `--stand-in`: the runner makes client data for its run
+(`stand_in.py`), with nothing of EA's in it. It says of each tile the shard uses what the real
+files say (in the way or not, how high, worn where), the art is plain boxes, and the stock maps are
+open sea with a boulder in every block. Every tester below passes on it. It shows that shard and
+client agree, not how the game looks: with `--window` the client's windows are plain plates and
+its letters are blank.
 
 ## Running testers
 
@@ -53,37 +60,52 @@ the clients' files, never their maps); `--flat` runs it on a flat world.
 away, which the shard refuses (the deed comes back where it lay, for both clients), then drops it
 on its own tile, which lands, and puts on a cap from the ground. The saved world must have the
 deed on that tile and the cap worn on the helm layer. Its items lie on the plaza of the island
-that seed 24301 grows, so it needs a notatree-uo from 2026-12-25 or later (#420), and not `--flat`.
+that seed 24301 grows, so it needs a dss from 2026-12-25 or later (#420), and not `--flat`.
 
 ## Rafdonia
 
-`python3 -m testers portal_loop` plays the way into the Labyrinth (notatree-uo RFC-0033), in
+`python3 -m testers portal_loop` plays the way into the Labyrinth (dss RFC-0033), in
 `rafdonia/portal_loop/`: the explorer enters on the plaza, sees the priest, the innkeeper and both
 portals, walks, and steps onto the Blue portal. It arrives somewhere on the first floor, the
-Crystal Cavern (notatree-uo RFC-0045), with no creature in sight, and runs a few legs from there.
+Crystal Cavern (dss RFC-0045), with no creature in sight, and runs a few legs from there.
 Neither side may log a protocol error, and the saved world must have it where its client
 stands, with its entry by the Blue portal.
 
 The client starts on its stock map files, where the plaza is open sea and the first floor is
-Trammel. The shard sends it the land around it as it walks (notatree-uo RFC-0009 §8), into a copy
+Trammel. The shard sends it the land around it as it walks (dss RFC-0009 §8), into a copy
 of its maps in the run's folder, some 240 MB. So this also checks `UltimaLive.cs`: nothing the
 stock map had and the shard does not may still stand.
 
-It needs a notatree-uo `main` from 2026-12-24 or later (`live_map`). With an older one it fails,
+It needs a dss `main` from 2026-12-24 or later (`live_map`). With an older one it fails,
 and says where the explorer got stuck.
 
 `python3 -m testers floor_changes` checks that the first floor takes other tunnels each cycle
-(notatree-uo RFC-0040 §3), on a shard whose clock leaps (`labyrinth_hurry`) and that takes
+(dss RFC-0040 §3), on a shard whose clock leaps (`labyrinth_hurry`) and that takes
 everyone to one chamber (`labyrinth_landing`). The explorer runs to a corner of that chamber, is
 cast out, goes down again in the next cycle and runs to the same corner. Its client must hold and
-draw the new walls there, and none of the old. It needs a notatree-uo that knows
+draw the new walls there, and none of the old. It needs a dss that knows
 `labyrinth_landing`.
+
+The next four play the rest of the loop. They share `rafdonia/explorer.py`, what an explorer does
+over and over (walk up to somebody and talk, trade, slay, loot, go down a portal), and need a
+dss with ds-shard/dss#446: before it, a corpse could open empty.
+
+- `plaza_trades`: the ten who keep a post on the plaza stand at it and answer "help". The explorer
+  loots two rabbits of its own, changes the stones for gold, banks part of it, and buys and wears
+  armor and a sword, to the coin.
+- `expedition`: down the Blue portal, two goblins slain and looted, back when the floor closes,
+  the stones into gold and the gold into armor, and down again with it on.
+- `second_floor`: waits by a way down until it opens, arrives in the desert of the second floor,
+  runs there, slays and loots a kobold, and is cast back to the plaza with the loot. The nests of
+  that floor are minutes away on foot, so the kobold is the tester's own.
+- `creature_casts`: a goblin, a gnome and a ghoul cast. The client is told of the glow while each
+  winds up and of the bolt that follows, and shows the poison, the lost hits and the ghoul's gain.
 
 ## Verbs
 
-`python3 -m testers grapple` runs `verbs/grapple/` (notatree-uo RFC-0041 §3): one player says
+`python3 -m testers grapple` runs `verbs/grapple/` (dss RFC-0041 §3): one player says
 `grapple` and picks another, whose client must know that it cannot walk and must stay where it is
-until the first says `let go`. It needs a shard with that verb (notatree-uo #210).
+until the first says `let go`. It needs a shard with that verb (dss #210).
 
 ## Social
 
@@ -110,7 +132,7 @@ password goes in the client's environment (`UO_SHARD_OWNER_PASSWORD`, GUO's own 
 its command line.
 
 ```bash
-# in notatree-uo, a test shard with two accounts, one character each:
+# in dss, a test shard with two accounts, one character each:
 cargo run -p uo-server -- --config test-shard.toml --port 2601
 # here:
 # accounts.txt holds one name:password line per client, as in the shard's [test] table

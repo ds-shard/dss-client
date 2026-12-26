@@ -6,11 +6,11 @@ name = "floor_changes"
 tags = ["rafdonia"]
 rfcs = ["RFC-0009", "RFC-0033", "RFC-0040"]
 paths = [
-    "notatree-uo:crates/uo-data/src/dungeon/",
-    "notatree-uo:crates/uo-world/src/portals.rs",
-    "notatree-uo:crates/uo-world/src/floor1.rs",
-    "notatree-uo:crates/uo-world/src/live_map.rs",
-    "notatree-uo:data/floors/floor1_crystal_cavern.toml",
+    "dss:crates/uo-data/src/dungeon/",
+    "dss:crates/uo-world/src/portals.rs",
+    "dss:crates/uo-world/src/floor1.rs",
+    "dss:crates/uo-world/src/live_map.rs",
+    "dss:data/floors/floor1_crystal_cavern.toml",
     "godot/GUO/src/Game/UltimaLive.cs",
 ]
 timeout = 180

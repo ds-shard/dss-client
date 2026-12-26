@@ -51,7 +51,7 @@ namespace GUO.Renderer
 
             _viewport = new SubViewport
             {
-                // notatree: drawn to at width by height, but with density times the pixels a side
+                // dss: drawn to at width by height, but with density times the pixels a side
                 Size = new Vector2I(width, height) * density,
                 Size2DOverride = new Vector2I(width, height),
                 Size2DOverrideStretch = true,
@@ -82,7 +82,7 @@ namespace GUO.Renderer
 
         public int Height { get; }
 
-        /// <summary>notatree: pixels of the texture to one of what is drawn, a side.</summary>
+        /// <summary>dss: pixels of the texture to one of what is drawn, a side.</summary>
         public int Density { get; }
 
         public bool IsDisposed { get; private set; }

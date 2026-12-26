@@ -13,7 +13,7 @@ using System.Runtime.InteropServices;
 
 namespace GUO.Assets
 {
-    public sealed partial class FontsLoader : UOFileLoader // notatree: partial, Notatree/Text/FontsLoader.Letters.cs
+    public sealed partial class FontsLoader : UOFileLoader // dss: partial, Dss/Text/FontsLoader.Letters.cs
     {
         private const int UOFONT_SOLID = 0x0001;
         private const int UOFONT_ITALIC = 0x0002;
@@ -206,6 +206,12 @@ namespace GUO.Assets
                     int read = fonts.Read(MemoryMarshal.AsBytes(data.AsSpan()));
                     _fontDataASCII[i, j] = new FontCharacterData(w, h, data);
                 }
+
+                int font = i; // dss: the accented letters this font lacks
+                int drop = font < 10 ? _offsetCharTable[font] - _offsetSymbolTable[font] : 0;
+                Dss.Text.AccentedLetters.Into(drop,
+                    c => new(_fontDataASCII[font, c - NOPRINT_CHARS].Width, _fontDataASCII[font, c - NOPRINT_CHARS].Height, _fontDataASCII[font, c - NOPRINT_CHARS].Data),
+                    (c, made) => _fontDataASCII[font, c - NOPRINT_CHARS] = new((byte) made.Width, (byte) made.Height, made.Data));
             }
 
             if (_unicodeFontAddress[1] == null)
@@ -215,7 +221,7 @@ namespace GUO.Assets
             }
 
             _fontDataUNICODE = new FontCharacterDataUnicode[_unicodeFontAddress.Length, 0x10000];
-            WriteOwnLetters(); // notatree
+            WriteOwnLetters(); // dss
         }
 
         private static FontCharacterDataUnicode _nullChar = new FontCharacterDataUnicode();

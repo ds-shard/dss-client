@@ -5,7 +5,7 @@ For each tester, in a directory of its own:
 
 1. boot a test shard with the tester's accounts and characters;
 2. start one headless client per account, each once the one before it is in the world: the shard
-   checks one password per address at a time (notatree-uo RFC-0012) and refuses the others;
+   checks one password per address at a time (dss RFC-0012) and refuses the others;
 3. run the script (`run(t)`), bounded by the tester's timeout;
 4. stop the clients, then stop the shard with SIGINT so it saves;
 5. run `check_saved(t, world)` on the saved world, when the tester has one;

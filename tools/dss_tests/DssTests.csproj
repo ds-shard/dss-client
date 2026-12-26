@@ -1,0 +1,44 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- Checks for godot/GUO/src/Dss/ that run without the engine. Run by scripts/check.sh. -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>disable</Nullable>
+    <!-- Runs on a newer runtime when only that is installed (the client itself stays on net8.0). -->
+    <RollForward>Major</RollForward>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../godot/GUO/src/Dss/Capabilities/Capability.cs" Link="Dss/Capability.cs" />
+    <Compile Include="../../godot/GUO/src/Dss/Capabilities/CapabilityHandshake.cs" Link="Dss/CapabilityHandshake.cs" />
+    <Compile Include="../../godot/GUO/src/Dss/Body/BodyScale.cs" Link="Dss/BodyScale.cs" />
+    <Compile Include="../../godot/GUO/src/Dss/Miasma/MiasmaFilter.cs" Link="Dss/MiasmaFilter.cs" />
+    <Compile Include="../../godot/GUO/src/Dss/LiveMap/OwnCopy.cs" Link="Dss/OwnCopy.cs" />
+    <Compile Include="../../godot/GUO/src/Dss/LiveMap/MapPicture.cs" Link="Dss/MapPicture.cs" />
+    <Compile Include="../../godot/GUO/src/Dss/Text/FontPath.cs" Link="Dss/FontPath.cs" />
+    <Compile Include="../../godot/GUO/src/Dss/Text/AccentedLetters.cs" Link="Dss/AccentedLetters.cs" />
+    <Compile Include="../../godot/GUO/src/Dss/Text/Drawing.cs" Link="Dss/Drawing.cs" />
+    <Compile Include="../../godot/GUO/src/Dss/Text/TextTable.cs" Link="Dss/TextTable.cs" />
+    <Compile Include="../../godot/GUO/src/Dss/PlayerOption.cs" Link="Dss/PlayerOption.cs" />
+    <Compile Include="../../godot/GUO/src/Dss/Agent/AgentOptions.cs" Link="Dss/AgentOptions.cs" />
+    <Compile Include="../../godot/GUO/src/Dss/Mcp/AgentCommandLog.cs" Link="Dss/AgentCommandLog.cs" />
+    <Compile Include="../../godot/GUO/src/Dss/Gumps/ShardGump.cs" Link="Dss/ShardGump.cs" />
+    <Compile Include="../../godot/GUO/src/UI/Authoring/GumpDocument.cs" Link="GUO/GumpDocument.cs" />
+    <Compile Include="../../godot/GUO/src/UI/Authoring/ClassicGumpCodec.cs" Link="GUO/ClassicGumpCodec.cs" />
+    <Compile Include="../../godot/GUO/src/Dss/ShardUi/UiTree.cs" Link="Dss/UiTree.cs" />
+    <Compile Include="../../godot/GUO/src/Dss/ShardUi/UiWire.cs" Link="Dss/UiWire.cs" />
+    <Compile Include="../../godot/GUO/src/Dss/Keys/KeyMap.cs" Link="Dss/KeyMap.cs" />
+    <Compile Include="../../godot/GUO/src/Dss/Focus/ThingWire.cs" Link="Dss/ThingWire.cs" />
+    <Compile Include="../../godot/GUO/src/Dss/WireBytes.cs" Link="Dss/WireBytes.cs" />
+    <Compile Include="../../godot/GUO/src/Dss/Skills/SkillWire.cs" Link="Dss/SkillWire.cs" />
+    <Compile Include="../../godot/GUO/src/Dss/Skills/SkillBook.cs" Link="Dss/SkillBook.cs" />
+    <Compile Include="../../godot/GUO/src/Dss/Skills/SkillWords.cs" Link="Dss/SkillWords.cs" />
+    <Compile Include="../../godot/GUO/src/Dss/Hud/OrbLayout.cs" Link="Dss/OrbLayout.cs" />
+    <Compile Include="../../godot/GUO/src/Dss/Hud/OrbReading.cs" Link="Dss/OrbReading.cs" />
+    <Compile Include="../../godot/GUO/src/IO/StackDataReader.cs" Link="GUO/StackDataReader.cs" />
+    <Compile Include="../../godot/GUO/src/Utility/ValueStringBuilder.cs" Link="GUO/ValueStringBuilder.cs" />
+    <Compile Include="../../godot/GUO/src/Utility/Logging/*.cs" LinkBase="GUO/Logging" />
+  </ItemGroup>
+</Project>
