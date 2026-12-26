@@ -147,10 +147,20 @@ namespace GUO.Notatree.Keys
             foreach (ShardPane pane in ShardPane.Open)
                 yield return pane;
             for (LinkedListNode<Gump> node = UIManager.Gumps.First; node != null; node = node.Next)
-                if (node.Value is { IsDisposed: false, IsVisible: true, IsEnabled: true } gump
-                    && gump is not (WorldViewportGump or TopBarGump or NameOverHeadHandlerGump or NameOverheadGump)
-                    && (gump is WorldMapGump || Spots(gump).Any()))
-                    yield return gump;
+                if (IsWindow(node.Value) && (node.Value is WorldMapGump || Spots(node.Value).Any()))
+                    yield return node.Value;
+        }
+
+        private static bool IsWindow(Gump gump) => gump is { IsDisposed: false, IsVisible: true, IsEnabled: true }
+            and not (WorldViewportGump or TopBarGump or NameOverHeadHandlerGump or NameOverheadGump);
+
+        /// <summary>Whether one of the client's own windows lies over a part of the screen, in its pixels.</summary>
+        public static bool Covers(Rect2 area)
+        {
+            for (LinkedListNode<Gump> node = UIManager.Gumps.First; node != null; node = node.Next)
+                if (IsWindow(node.Value) && Device(node.Value).Intersects(area))
+                    return true;
+            return false;
         }
 
         private static IEnumerable<object> Spots(object window) => window switch

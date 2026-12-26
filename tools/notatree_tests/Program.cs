@@ -388,6 +388,37 @@ foreach (byte sent in new byte[] { 0, 1 })
     }
 }
 
+// The pictures of the world map: whole or not at all, and only the newest of each map.
+{
+    string root = Path.Combine(Path.GetTempPath(), $"notatree-tests-{Environment.ProcessId}-pictures");
+    string Of(string name) => Path.Combine(root, "MapsCache", name);
+    string[] Kept() => Directory.GetFiles(Path.Combine(root, "MapsCache")).Select(Path.GetFileName).Order().ToArray();
+    bool Written(string path)
+    {
+        File.WriteAllText(path, "picture");
+        return true;
+    }
+
+    try
+    {
+        Check(MapPicture.Sum(new MemoryStream("abc"u8.ToArray())) == "900150983cd24fb0d6963f7d28e17f72", "the sum is the one the pictures always had");
+        for (int i = 0; i < MapPicture.Most + 2; i++)
+        {
+            Check(MapPicture.Keep(Of($"map0_{i}.png"), 0, Written), "a picture is kept, and its folder made");
+            File.SetLastWriteTimeUtc(Of($"map0_{i}.png"), DateTime.UtcNow.AddHours(i - 10));
+            Check(MapPicture.Keep(Of("map10_a.png"), 10, Written), "and one of another map");
+        }
+
+        Check(Kept().SequenceEqual(new[] { "map0_2.png", "map0_3.png", "map0_4.png", "map0_5.png", "map10_a.png" }), "the oldest of the same map go, no other");
+        Check(MapPicture.Keep(Of("map0_2.png"), 0, Written) && Kept().Length == 5, "one made again takes no other's place");
+        Check(!MapPicture.Keep(Of("map0_x.png"), 0, path => !Written(path)) && Kept().Length == 5, "one that could not be written leaves nothing");
+    }
+    finally
+    {
+        Directory.Delete(root, true);
+    }
+}
+
 // The shard's windows (#40, notatree-uo RFC-0010 §2): the bytes, against the ones its codec's own
 // test pins, and what a malformed packet gets.
 {

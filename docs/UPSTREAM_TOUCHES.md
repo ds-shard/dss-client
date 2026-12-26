@@ -16,6 +16,7 @@ file that no longer differs. Keep each change as small as a hook into our own co
 | `godot/GUO/src/Assets/ClilocLoader.cs` | Our Portuguese goes over the client's numbered texts, under the player's own `Clilocs.txt` (`Notatree/Text/Portuguese`) |
 | `godot/GUO/src/Assets/FontsLoader.cs` | Draws the accented letters that a classic font lacks (`Notatree/Text/AccentedLetters`) |
 | `godot/GUO/src/Game/UI/Gumps/OptionsGump.cs` | The second section of the first page stands under the first, not over it |
+| `godot/GUO/src/Game/UI/Gumps/WorldMapGump.cs` | The world map's picture is named by .NET's MD5 and shown before it is written, so it comes in a quarter of the time (`Notatree/LiveMap/MapPicture`) |
 | `godot/GUO/src/Game/UltimaLive.cs` | A block the shard sends reloads also when it lost its last static or its chunk is not loaded, and `Notatree/LiveMap/` gives each running client a copy of the maps of its own; the agent's path planner forgets the block (#42) |
 | `godot/GUO/src/Input/Touch/UoTheme.cs` | One hook in `Font` that puts the player's own font, An Corp when it is installed, before the client's (`Notatree/Text/PlayerFont`, #49); the letters of Portuguese in the client's font |
 | `godot/GUO/src/Input/Touch/JournalReader.cs` | Knows the lines of the system by their name in Portuguese too (`Notatree/Text/Portuguese`) |
