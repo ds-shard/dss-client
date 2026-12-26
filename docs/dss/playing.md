@@ -278,7 +278,7 @@ scripts; the default stops it.
 
 | Command | Behaviour worth knowing |
 |---|---|
-| `goto` / `gotoexact` / `travel` | Start a walk and return at once. `goto` opens doors, runs, splits long trips into legs, re-plans around refused steps, and settles for the closest reachable tile; `gotoexact` fails instead of settling. `avoid:<x>,<y>[,<r>]` keeps the planner out of a circle. Outcome is in `.nav`, never in the reply. |
+| `goto` / `gotoexact` / `travel` | Start a walk and return at once. `goto` opens doors, runs, splits long trips into legs, re-plans around refused steps, and settles for the closest reachable tile; `gotoexact` fails instead of settling. A portal to another map ends the walk as `stopped`. `avoid:<x>,<y>[,<r>]` keeps the planner out of a circle. Outcome is in `.nav`, never in the reply. |
 | `stop` | Cancels the walk or long-running command and **jumps the serial queue** - the one command that does. |
 | `closest` / `findpoi` / `poi` | Same-facet only; a place on another facet is reported as such, not as missing. Data comes from `--poi-dir` (or `DSS_POI_DIR`) and nowhere else. |
 | `canwalk` / `tiles` / `path` | Diagnose a refused walk: why a tile is blocked, what is on it, and the route the planner would take without walking it. `path` prints the same `[PERF] plan` numbers a real walk would. |

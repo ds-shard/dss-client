@@ -533,8 +533,15 @@ namespace GUO.Dss.Agent.Capabilities
         private static bool Reached(int x, int y, sbyte z, int tx, int ty, int? tz, int acceptDistance) =>
             Chebyshev(x, y, tx, ty) <= acceptDistance && GridPathfinder.OnGoalFloor(z, tz);
 
-        private static (int x, int y, sbyte z, Direction dir) Position(CommandContext ctx) =>
-            ctx.Game(w => (w.Player.X, w.Player.Y, w.Player.Z, w.Player.Direction & Direction.Mask));
+        private static (int x, int y, sbyte z, Direction dir) Position(CommandContext ctx)
+        {
+            var (map, at) = ctx.Game(w =>
+                (w.MapIndex, (w.Player.X, w.Player.Y, w.Player.Z, w.Player.Direction & Direction.Mask)));
+
+            Navigator.StandsOn(map);
+
+            return at;
+        }
 
         private static int Chebyshev(int x1, int y1, int x2, int y2) =>
             Math.Max(Math.Abs(x1 - x2), Math.Abs(y1 - y2));
