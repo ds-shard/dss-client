@@ -12,6 +12,13 @@ You need what the client needs: .NET, Godot 4.7.2 .NET (`launchers/dev/fetch_god
 `$NOTATREE_UO_SERVER`, or `target/debug/uo-server` of `$NOTATREE_UO` or of a `notatree-uo`
 checkout beside this one; build it there with `cargo build -p uo-server`.
 
+Without an install of the game, pass `--stand-in`: the runner makes client data for its run
+(`stand_in.py`), with nothing of EA's in it. It says of each tile the shard uses what the real
+files say (in the way or not, how high, worn where), the art is plain boxes, and the stock maps are
+open sea with a boulder in every block. Every tester below passes on it. It shows that shard and
+client agree, not how the game looks: with `--window` the client's windows are plain plates and
+its letters are blank.
+
 ## Running testers
 
 ```bash
@@ -78,6 +85,21 @@ everyone to one chamber (`labyrinth_landing`). The explorer runs to a corner of 
 cast out, goes down again in the next cycle and runs to the same corner. Its client must hold and
 draw the new walls there, and none of the old. It needs a notatree-uo that knows
 `labyrinth_landing`.
+
+The next four play the rest of the loop. They share `rafdonia/explorer.py`, what an explorer does
+over and over (walk up to somebody and talk, trade, slay, loot, go down a portal), and need a
+notatree-uo with ds-shard/dss#446: before it, a corpse could open empty.
+
+- `plaza_trades`: the ten who keep a post on the plaza stand at it and answer "help". The explorer
+  loots two rabbits of its own, changes the stones for gold, banks part of it, and buys and wears
+  armor and a sword, to the coin.
+- `expedition`: down the Blue portal, two goblins slain and looted, back when the floor closes,
+  the stones into gold and the gold into armor, and down again with it on.
+- `second_floor`: waits by a way down until it opens, arrives in the desert of the second floor,
+  runs there, slays and loots a kobold, and is cast back to the plaza with the loot. The nests of
+  that floor are minutes away on foot, so the kobold is the tester's own.
+- `creature_casts`: a goblin, a gnome and a ghoul cast. The client is told of the glow while each
+  winds up and of the bolt that follows, and shows the poison, the lost hits and the ghoul's gain.
 
 ## Verbs
 
