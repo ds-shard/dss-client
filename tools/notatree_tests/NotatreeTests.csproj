@@ -17,6 +17,7 @@
     <Compile Include="../../godot/GUO/src/Notatree/Miasma/MiasmaFilter.cs" Link="Notatree/MiasmaFilter.cs" />
     <Compile Include="../../godot/GUO/src/Notatree/LiveMap/OwnCopy.cs" Link="Notatree/OwnCopy.cs" />
     <Compile Include="../../godot/GUO/src/Notatree/Text/FontPath.cs" Link="Notatree/FontPath.cs" />
+    <Compile Include="../../godot/GUO/src/Notatree/Text/Drawing.cs" Link="Notatree/Drawing.cs" />
     <Compile Include="../../godot/GUO/src/Notatree/PlayerOption.cs" Link="Notatree/PlayerOption.cs" />
     <Compile Include="../../godot/GUO/src/Notatree/Agent/AgentOptions.cs" Link="Notatree/AgentOptions.cs" />
     <Compile Include="../../godot/GUO/src/Notatree/Mcp/AgentCommandLog.cs" Link="Notatree/AgentCommandLog.cs" />

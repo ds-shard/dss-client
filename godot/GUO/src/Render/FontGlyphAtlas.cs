@@ -100,6 +100,10 @@ namespace GUO.Renderer
         {
             FontsLoader.SingleGlyphInfo glyphInfo;
 
+            // notatree: our letters, at the resolution of the screen
+            if (_fontsLoader.Letters is { } own && own.Paint(_atlas, font, character, isUnicode, hasBorder, isSolid, isItalic, colorOrHue, out GlyphAtlasEntry painted))
+                return painted;
+
             if (isUnicode)
             {
                 glyphInfo = _fontsLoader.RenderSingleGlyphUnicode(font, character, hasBorder, isSolid, isItalic, colorOrHue);

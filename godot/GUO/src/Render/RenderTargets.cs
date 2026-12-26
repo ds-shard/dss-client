@@ -72,7 +72,7 @@ namespace GUO.Renderer
             _gameWorldSceneOnScreen = ScaleRectangle(gameWorldSceneAfterDPI, 1/dpiScale);
             _gameWorldSceneAfterDPI = gameWorldSceneAfterDPI;
 
-            EnsureSize(host, ref _uiRenderTarget, _gameWindowAfterDPI.Width, _gameWindowAfterDPI.Height);
+            EnsureSize(host, ref _uiRenderTarget, _gameWindowAfterDPI.Width, _gameWindowAfterDPI.Height, Notatree.Text.ClassicLetters.SetScale(dpiScale)); // notatree
             EnsureSize(host, ref _lightRenderTarget, _gameWorldSceneAfterDPI.Width, _gameWorldSceneAfterDPI.Height);
             EnsureSize(host, ref _worldRenderTarget, _gameWorldSceneAfterDPI.Width, _gameWorldSceneAfterDPI.Height);
 
@@ -95,12 +95,12 @@ namespace GUO.Renderer
                 (int)(gameWindowOnScreen.Height / dpiScale)
             );
 
-        private static void EnsureSize(Node host, ref RenderTarget2D renderTarget, int width, int height)
+        private static void EnsureSize(Node host, ref RenderTarget2D renderTarget, int width, int height, int density = 1)
         {
             if (width <= 0 || height <= 0)
                 return;
 
-            if (renderTarget == null || renderTarget.IsDisposed || renderTarget.Width != width || renderTarget.Height != height)
+            if (renderTarget == null || renderTarget.IsDisposed || renderTarget.Width != width || renderTarget.Height != height || renderTarget.Density != density)
             {
                 renderTarget?.Dispose();
 
@@ -109,7 +109,7 @@ namespace GUO.Renderer
                 // those to copy: it is always the canvas format, there is no
                 // depth buffer on the 2D canvas, and the client asks for no
                 // multisampling. Size is the whole of what varies.
-                renderTarget = new RenderTarget2D(host, width, height);
+                renderTarget = new RenderTarget2D(host, width, height, density);
             }
         }
 

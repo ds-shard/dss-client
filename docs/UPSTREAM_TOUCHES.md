@@ -13,7 +13,14 @@ file that no longer differs. Keep each change as small as a hook into our own co
 | `godot/GUO/src/Client/GameController.cs` | One hook before the game's own input that hands our windows and the keyboard layer the events meant for them (`Notatree/Keys/GameKeys`, `Notatree/ShardUi/ShardPane`, #33, #40) |
 | `godot/GUO/src/Bootstrap/Main.cs` | One line in `_Ready` that attaches the agent node (`Notatree/Agent/AgentNode`, #4), one that attaches the life and spirit orbs (`Notatree/Hud/OrbHud`, #35), and three for the thing in focus (`Notatree/Focus/WorldFocus`), the keyboard (`Notatree/Keys/GameKeys`) and the shard's skills (`Notatree/Skills/SkillSheet`, #52) |
 | `godot/GUO/src/Game/UltimaLive.cs` | A block the shard sends reloads also when it lost its last static or its chunk is not loaded, and `Notatree/LiveMap/` gives each running client a copy of the maps of its own; the agent's path planner forgets the block (#42) |
-| `godot/GUO/src/Input/Touch/UoTheme.cs` | One hook in `Font` that puts the player's own font, An Corp when it is installed, before the client's (`Notatree/Text/PlayerFont`, #49); the letters of Portuguese in the client's font |
+| `godot/GUO/src/Assets/FontsLoader.cs` | `partial`, and one line at the end of `Load` that writes our letters into the client's font slots; the width of a space moved to `Notatree/Text/FontsLoader.Letters.cs`, as ours is narrower |
+| `godot/GUO/src/Client/Client.cs` | One line before the client data loads that asks for those letters, so the editor and the probes still see the data as it is, and the atlas they are drawn from begins again when the interface's scale changes (`Notatree/Text/ClassicLetters`) |
+| `godot/GUO/src/Render/FontGlyphAtlas.cs` | One hook that paints our letters into the atlas, smooth and at the resolution of the screen (`Notatree/Text/ClassicLetters`) |
+| `godot/GUO/src/Render/RenderTarget2D.cs` | A target can hold more pixels than what is drawn to it measures: a letter of ours is sharp at a scale of 2, and art looks as it did |
+| `godot/GUO/src/Render/RenderTargets.cs` | Makes the interface's target so, at the density `Notatree/Text/ClassicLetters` picks for the scale |
+| `godot/GUO/src/Game/GameObjects/RenderedText.cs` | Our letters are painted in their hue, which the shader would give to their soft edges too strongly |
+| `godot/GUO/GUO.csproj` | Embeds the fonts of `Notatree/Text/fonts/` and their license |
+| `godot/GUO/src/Input/Touch/UoTheme.cs` | One hook in `Font` that puts our font of running text, or the player's own, before the client's (`Notatree/Text/PlayerFont`, #49); the letters of Portuguese in the client's font |
 | `godot/GUO/src/Input/GodotInput.cs` | `ToKeycode` is internal: the keyboard layer asks whether the player has a macro on a key (`Notatree/Keys/GameKeys`) |
 | `godot/GUO/src/Input/Gamepad/GamepadInput.cs` | A pad's click reaches the shard's windows before the game (`Notatree/ShardUi/ShardPane`) |
 | `godot/GUO/src/Game/Scenes/GameScene.cs` | A step by key runs while Shift is down (`Notatree/Keys/GameKeys`) |
