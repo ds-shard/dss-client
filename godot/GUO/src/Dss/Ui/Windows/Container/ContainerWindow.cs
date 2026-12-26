@@ -84,6 +84,8 @@ namespace GUO.Dss.Ui
             _quietUntil = Godot.Time.GetTicksMsec() + 2500;
         }
 
+        internal static void ClearQuiet() => _quietSerial = 0;
+
         /// <summary>Opens with things made up, for <c>tools/dss_ui</c>.</summary>
         public static ShardPane Sample()
         {
@@ -359,6 +361,8 @@ namespace GUO.Dss.Ui
         protected override void Removed()
         {
             OpenPanes.Remove(this);
+            if (OpenPanes.Count == 0)
+                ContainerWindow.ClearQuiet();
             _sourceCells.Clear();
             _packCells.Clear();
             _sourceCrumbs.Clear();
@@ -399,7 +403,15 @@ namespace GUO.Dss.Ui
             _title = GameFont.Name(ContainerModel.ShortLabel(_kind));
             _title.AddThemeColorOverride("font_color", UoTheme.Ink);
             _title.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
-            head.AddChild(_title);
+            var titlePad = new MarginContainer
+            {
+                MouseFilter = Control.MouseFilterEnum.Ignore,
+                SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin,
+            };
+            // Display blackletter glyphs (e.g. 'x') overhang past Label's reported advance width.
+            titlePad.AddThemeConstantOverride("margin_right", 8);
+            titlePad.AddChild(_title);
+            head.AddChild(titlePad);
 
             _search = new LineEdit
             {
@@ -535,7 +547,18 @@ namespace GUO.Dss.Ui
                 _packEmptyWhy = emptyWhy;
             }
 
-            return Parts.Sheet(body);
+            var pad = new MarginContainer
+            {
+                MouseFilter = Control.MouseFilterEnum.Ignore,
+                SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            };
+            pad.AddThemeConstantOverride("margin_left", 6);
+            pad.AddThemeConstantOverride("margin_right", 6);
+            pad.AddThemeConstantOverride("margin_top", 2);
+            pad.AddThemeConstantOverride("margin_bottom", 4);
+            pad.AddChild(body);
+            return Parts.Sheet(pad);
         }
 
         private Control BuildActionBar()
