@@ -11,7 +11,7 @@ file that no longer differs. Keep each change as small as a hook into our own co
 | `godot/GUO/src/Game/Scenes/LoginScene.cs` | One hook after `0x91` that announces the shard capability bits (`Dss/Capabilities/`, #2) |
 | `godot/GUO/src/Network/PacketHandlers.cs` | One `0xBF` case that hands the capability answer to `Dss/Capabilities/` (#2), one that hands a body scale to `Dss/Body/` (#20), one for the miasma's grey in `Dss/Miasma/` (#21), one for the shard's windows in `Dss/ShardUi/` (#40), one for what can be done with a thing in `Dss/Focus/`, and one for the shard's skills in `Dss/Skills/` (#52); `Get(id)` so the agent's narrator can wrap a handler at run time (#4); one line in `CreateGump` and one in the `0xBF` close-gump case that let `Dss/Gumps/` draw and close shard gumps as Godot controls (#33) |
 | `godot/GUO/src/Client/GameController.cs` | One hook before the game's own input that hands our windows and the keyboard layer the events meant for them (`Dss/Keys/GameKeys`, `Dss/ShardUi/ShardPane`, #33, #40) |
-| `godot/GUO/src/Bootstrap/Main.cs` | One line in `_Ready` that puts the interface in Portuguese (`Dss/Text/Portuguese`), one that attaches the agent node (`Dss/Agent/AgentNode`, #4), one that attaches the life and spirit orbs (`Dss/Hud/OrbHud`, #35), and three for the thing in focus (`Dss/Focus/WorldFocus`), the keyboard (`Dss/Keys/GameKeys`) and the shard's skills (`Dss/Skills/SkillSheet`, #52) |
+| `godot/GUO/src/Bootstrap/Main.cs` | One line in `_Ready` that puts the interface in Portuguese (`Dss/Text/Portuguese`), one that attaches the agent node (`Dss/Agent/AgentNode`, #4), one that attaches the life and spirit orbs (`Dss/Hud/OrbHud`, #35), and three for the thing in focus (`Dss/Focus/WorldFocus`), the keyboard (`Dss/Keys/GameKeys`) and the shard's skills (`Dss/Skills/SkillSheet`, #52), and one for what our own windows share (`Dss/Ui/Shell/UiNode`, #69) |
 | `godot/GUO/GUO.csproj` | Embeds the interface's Portuguese texts (`Dss/Text/pt-BR.json`), and the fonts of `Dss/Text/fonts/` with their license |
 | `godot/GUO/src/Assets/ClilocLoader.cs` | Our Portuguese goes over the client's numbered texts, under the player's own `Clilocs.txt` (`Dss/Text/Portuguese`) |
 | `godot/GUO/src/Assets/FontsLoader.cs` | `partial`; draws the accented letters that a classic font lacks (`Dss/Text/AccentedLetters`), and at the end of `Load` writes our letters into the client's font slots; the width of a space moved to `Dss/Text/FontsLoader.Letters.cs`, as ours is narrower |
@@ -30,12 +30,14 @@ file that no longer differs. Keep each change as small as a hook into our own co
 | `godot/GUO/src/Game/Scenes/GameScene.cs` | A step by key runs while Shift is down (`Dss/Keys/GameKeys`) |
 | `godot/GUO/src/Game/GameCursor.cs` | No classic tooltip over the thing in focus: its card says it (`Dss/Focus/FocusView`) |
 | `godot/GUO/src/Game/GameActions.cs` | A click that asks for a thing's context menu lists what can be done with it (`Dss/Focus/WorldFocus`), and what opens the skills opens the shard's own (`Dss/Skills/SkillsWindow`, #52) |
+| `godot/GUO/src/Game/Managers/UIManager.cs` | One hook in `Add` that opens a window of ours in the place of the client's (`Dss/Ui/Shell/ClassicWindows`, #69) |
+| `godot/GUO/src/Game/UI/Gumps/TopBarGump.cs` | A button "Painel" that opens our panel (`Dss/Ui/Shell/GamePanel`, #69) |
 | `godot/GUO/src/Game/UI/Gumps/TradingGump.cs` | Exposes the other trader's name to the agent (#4) |
 | `godot/GUO/src/Game/UI/Gumps/SystemChatControl.cs` | `/loot` tells the shard, as the party window does (#41); messages start to the right of the life orb (`Dss/Hud/OrbHud`, #35) |
 | `godot/GUO/src/UI/Authoring/AuthoredGumpView.cs` | A `resizepic`'s nine pieces in the order the client data has them; GUO tiled the bottom right corner over the middle (#33) |
 | `godot/GUO/src/Game/World.cs` | A logout switches the party's loot choice off, as the shard does (#41) |
 | `godot/GUO/src/Network/OutgoingPackets.cs` | Gump replies with no switches or text entries send zero counts instead of crashing (#4) |
-| `godot/GUO/src/Automation/McpHost.cs` | Lists and dispatches the `dss_command` MCP tool (`Dss/Mcp/AgentCommandTool`, #6) |
+| `godot/GUO/src/Automation/McpHost.cs` | Lists and dispatches the `dss_command` MCP tool (`Dss/Mcp/AgentCommandTool`, #6); `guo_ui` tells the words of a control that draws them itself (`Dss/Ui/Kit/IReadOut`, #69) |
 | `godot/GUO/src/Game/GameObjects/Views/MobileView.cs` | Draws, bounds and picks a mobile at its body scale, around the feet, through the helpers in `Dss/Body/Mobile.BodyScale.cs` (#20) |
 | `godot/GUO/src/Render/PostFx/PostFxStack.cs` | Runs the shard's grey pass from `Dss/Miasma/` after the player's look, when the server asks (#21) |
 | `godot/GUO/src/Render/UltimaBatcher2D.cs` | An optional `scale` on `DrawShadow` and `DrawCharacterSitted`, as `Draw` has (#20) |

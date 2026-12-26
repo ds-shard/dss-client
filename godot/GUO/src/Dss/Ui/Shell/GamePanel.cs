@@ -1,0 +1,325 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using GUO.Dss.Agent;
+using GUO.Dss.Keys;
+using GUO.Dss.ShardUi;
+using GUO.Dss.Text;
+using GUO.Dss.Ui.Kit;
+using GUO.Game;
+using GUO.Input.Touch;
+
+namespace GUO.Dss.Ui
+{
+    /// <summary>
+    /// The one window with all that is the character's own: a rail of pages at its left, the open page beside
+    /// it, and at its foot the keys that work there. Each page has a key that goes straight to it, Ctrl+Tab
+    /// goes to the next, Escape goes back and in the end closes. On unless the player says no:
+    /// <c>--no-panel</c> after <c>--</c>, or <c>DSS_PANEL=0</c>; then the client's own windows open.
+    /// </summary>
+    internal sealed partial class GamePanel : ShardPane
+    {
+        private const int Wide = 980, High = 620, RailWidth = 142, Margin = 16;
+
+        /// <summary>How often a page reads the world, in seconds: the client tells nobody when something changes in it.</summary>
+        private const double ReadEvery = 0.25;
+
+        private const string PageKept = "painel.pagina", XKept = "painel.x", YKept = "painel.y";
+
+        private static bool? _on;
+
+        /// <summary>Whether there is a panel. An agent reads the client's own windows, and a touch screen has its own.</summary>
+        public static bool On => _on ??= !TouchInput.Enabled && PlayerOption.Read(
+            OS.GetCmdlineUserArgs(),
+            "panel",
+            System.Environment.GetEnvironmentVariable("DSS_PANEL"),
+            byDefault: !AgentOptions.Enabled);
+
+        private static GamePanel Current => Front<GamePanel>(_ => true);
+
+        /// <summary>The page the player looks at, or null.</summary>
+        public static PageId? Shown => Current?._page.Id;
+
+        private readonly List<RailTab> _rail = new();
+        private readonly Dictionary<PageId, (Control Body, Control Head)> _built = new();
+        private readonly Stack<PageId> _trail = new();
+        private PanelPage _page;
+        private Label _name;
+        private Button _close;
+        private Control _bodies, _heads;
+        private HFlowContainer _hints;
+        private string _hinted;
+        private double _since;
+
+        // --- opening and closing ------------------------------------------------------------------------
+
+        /// <summary>Opens the panel on a page, or turns it to it.</summary>
+        public static void Open(PageId id)
+        {
+            if (!On && Staged == null)
+                return;
+            if (Current is { } open)
+            {
+                open._trail.Clear();
+                open.Raise();
+                open.Turn(id);
+            }
+            else
+            {
+                new GamePanel { Name = "DssPanel" }.Build(id);
+            }
+        }
+
+        /// <summary>Goes from one page to another that has more to say of the same thing: Escape comes back.</summary>
+        public static void Follow(PageId id)
+        {
+            if (Current is not { } open || open._page.Id == id)
+            {
+                Open(id);
+                return;
+            }
+            open._trail.Push(open._page.Id);
+            open.Turn(id);
+        }
+
+        /// <summary>Opens the panel where the player left it, or closes it.</summary>
+        public static void Toggle()
+        {
+            if (Current is { } open)
+                open.Remove();
+            else
+                Open(Last);
+        }
+
+        public static void Shut() => Current?.Remove();
+
+        private static PageId Last => Enum.TryParse(Remembered.Get(PageKept), out PageId id) && Enum.IsDefined(id) ? id : PanelMap.All[0].Id;
+
+        /// <summary>Takes a key that is about a page (<see cref="PanelMap.Of"/>). False leaves it to what it did before there was a panel.</summary>
+        public static bool Press(KeyAction action)
+        {
+            if (!On || PanelMap.Of(action) is not PageId id || PanelBook.Of(id) is not { } page || !page.Answers(action))
+                return false;
+            if (Current is { } open && open._page == page && page.Shows(action))
+            {
+                open.Remove();
+                return true;
+            }
+            page.Turn(action);
+            if (Current == null)
+                WindowKeys.Expect();
+            Open(id);
+            if (Current is { } now)
+                WindowKeys.GoSoon(now);
+            return true;
+        }
+
+        /// <summary>Ctrl+Tab: the next page, or with Shift the one before. It opens the panel when it is shut.</summary>
+        public static bool Step(int by)
+        {
+            if (!On)
+                return false;
+            if (Current is { } open)
+            {
+                open._trail.Clear();
+                open.Turn(PanelMap.Next(open._page.Id, by, PanelMap.All.Select(entry => entry.Id).ToList()));
+            }
+            else
+            {
+                WindowKeys.Expect();
+                Open(Last);
+            }
+            if (Current is { } now)
+                WindowKeys.GoSoon(now);
+            return true;
+        }
+
+        /// <summary>Ctrl+F: the search of the open page. False when there is none.</summary>
+        public static bool Look()
+        {
+            if (Current?._page.Search is not { } search)
+                return false;
+            search.GrabFocus();
+            search.SelectAll();
+            return true;
+        }
+
+        /// <summary>Puts the keyboard where the open page begins.</summary>
+        public static void ToThePage()
+        {
+            if (Current is { } open)
+                WindowKeys.GoSoon(open);
+        }
+
+        /// <summary>Gives the open page a key, while the keyboard is in the panel.</summary>
+        public static bool Take(string key, bool shift, bool echo) =>
+            Current is { } open && WindowKeys.IsIn(open) && open._page.Key(key, shift, echo);
+
+        // --- the pane ------------------------------------------------------------------------------------
+
+        protected override IEnumerable<Control> Controls => _page.Controls.Where(control => control != null).Concat(_rail).Append(_close);
+
+        /// <summary>In the page, and not on the rail or on the button that closes it all.</summary>
+        public override Control Start => _page.Start ?? Spots.FirstOrDefault(spot => _page.Controls.Contains(spot));
+
+        public override Control Toward(Control from, int dx, int dy)
+        {
+            int at = _rail.IndexOf(from as RailTab);
+            if (at < 0)
+                return _page.Toward(from, dx, dy);
+            if (dy != 0)
+                return _rail[Math.Clamp(at + dy, 0, _rail.Count - 1)];
+            return dx > 0 ? Start : from;
+        }
+
+        public override void Stood(Control on)
+        {
+            if (on is not RailTab && on != _close)
+                _page.Stood(on);
+        }
+
+        protected override bool RightClicked(Control on) => on is not RailTab && on != _close && _page.RightClicked(on);
+
+        protected override bool Dropped(Control on) => _page.Dropped(on);
+
+        protected override void Moved(Compat.Point at)
+        {
+            Remembered.Set(XKept, at.X);
+            Remembered.Set(YKept, at.Y);
+        }
+
+        protected override void CloseByPlayer()
+        {
+            if (_page.Back())
+                Refresh();
+            else if (_trail.Count > 0)
+                Turn(_trail.Pop());
+            else
+                Remove();
+        }
+
+        protected override void Removed()
+        {
+            foreach (PageId id in _built.Keys)
+                PanelBook.Of(id).Closed();
+        }
+
+        public override void _Process(double delta)
+        {
+            base._Process(delta);
+            _since += delta;
+            if (Gone || _since < ReadEvery)
+                return;
+            Refresh();
+        }
+
+        // --- what it is made of ---------------------------------------------------------------------------
+
+        private void Build(PageId id)
+        {
+            var card = new PanelContainer { Theme = UoTheme.Theme, MouseFilter = Control.MouseFilterEnum.Ignore };
+            HBoxContainer all = Parts.Row(10);
+
+            var side = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore, CustomMinimumSize = new Vector2(RailWidth, 0) };
+            side.AddThemeStyleboxOverride("panel", new StyleBoxFlat
+            {
+                BgColor = new Color("14100b", 0.86f), BorderColor = new Color("2a2620"), AntiAliasing = false,
+                BorderWidthLeft = 1, BorderWidthRight = 1, BorderWidthTop = 1, BorderWidthBottom = 1,
+                ContentMarginLeft = 1, ContentMarginRight = 1, ContentMarginTop = 6, ContentMarginBottom = 6,
+            });
+            VBoxContainer rail = Parts.Column(2);
+            foreach (PanelMap.Entry entry in PanelMap.All)
+            {
+                var tab = new RailTab(entry.Id, () => Open(entry.Id));
+                _rail.Add(tab);
+                rail.AddChild(tab);
+            }
+            side.AddChild(rail);
+            all.AddChild(side);
+
+            VBoxContainer page = Parts.Column(6);
+            HBoxContainer head = Parts.Row(10);
+            head.AddChild(_name = GameFont.Name(""));
+            _name.AddThemeColorOverride("font_color", UoTheme.Ink); // on stone, where brown is hard to read
+            head.AddChild(_heads = Parts.Row(0));
+            head.AddChild(_close = Parts.Press("Fechar", Remove, 70));
+            page.AddChild(head);
+            page.AddChild(_bodies = new MarginContainer
+            {
+                MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsVertical = Control.SizeFlags.ExpandFill, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            });
+            page.AddChild(_hints = Parts.Grid(12));
+            all.AddChild(page);
+            card.AddChild(all);
+
+            Vector2 room = Screen * ClientToArt;
+            var size = new Vector2I(Math.Min(Wide, (int) room.X - Margin), Math.Min(High, (int) room.Y - Margin));
+            card.Size = size;
+            Turn(id);
+            Compat.Point middle = Centred(size);
+            Show(card, size, new Compat.Point(Remembered.Get(XKept, middle.X), Remembered.Get(YKept, middle.Y)));
+        }
+
+        /// <summary>Shows a page. Its controls are made the first time, and kept while the panel is open.</summary>
+        private void Turn(PageId id)
+        {
+            bool keyed = WindowKeys.IsIn(this);
+            _page = PanelBook.Of(id);
+            if (!_built.ContainsKey(id))
+            {
+                Control body = _page.Build(), head = _page.Head() ?? Parts.Gap();
+                _built[id] = (body, head);
+                _bodies.AddChild(body);
+                _heads.AddChild(head);
+            }
+            foreach ((PageId other, (Control body, Control head)) in _built)
+                body.Visible = head.Visible = other == id;
+            _name.Text = PanelMap.Name(id);
+            foreach (RailTab tab in _rail)
+                tab.Fill(GameKeys.Map.Cap(KeyOf(PanelBook.Of(tab.Id))), tab.Id == id);
+            Refresh();
+            Remembered.Set(PageKept, id.ToString());
+            if (keyed)
+                WindowKeys.GoSoon(this);
+        }
+
+        /// <summary>The key that goes to a page: its own, unless that one still opens a window by itself and another goes there.</summary>
+        private static KeyAction KeyOf(PanelPage page)
+        {
+            KeyAction own = PanelMap.Key(page.Id);
+            return page.Answers(own) ? own
+                : Enum.GetValues<KeyAction>().FirstOrDefault(action => PanelMap.Of(action) == page.Id && page.Answers(action)) is var other and not KeyAction.None ? other : own;
+        }
+
+        private void Refresh()
+        {
+            _since = 0;
+            if (Staged != null)
+                _page.Sample();
+            else if (Client.Game?.UO?.World is { InGame: true } world)
+                _page.Read(world);
+            _page.Fill();
+            Hint();
+        }
+
+        /// <summary>The foot of the panel: the page's own keys, and then those that work on all of them.</summary>
+        private void Hint()
+        {
+            var hints = new List<(string Key, string Does)>(_page.Hints);
+            if (_page.Search != null)
+                hints.Add(("Ctrl+F", "Procurar"));
+            hints.Add(("Ctrl+Tab", "Próxima página"));
+            hints.Add(("Esc", _trail.Count > 0 ? "Voltar" : "Fechar"));
+            string all = string.Join('\n', hints);
+            if (all == _hinted)
+                return;
+            _hinted = all;
+            Parts.Clear(_hints);
+            foreach ((string key, string does) in hints)
+                _hints.AddChild(Parts.Hint(key, does));
+        }
+    }
+}

@@ -113,6 +113,23 @@ namespace GUO.Game.UI.Gumps
             int row = 0, widest = 0;
             WrapWidth = wrapAt;
 
+            // PORT DEVIATION (dss #69): the way into our own panel for the mouse.
+            if (GUO.Dss.Ui.GamePanel.On)
+            {
+                Add(
+                    new RighClickableButton((int)Buttons.DssPanel, 0x098D, 0x098D, 0x098D, "Painel", 1, true, 0, 0x0036)
+                    {
+                        ButtonAction = ButtonAction.Activate,
+                        X = startX,
+                        Y = 1,
+                        FontCenter = true
+                    },
+                    1
+                );
+
+                startX += largeWidth + 1;
+            }
+
             for (int i = 0; i < textTable.Length; i++)
             {
                 if (!hasUOStore && i >= (int)Buttons.UOStore)
@@ -252,6 +269,11 @@ namespace GUO.Game.UI.Gumps
 
                     break;
 
+                case Buttons.DssPanel:
+                    GUO.Dss.Ui.GamePanel.Toggle();
+
+                    break;
+
                 case Buttons.Paperdoll:
                     GameActions.OpenPaperdoll(World, World.Player);
 
@@ -349,7 +371,8 @@ namespace GUO.Game.UI.Gumps
             Debug,
             NetStats,
             UOStore,
-            GlobalChat
+            GlobalChat,
+            DssPanel
         }
 
         private class RighClickableButton : Button

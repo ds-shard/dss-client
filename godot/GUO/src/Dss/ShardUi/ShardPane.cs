@@ -4,6 +4,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using GUO.Dss.Ui.Kit;
+using GUO.Game.Managers;
+using GUO.Input;
 using GUO.Network;
 
 namespace GUO.Dss.ShardUi
@@ -23,7 +26,9 @@ namespace GUO.Dss.ShardUi
         private const int LayerIndex = 65;
 
         private static readonly List<ShardPane> Panes = new();
-        private static ShardPane _pressed;
+
+        /// <summary>Who was given the press of each mouse button that is down; null is the game. Its release goes there too.</summary>
+        private static readonly Dictionary<MouseButton, ShardPane> Held = new();
 
         private SubViewport _viewport;
         private CanvasLayer _layer;
@@ -39,6 +44,15 @@ namespace GUO.Dss.ShardUi
 
         /// <summary>The controls that take a click for themselves; a drag starts on any other part.</summary>
         protected abstract IEnumerable<Control> Controls { get; }
+
+        /// <summary>Whether it is part of the screen, as a bar of buttons is, and no window that Escape puts away.</summary>
+        public virtual bool Stays => false;
+
+        /// <summary>Where the pointer is, in device pixels.</summary>
+        public static Vector2 Pointer { get; private set; }
+
+        /// <summary>Whether the pointer is over a pane, and not over the game.</summary>
+        public static bool PointerIsOver => At(Pointer) != null;
 
         /// <summary>Whether the player can drag it.</summary>
         protected virtual bool CanMove => true;
@@ -57,6 +71,18 @@ namespace GUO.Dss.ShardUi
 
         /// <summary>The player let go of it at a new place, in client pixels.</summary>
         protected abstract void Moved(Compat.Point at);
+
+        /// <summary>
+        /// A right-click on a control of it, or null beside them all. False leaves it to what a right-click
+        /// does to every pane, which is to close it.
+        /// </summary>
+        protected virtual bool RightClicked(Control on) => false;
+
+        /// <summary>
+        /// The player lets go, over a control of it or beside them all, of what they hold (<see cref="Hand"/>).
+        /// False when it is not to be had here: then it goes back to where it was.
+        /// </summary>
+        protected virtual bool Dropped(Control on) => false;
 
         /// <summary>A mouse button went down outside of it.</summary>
         protected virtual void PressedElsewhere() { }
@@ -88,8 +114,7 @@ namespace GUO.Dss.ShardUi
         /// <summary>The place that puts it in the middle of the client's window, in client pixels.</summary>
         protected Compat.Point Centred(Vector2I size)
         {
-            Compat.Rectangle screen = Client.Game.ClientBounds;
-            Vector2 free = new Vector2(screen.Width, screen.Height) - (Vector2) size / ClientToArt;
+            Vector2 free = Screen - (Vector2) size / ClientToArt;
             return new Compat.Point((int) free.X / 2, (int) free.Y / 2);
         }
 
@@ -103,12 +128,30 @@ namespace GUO.Dss.ShardUi
                 return;
             Gone = true;
             Panes.Remove(this);
-            if (_pressed == this)
-                _pressed = null;
+            Removed();
             QueueFree();
         }
 
-        private static float Dpi => Math.Max(0.01f, Client.Game?.DpiScale ?? 1f);
+        /// <summary>
+        /// A screen made up for <c>tools/dss_ui</c>, in device pixels and with the interface's scale: panes
+        /// stand on it without a world behind them. Null in the game.
+        /// </summary>
+        internal static (Vector2 Size, float Scale)? Staged { get; set; }
+
+        /// <summary>It is off the screen: what it holds on to is let go here, for its nodes live until the end of the frame.</summary>
+        protected virtual void Removed() { }
+
+        private static float Dpi => Math.Max(0.01f, Staged?.Scale ?? Client.Game?.DpiScale ?? 1f);
+
+        /// <summary>
+        /// The size of what the player sees, in client pixels. The client resizes its window behind the back
+        /// of Godot's viewport, and either can be the smaller one.
+        /// </summary>
+        protected static Vector2 Screen => Staged is { } stage ? stage.Size / stage.Scale
+            : new Vector2(Client.Game.ClientBounds.Width, Client.Game.ClientBounds.Height).Min(Client.Game.GetViewport().GetVisibleRect().Size / Dpi);
+
+        /// <summary>What it looks like, for <c>tools/dss_ui</c>.</summary>
+        internal Image Portrait() => _viewport.GetTexture().GetImage();
 
         /// <summary>Art pixels to device pixels, a whole number so that the pixel art stays square.</summary>
         protected int Scale { get; } = Math.Max(1, (int) Math.Round(Dpi));
@@ -131,12 +174,14 @@ namespace GUO.Dss.ShardUi
             };
             AddChild(_viewport);
             root.Scale = new Vector2(Scale, Scale);
+            root.Name = "DssPaneRoot"; // tools/dss_ui finds a pane's controls between this and its picture
             _viewport.AddChild(root);
 
             _layer = new CanvasLayer { Layer = LayerIndex };
             AddChild(_layer);
             _picture = new TextureRect
             {
+                Name = "DssPanePicture",
                 Texture = _viewport.GetTexture(),
                 MouseFilter = Control.MouseFilterEnum.Ignore,
                 TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
@@ -161,10 +206,10 @@ namespace GUO.Dss.ShardUi
         protected void MoveTo(Compat.Point at)
         {
             const int Handle = 40;
-            Compat.Rectangle screen = Client.Game.ClientBounds;
+            Vector2 screen = Screen;
             float art = Scale / Dpi;
-            at.X = Math.Clamp(at.X, Math.Min(0, Handle - (int) (Size.X * art)), Math.Max(0, screen.Width - Handle));
-            at.Y = Math.Clamp(at.Y, Math.Min(0, Handle - (int) (Size.Y * art)), Math.Max(0, screen.Height - Handle));
+            at.X = Math.Clamp(at.X, Math.Min(0, Handle - (int) (Size.X * art)), Math.Max(0, (int) screen.X - Handle));
+            at.Y = Math.Clamp(at.Y, Math.Min(0, Handle - (int) (Size.Y * art)), Math.Max(0, (int) screen.Y - Handle));
             _at = at;
             _picture.Position = new Vector2(at.X, at.Y) * Dpi;
         }
@@ -179,29 +224,36 @@ namespace GUO.Dss.ShardUi
         public override void _Process(double delta)
         {
             // A lost connection leaves the world up until the player answers the box that says so.
-            if (!(Client.Game?.UO?.World?.InGame ?? false) || !NetClient.Socket.IsConnected)
+            if (Staged == null && (!(Client.Game?.UO?.World?.InGame ?? false) || !NetClient.Socket.IsConnected))
                 Remove();
         }
 
         // --- input ---------------------------------------------------------------------------
 
+        /// <summary>The pane that has the pointer to itself: a button went down in it, and is not up yet.</summary>
+        private static ShardPane Holder =>
+            Held.GetValueOrDefault(MouseButton.Left) ?? Held.GetValueOrDefault(MouseButton.Right);
+
         /// <summary>Hands an event to the pane it is for. False when it is the game's.</summary>
         public static bool HandleInput(InputEvent e)
         {
-            if (Panes.Count == 0)
+            if (e is InputEventMouse mouse)
+                Pointer = mouse.Position;
+            if (Panes.Count == 0 && Held.Count == 0)
                 return false;
 
             switch (e)
             {
                 case InputEventKey key:
-                    return HandleKey(key);
+                    return Panes.Count > 0 && HandleKey(key);
                 case InputEventMouseMotion motion:
-                    ShardPane over = _pressed ?? At(motion.Position);
+                    // What is in the hand goes over everything, and the game draws it over its own part.
+                    ShardPane over = Hand.Full ? At(motion.Position) : Holder ?? At(motion.Position);
                     over?.Move(motion);
                     // The game keeps following the cursor, unless the pane holds it.
-                    return _pressed != null;
+                    return Holder != null && !Hand.Full;
                 case InputEventMouseButton { Pressed: true } press:
-                    ShardPane hit = _pressed ?? At(press.Position);
+                    ShardPane hit = Holder ?? At(press.Position);
                     foreach (ShardPane other in Panes.ToArray())
                     {
                         if (other == hit)
@@ -209,17 +261,47 @@ namespace GUO.Dss.ShardUi
                         other._viewport.GuiReleaseFocus();
                         other.PressedElsewhere();
                     }
+                    Held[press.ButtonIndex] = hit;
                     hit?.Press(press);
                     return hit != null;
                 case InputEventMouseButton release:
-                    // The wheel holds no pane. Yet the viewport must hear that its notch is over: until then
-                    // it gives every click to the control the wheel was turned on.
-                    ShardPane held = _pressed ?? (release.ButtonIndex is MouseButton.Left or MouseButton.Right ? null : At(release.Position));
+                    // A button that went down before there was a pane is the game's.
+                    Held.Remove(release.ButtonIndex, out ShardPane held);
+                    if (release.ButtonIndex == MouseButton.Left && Hand.Full && LetGo(release, held))
+                        return true;
                     held?.Release(release);
                     return held != null;
                 default:
                     return false;
             }
+        }
+
+        /// <summary>The player lets go of what they hold. False when that is the game's to see to.</summary>
+        private static bool LetGo(InputEventMouseButton release, ShardPane from)
+        {
+            ShardPane onto = At(release.Position);
+            // The control it was taken from is not pressed any more, wherever it goes.
+            if (from is { Gone: false })
+                from.Release(release);
+            if (onto == null && Hand.Carried == null)
+            {
+                if (from == null)
+                    return false;
+                // The press was the pane's, so the game has none to match this with: the thing is put down for it.
+                Hand.PutDownInTheWorld();
+                return true;
+            }
+            if (onto == null || !onto.Dropped(onto.ControlAt(release.Position)))
+                Hand.PutBack();
+            Hand.Empty();
+            if (from == null)
+            {
+                // The game saw the button go down, and must see it come up, but not what is under the pane.
+                UIManager.OnMouseButtonUp(MouseButtonType.Left);
+                Mouse.ButtonRelease(MouseButtonType.Left);
+                Mouse.Refresh();
+            }
+            return true;
         }
 
         private static ShardPane At(Vector2 device) =>
@@ -235,8 +317,10 @@ namespace GUO.Dss.ShardUi
                     return false;
                 if (typing != null)
                     typing._viewport.GuiReleaseFocus();
+                else if (Panes.FindLast(pane => !pane.Stays) is { } front)
+                    front.CloseByPlayer();
                 else
-                    Panes[^1].CloseByPlayer();
+                    return false;
                 return true;
             }
             typing?._viewport.PushInput(key, true);
@@ -254,13 +338,17 @@ namespace GUO.Dss.ShardUi
             Push(motion);
         }
 
-        private void Press(InputEventMouseButton press)
+        /// <summary>Brings it in front of the others.</summary>
+        protected void Raise()
         {
             Panes.Remove(this);
             Panes.Add(this);
             Restack();
-            if (press.ButtonIndex is MouseButton.Left or MouseButton.Right)
-                _pressed = this;
+        }
+
+        private void Press(InputEventMouseButton press)
+        {
+            Raise();
             if (press.ButtonIndex == MouseButton.Right)
                 return;
             if (press.ButtonIndex == MouseButton.Left && !OnControl(press.Position))
@@ -274,18 +362,21 @@ namespace GUO.Dss.ShardUi
         }
 
         /// <summary>
-        /// Whether a control that answers to the mouse is there. The viewport's own hovered control
+        /// The control that answers to the mouse at a point, or null. The viewport's own hovered control
         /// is no help: it has none until the frame after the cursor first came in.
         /// </summary>
-        private bool OnControl(Vector2 device)
+        private Control ControlAt(Vector2 device)
         {
             Vector2 at = device - _picture.Position;
-            foreach (Control control in Controls)
-                if (control.IsVisibleInTree() && control.MouseFilter != Control.MouseFilterEnum.Ignore && control.GetGlobalRect().HasPoint(at)
-                    && !ScrolledAway(control, at))
-                    return true;
-            return false;
+            return Controls.LastOrDefault(control => control.IsVisibleInTree() && control.MouseFilter != Control.MouseFilterEnum.Ignore
+                && control.GetGlobalRect().HasPoint(at) && !ScrolledAway(control, at));
         }
+
+        private bool OnControl(Vector2 device) => ControlAt(device) != null;
+
+        /// <summary>The control under the pointer in the pane it is over, or null.</summary>
+        public static Control Hovered =>
+            At(Pointer) is { } pane ? pane._viewport.GuiGetHoveredControl() : null;
 
         /// <summary>Whether what a control is scrolled in does not show it at a point.</summary>
         private static bool ScrolledAway(Control control, Vector2 at)
@@ -298,12 +389,13 @@ namespace GUO.Dss.ShardUi
 
         private void Release(InputEventMouseButton release)
         {
+            if (Gone)
+                return;
             if (release.ButtonIndex is not (MouseButton.Left or MouseButton.Right))
             {
                 Push(release);
                 return;
             }
-            _pressed = null;
             if (_dragFrom != null)
             {
                 _dragFrom = null;
@@ -313,7 +405,7 @@ namespace GUO.Dss.ShardUi
             {
                 Push(release);
             }
-            else if (At(release.Position) == this)
+            else if (At(release.Position) == this && !RightClicked(ControlAt(release.Position)))
             {
                 CloseByPlayer();
             }
