@@ -23,8 +23,6 @@ namespace GUO.Dss.Ui
     {
         private const int EmbeddedTextWidth = 660, EmbeddedBarWidth = 110;
 
-        private static LabyrinthPage _current;
-
         private readonly LabyrinthModel _model = new();
 
         private Button _back, _forward, _refresh, _emptyRefresh;
@@ -37,7 +35,7 @@ namespace GUO.Dss.Ui
         private int _mountedTreeVersion = -1;
         private int _drawnVersion = -1;
 
-        public LabyrinthPage() : base(PageId.Labyrinth) => _current = this;
+        public LabyrinthPage() : base(PageId.Labyrinth) { }
 
         /// <summary>Whether a wire window number belongs to the Labyrinth sub-tabs (1..5).</summary>
         public static bool Handles(uint number) => LabyrinthModel.IsLabyrinthWindow(number);
@@ -45,7 +43,7 @@ namespace GUO.Dss.Ui
         /// <summary>Routes an update for windows 1..5 from <see cref="ShardWindows.OnUpdate"/>.</summary>
         public static void OnServerUpdate(uint number, UiUpdate update, Action<byte[]> send)
         {
-            if (_current is { } page)
+            if (PanelBook.Of(PageId.Labyrinth) is LabyrinthPage page)
             {
                 page.Receive(number, update, send);
                 return;
