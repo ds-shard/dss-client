@@ -37,6 +37,11 @@
     <Compile Include="../../godot/GUO/src/Dss/Skills/SkillWords.cs" Link="Dss/SkillWords.cs" />
     <Compile Include="../../godot/GUO/src/Dss/Hud/OrbLayout.cs" Link="Dss/OrbLayout.cs" />
     <Compile Include="../../godot/GUO/src/Dss/Hud/OrbReading.cs" Link="Dss/OrbReading.cs" />
+    <Compile Include="../../godot/GUO/src/Dss/Ui/Shell/PanelMap.cs" Link="Dss/Ui/PanelMap.cs" />
+    <Compile Include="../../godot/GUO/src/Dss/Ui/Kit/Looks.cs" Link="Dss/Ui/Looks.cs" />
+    <Compile Include="../../godot/GUO/src/Dss/Ui/Kit/Words.cs" Link="Dss/Ui/Words.cs" />
+    <!-- What a page or a bar shows, without the engine: a file named ...Model.cs is found by itself. -->
+    <Compile Include="../../godot/GUO/src/Dss/**/*Model.cs" LinkBase="Dss" />
     <Compile Include="../../godot/GUO/src/IO/StackDataReader.cs" Link="GUO/StackDataReader.cs" />
     <Compile Include="../../godot/GUO/src/Utility/ValueStringBuilder.cs" Link="GUO/ValueStringBuilder.cs" />
     <Compile Include="../../godot/GUO/src/Utility/Logging/*.cs" LinkBase="GUO/Logging" />

@@ -42,7 +42,7 @@ for engine work, except where this file says otherwise.
 | `tools/dss_tests/` | Tests for `Dss/`, run by `scripts/check.sh` | ours (AGPL) |
 | `launchers/dss/` | `agent.sh`/`.bat`: start the client for an agent (`--agent`, `.env` account) | ours (AGPL) |
 | `cli/`, `.claude/skills/uo-*` | Shell CLI (`cli/dss`), the `uo` Python library, and agent play skills | ours (moved from the earlier client) |
-| `docs/dss/` | `playing.md` (the agent play manual) and `client.md` (the player guide) | ours (moved from the earlier client) |
+| `docs/dss/` | `playing.md` (the agent play manual), `client.md` (the player guide) and `ui/` (our windows, and how to make one) | ours (moved from the earlier client) |
 | `testers/` | Game testers: headless clients on a test shard, their runner and checks (RFC-0002) | ours (AGPL, moved from the earlier client) |
 | `docs/rfcs/` | Rationale for rules that are only ours | ours |
 | `docs/UPSTREAM_TOUCHES.md` | Every GUO file we changed, and why | ours |

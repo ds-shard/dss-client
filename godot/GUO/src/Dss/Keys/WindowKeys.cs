@@ -10,6 +10,7 @@ using GUO.Game.UI.Gumps;
 using GUO.Input;
 using GUO.Dss.Focus;
 using GUO.Dss.ShardUi;
+using GUO.Dss.Ui.Kit;
 using GumpButton = GUO.Game.UI.Controls.Button;
 using GumpControl = GUO.Game.UI.Controls.Control;
 
@@ -30,6 +31,9 @@ namespace GUO.Dss.Keys
         private const ulong ComesWithin = 2500;
 
         private static object _window, _spot;
+
+        /// <summary>Where the keyboard was before a window that came over it, to go back there when that is done.</summary>
+        private static (object Window, object Spot)? _under;
         private static HashSet<object> _before;
         private static ulong _until;
         private static KeyRing _ring;
@@ -44,10 +48,21 @@ namespace GUO.Dss.Keys
             _until = Godot.Time.GetTicksMsec() + ComesWithin;
         }
 
+        /// <summary>Whether the keyboard is in a window.</summary>
+        public static bool IsIn(object window) => window != null && _window == window;
+
+        /// <summary>Puts the keyboard in a window once what was just made in it has found its place.</summary>
+        public static void GoSoon(object window) => Callable.From(() =>
+        {
+            if (Windows().Contains(window))
+                Go(window);
+        }).CallDeferred();
+
         /// <summary>Gives the arrows back to the world.</summary>
         public static void Leave()
         {
             _window = _spot = null;
+            _under = null;
             _before = null;
             _ring?.Show(null, null);
         }
@@ -77,7 +92,7 @@ namespace GUO.Dss.Keys
         }
 
         /// <summary>Escape puts windows away, not what the player keeps on the screen to look at.</summary>
-        private static bool CanClose(object window) => window is ShardPane
+        private static bool CanClose(object window) => window is ShardPane { Stays: false }
             || window is Gump { CanCloseWithRightClick: true } and not (BaseHealthBarGump or BuffGump) or WorldMapGump;
 
         private static void Close(Gump gump)
@@ -103,8 +118,15 @@ namespace GUO.Dss.Keys
                 return;
             if (!Windows().Contains(_window))
             {
+                (object Window, object Spot)? under = _under;
                 Leave();
-                return;
+                if (under is not { } back || !Windows().Contains(back.Window))
+                    return;
+                _window = back.Window;
+                if (Spots(_window).Contains(back.Spot))
+                    Stand(back.Spot);
+                else
+                    Go(_window);
             }
             if (_spot == null || !Spots(_window).Contains(_spot))
                 _spot = null;
@@ -132,8 +154,10 @@ namespace GUO.Dss.Keys
                 case KeyAction.Previous: return Along(-1);
                 case KeyAction.Interact when !echo && _spot != null: return Press();
                 case KeyAction.Actions:
-                    if (!echo && _spot is ItemGump item)
-                        WorldFocus.ActionsOf(item.LocalSerial, byKey: true);
+                    if (!echo && (_spot as ItemGump)?.LocalSerial is { } item)
+                        WorldFocus.ActionsOf(item, byKey: true);
+                    else if (!echo && _spot is ItemCell { Serial: not 0 } cell)
+                        WorldFocus.ActionsOf(cell.Serial, byKey: true);
                     return true;
                 default: return false;
             }
@@ -145,7 +169,8 @@ namespace GUO.Dss.Keys
         private static IEnumerable<object> Windows()
         {
             foreach (ShardPane pane in ShardPane.Open)
-                yield return pane;
+                if (!pane.Stays)
+                    yield return pane;
             for (LinkedListNode<Gump> node = UIManager.Gumps.First; node != null; node = node.Next)
                 if (IsWindow(node.Value) && (node.Value is WorldMapGump || Spots(node.Value).Any()))
                     yield return node.Value;
@@ -213,6 +238,8 @@ namespace GUO.Dss.Keys
         public static void Go(object window)
         {
             _before = null;
+            if (_window != null && _window != window)
+                _under = (_window, _spot);
             _window = window;
             if (window is Gump gump)
                 UIManager.MakeTopMostGump(gump);
@@ -290,7 +317,7 @@ namespace GUO.Dss.Keys
             if (_spot == null)
                 return true;
             // An item in a window is used with a double click; anything else answers to one.
-            int clicks = _spot is ItemGump || _spot.GetType().Name is "GridSlot" ? 2 : 1;
+            int clicks = _spot is ItemGump or ItemCell || _spot.GetType().Name is "GridSlot" ? 2 : 1;
             Point();
             Pressing = true;
             try

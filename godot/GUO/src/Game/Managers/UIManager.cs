@@ -432,6 +432,14 @@ namespace GUO.Game.Managers
                 return;
             }
 
+            // PORT DEVIATION (dss #69): a window of ours opens in the place of this one.
+            if (GUO.Dss.Ui.ClassicWindows.Replace(gump))
+            {
+                GUO.Input.Touch.Modern.ModernGumps.DisposeReplaced(gump);
+
+                return;
+            }
+
             if (!gump.IsDisposed)
             {
                 if (front)

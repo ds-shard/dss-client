@@ -532,7 +532,7 @@ public partial class McpHost : Node
         if (node is Godot.Control c && c.IsVisibleInTree())
         {
             Rect2 r = c.GetGlobalRect();
-            output.Add(new { system = "godot", type = c.GetClass().ToString(), name = c.Name.ToString(), x = r.Position.X, y = r.Position.Y, width = r.Size.X, height = r.Size.Y, focused = c.HasFocus(), text = c is Godot.Label label ? label.Text : c is Godot.Button button ? button.Text : null });
+            output.Add(new { system = "godot", type = c.GetClass().ToString(), name = c.Name.ToString(), x = r.Position.X, y = r.Position.Y, width = r.Size.X, height = r.Size.Y, focused = c.HasFocus(), text = c is Godot.Label label ? label.Text : c is Dss.Ui.Kit.IReadOut read ? read.ReadOut : c is Godot.Button button ? button.Text : null });
         }
         foreach (Node child in node.GetChildren()) AddNative(child, output, depth + 1);
     }

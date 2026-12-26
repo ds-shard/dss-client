@@ -10,3 +10,4 @@ build on GUO. RFC-0005 also holds the feature map and the slices this repository
 
 | # | Title | Status |
 | :--- | :--- | :--- |
+| [0001](0001-one-panel.md) | One panel for what is the character's own | Accepted |

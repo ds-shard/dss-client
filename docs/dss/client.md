@@ -310,6 +310,23 @@ it. It opens again where you left it. One too tall for the client's window scrol
 answers in text. It is so under `--agent`, which reads that text, unless you add `--shard-windows`,
 and always in a client that starts on a touch screen.
 
+## The panel
+
+What is your character's own is in one window with a page for each thing: Personagem, Bolsa, Skills,
+Diário, Grupo, Mapa, Labirinto and Opções. "Painel" in the bar at the top opens it where you left it,
+and so does Ctrl+Tab. The names at its left go from page to page, Ctrl+Tab goes to the next and
+Ctrl+Shift+Tab to the one before, and each page has the key that stands beside its name. Esc goes back
+a step and in the end shuts it; the foot of the panel says which keys do something where you are. All
+of it works with the mouse alone and with the keyboard alone. Ctrl+F goes to the search of a page that
+has one.
+
+A page that is still to be made says so, and has a button for the window you know; until then its key
+opens that window too. A page that is done opens in place of the client's window, whoever asks for it.
+What each does is in [`ui/`](ui/README.md).
+
+`--no-panel` after `--` (or `DSS_PANEL=0`) goes without it, and every window is the client's own. It is
+so under `--agent`, which reads those, unless you add `--panel`, and always on a touch screen.
+
 ## The fonts
 
 The client writes in fonts of its own instead of the letters of the client data: what it draws with
@@ -378,7 +395,8 @@ the client's settings.
 
 A window you open by key takes the arrows: they move a gold ring in it, Enter clicks what the ring is
 on, PgUp and PgDn scroll. Space goes from one window to the next and back to the world, and Esc shuts
-the window. A key with Ctrl or Alt, and one you have a macro on, stays the game's.
+the window. A key with Ctrl or Alt, and one you have a macro on, stays the game's, but for the
+panel's own (Ctrl+Tab, Ctrl+F).
 
 `--no-keys` after `--` (or `DSS_KEYS=0`) leaves the keyboard as ClassicUO has it. On a touch
 screen it is off until you ask with `--keys`.

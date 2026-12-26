@@ -748,4 +748,9 @@ foreach (byte sent in new byte[] { 0, 1 })
     Check(Read(font['à']).SequenceEqual(new[] { "###..", ".###.", "..###", ".....", "#####" }), "and a heavy font a heavy one");
 }
 
+// The panel, its pages and the bar of keys: each has its checks in a class of its own in Ui/, found by its name.
+foreach (Type tests in typeof(DssTests.Ui.PanelTests).Assembly.GetTypes()
+    .Where(type => type.Namespace == "DssTests.Ui" && type.Name.EndsWith("Tests")).OrderBy(type => type.Name))
+    tests.GetMethod("Run").Invoke(null, new object[] { (Action<bool, string>) Check });
+
 Console.WriteLine($"dss_tests: {checks} checks passed");

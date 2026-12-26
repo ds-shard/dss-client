@@ -13,7 +13,9 @@ using GUO.Game.UI.Gumps;
 using GUO.Input;
 using GUO.Input.Touch;
 using GUO.Dss.Focus;
+using GUO.Dss.Hud;
 using GUO.Dss.ShardUi;
+using GUO.Dss.Ui;
 using GUO.Utility.Logging;
 
 namespace GUO.Dss.Keys
@@ -172,10 +174,30 @@ namespace GUO.Dss.Keys
             // Whoever clicks has left the keyboard's place in a window: Enter is for the chat again.
             if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left or MouseButton.Right })
                 WindowKeys.Leave();
+            if (e is InputEventKey { Pressed: true, Echo: false } pressed && Shortcut(pressed))
+                return true;
             // The end of a step is told whatever is open by now, or the character would walk on.
             if (e is InputEventKey { Pressed: false } up && Walking.Remove(up.Keycode, out Key arrow))
                 return Arrow(arrow, pressed: false);
             return ShardPane.HandleInput(e) || Handle(e);
+        }
+
+        /// <summary>
+        /// The keys with Ctrl that go from window to window. They work while one types too, so nobody has to
+        /// let go of a search first. A macro of the player's on the same keys comes before them.
+        /// </summary>
+        private static bool Shortcut(InputEventKey key)
+        {
+            if (!key.CtrlPressed || key.AltPressed || key.MetaPressed || !GamePanel.On || World is not { InGame: true } world
+                || world.Macros.FindMacro(GodotInput.ToKeycode(key.Keycode), false, true, key.ShiftPressed) != null)
+                return false;
+            return key.Keycode switch
+            {
+                Key.Tab => GamePanel.Step(key.ShiftPressed ? -1 : 1),
+                Key.F => GamePanel.Look(),
+                Key.K => PaletteWindow.Toggle(),
+                _ => false,
+            };
         }
 
         /// <summary>Takes a key that is this layer's. False when it is the game's.</summary>
@@ -198,7 +220,8 @@ namespace GUO.Dss.Keys
                 return false;
 
             string name = key.Keycode.ToString();
-            if (KeysWindow.Take(name, key.ShiftPressed, key.Echo) || VerbMenu.Take(name) || WindowKeys.Take(name, key.Echo))
+            if (KeysWindow.Take(name, key.ShiftPressed, key.Echo) || VerbMenu.Take(name) || GamePanel.Take(name, key.ShiftPressed, key.Echo)
+                || WindowKeys.Take(name, key.Echo) || HotbarView.Take(name, key.ShiftPressed, key.Echo))
                 return true;
 
             KeyAction action = Map.ActionOf(name, key.ShiftPressed);
@@ -271,6 +294,8 @@ namespace GUO.Dss.Keys
         /// <summary>Does what a key asks. False leaves the key to the game.</summary>
         private static bool Do(World world, KeyAction action)
         {
+            if (GamePanel.Press(action))
+                return true;
             switch (action)
             {
                 case KeyAction.Talk:
@@ -301,14 +326,13 @@ namespace GUO.Dss.Keys
                 case KeyAction.Help:
                     KeysWindow.Toggle();
                     return true;
-                case KeyAction.Essences:
-                    return Ask("[essencias");
+                case KeyAction.Essences: // they are told of with the rest of the progress
+                case KeyAction.Progress:
+                    return Ask("[progresso");
                 case KeyAction.Rumours:
                     return Ask("[boatos");
                 case KeyAction.Labyrinth:
                     return Ask("[labirinto");
-                case KeyAction.Progress:
-                    return Ask("[progresso");
                 case KeyAction.Skills when Skills.SkillsWindow.Shut():
                     return true;
                 default:
@@ -317,7 +341,7 @@ namespace GUO.Dss.Keys
         }
 
         /// <summary>Asks the shard for one of its windows, with the word it listens for.</summary>
-        private static bool Ask(string word)
+        public static bool Ask(string word)
         {
             WindowKeys.Expect();
             GameActions.Say(word, ProfileManager.CurrentProfile.SpeechHue);
