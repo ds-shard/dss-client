@@ -58,8 +58,9 @@ namespace GUO.Dss.Ui.Kit
             var card = new PanelContainer { Theme = UoTheme.Theme, MouseFilter = Control.MouseFilterEnum.Ignore };
             VBoxContainer body = Parts.Column(8);
             Label head = GameFont.Heading(what);
+            head.AddThemeColorOverride("font_color", UoTheme.Ink);
             head.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            head.CustomMinimumSize = new Vector2(Wide - 32, 0);
+            head.CustomMinimumSize = new Vector2(Wide - 36, 0);
             body.AddChild(head);
 
             HBoxContainer row = Parts.Row(6);
@@ -85,10 +86,14 @@ namespace GUO.Dss.Ui.Kit
             card.AddChild(body);
             Set(_amount);
 
+            // Add to the viewport first so children inherit UoTheme before measuring their minimum height.
+            Show(card, Vector2I.One, new Compat.Point());
+            card.Size = new Vector2(Wide, 0);
             var size = new Vector2I(Wide, (int) MathF.Ceiling(card.GetCombinedMinimumSize().Y));
             card.Size = size;
+            Resize(size);
             Vector2 at = Pointer / Math.Max(0.01f, Client.Game.DpiScale) - (Vector2) size / ClientToArt / 2f;
-            Show(card, size, Whole(size, at));
+            MoveTo(Whole(size, at));
         }
 
         /// <summary>A place near the one that is asked for that has all of it on the screen.</summary>

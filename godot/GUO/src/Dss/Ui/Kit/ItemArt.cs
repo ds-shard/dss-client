@@ -28,7 +28,8 @@ namespace GUO.Dss.Ui.Kit
         {
             if (Client.Game.UO.World.OPL.TryGetNameAndData(item.Serial, out string name, out _) && !string.IsNullOrWhiteSpace(name))
                 return name.Trim();
-            return string.IsNullOrWhiteSpace(item.Name) ? item.ItemData.Name?.Trim() ?? "" : item.Name.Trim();
+            string raw = string.IsNullOrWhiteSpace(item.Name) ? item.ItemData.Name : item.Name;
+            return string.IsNullOrWhiteSpace(raw) ? "" : StringHelper.GetPluralAdjustedString(raw.Trim(), item.Amount > 1);
         }
 
         public static Texture2D Of(ItemLook look) => Of(look.Graphic, look.Hue, look.Partial);
