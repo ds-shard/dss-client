@@ -133,6 +133,12 @@ namespace GUO.Game
 
         public static void OpenSkills(World world)
         {
+            // PORT DEVIATION (dss): the shard's own skills, where it has them.
+            if (GUO.Dss.Skills.SkillsWindow.Open())
+            {
+                return;
+            }
+
             StandardSkillsGump skillsGump = UIManager.GetGump<StandardSkillsGump>();
 
             if (skillsGump != null && skillsGump.IsMinimized)
@@ -684,7 +690,11 @@ namespace GUO.Game
                 return;
             }
 
-            Socket.Send_RequestPopupMenu(serial);
+            // PORT DEVIATION (dss): the list of what can be done with a thing in place of the menu.
+            if (!GUO.Dss.Focus.WorldFocus.Clicked(serial))
+            {
+                Socket.Send_RequestPopupMenu(serial);
+            }
         }
 
         public static void ResponsePopupMenu(uint serial, ushort index)

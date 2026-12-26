@@ -77,7 +77,7 @@ namespace GUO.Game.GameObjects
                 );
             }
 
-            // notatree #20: the body scales around this point (Notatree/Body/Mobile.BodyScale.cs).
+            // dss-client #20: the body scales around this point (Dss/Body/Mobile.BodyScale.cs).
             _feetX = drawX;
             _feetY = drawY;
 
@@ -315,7 +315,7 @@ namespace GUO.Game.GameObjects
                         charSitting = true;
                     }
 
-                    _feetX = drawX; // notatree #20: a seat moves the feet
+                    _feetX = drawX; // dss-client #20: a seat moves the feet
                     _feetY = drawY;
                 }
                 else if (hasShadow)
@@ -767,7 +767,7 @@ namespace GUO.Game.GameObjects
 
             SKIP:
 
-            Vector2 corner = owner.ScaledCorner(x, y); // notatree #20
+            Vector2 corner = owner.ScaledCorner(x, y); // dss-client #20
             Vector2 pos = corner;
             float bodyScale = owner.BodyScaleFactor;
 
@@ -868,7 +868,7 @@ namespace GUO.Game.GameObjects
                     int xx = -spriteInfo.Center.X;
 #if GUO_LABS
                     // PORT DEVIATION (GUO): bounded UO+ drops sample this frame's body silhouette.
-                    if (!charIsSitting && owner == owner.World.Player && bodyScale == 1f) // notatree #20: drops know only the unscaled body
+                    if (!charIsSitting && owner == owner.World.Player && bodyScale == 1f) // dss-client #20: drops know only the unscaled body
                         GUO.Labs.Weather.WeatherLab.CollectBody(owner, id, animGroup, dir,
                             weatherUop, frameIndex, mirror, x, y, spriteInfo.UV.Width, spriteInfo.UV.Height, depth + 1f);
 #endif
@@ -881,8 +881,8 @@ namespace GUO.Game.GameObjects
 
                     int right = xx + spriteInfo.UV.Width;
                     int bottom = yy + spriteInfo.UV.Height;
-                    Notatree.Body.BodyScale.ScaleSpan(ref xx, ref right, owner.BodyScalePercent); // notatree #20
-                    Notatree.Body.BodyScale.ScaleSpan(ref yy, ref bottom, owner.BodyScalePercent);
+                    Dss.Body.BodyScale.ScaleSpan(ref xx, ref right, owner.BodyScalePercent); // dss-client #20
+                    Dss.Body.BodyScale.ScaleSpan(ref yy, ref bottom, owner.BodyScalePercent);
 
                     if (xx < owner.FrameInfo.X)
                     {
@@ -1049,7 +1049,7 @@ namespace GUO.Game.GameObjects
                 return false;
             }
 
-            Point mouse = UnscaledMouse(position); // notatree #20: the masks below are unscaled
+            Point mouse = UnscaledMouse(position); // dss-client #20: the masks below are unscaled
 
             bool isHuman = IsHuman;
             bool isGargoyle =

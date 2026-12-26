@@ -6,7 +6,7 @@ paths = [
     "godot/GUO/src/Game/Managers/PartyManager.cs",
     "godot/GUO/src/Game/UI/Gumps/SystemChatControl.cs",
     "godot/GUO/src/Game/World.cs",
-    "notatree-uo:crates/uo-world/src/party.rs",
+    "dss:crates/uo-world/src/party.rs",
 ]
 timeout = 180
 

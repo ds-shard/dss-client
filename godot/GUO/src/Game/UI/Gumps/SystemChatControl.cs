@@ -604,8 +604,8 @@ namespace GUO.Game.UI.Gumps
         {
             int yy = TextBoxControl.Y + y - 20;
             var scale = 1f;
-            // PORT DEVIATION (notatree): the life orb stands where the messages begin.
-            int textX = x + 2 + GUO.Notatree.Hud.OrbHud.ChatIndent(x);
+            // PORT DEVIATION (dss): the life orb stands where the messages begin.
+            int textX = x + 2 + GUO.Dss.Hud.OrbHud.ChatIndent(x);
 
             LinkedListNode<ChatLineTime> last = _textEntries.Last;
 
@@ -920,7 +920,7 @@ namespace GUO.Game.UI.Gumps
                             if (_gump.World.Party.Leader != 0)
                             {
                                 _gump.World.Party.CanLoot = !_gump.World.Party.CanLoot;
-                                // PORT DEVIATION (notatree): ClassicUO tells nobody; the shard decides who may loot.
+                                // PORT DEVIATION (dss): ClassicUO tells nobody; the shard decides who may loot.
                                 NetClient.Socket.Send_PartyChangeLootTypeRequest(_gump.World.Party.CanLoot);
                             }
                             else

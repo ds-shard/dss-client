@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# notatree's APK: every tag exports the Android client (arm64, release build) and leaves the APK on
+# dss-client's APK: every tag exports the Android client (arm64, release build) and leaves the APK on
 # the run's page, under Artifacts. It can also be run by hand (Actions > android-apk > Run workflow).
 #
 # The APK is signed with the owner's key when the repository has its three secrets; see

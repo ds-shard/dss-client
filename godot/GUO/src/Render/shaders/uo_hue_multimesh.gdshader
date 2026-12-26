@@ -32,6 +32,6 @@ void vertex() {
 
 void fragment() {
 	vec4 texel = texture(TEXTURE, UV);
-	NT_SHARP_BODY(texel, TEXTURE, UV) // notatree #20
+	NT_SHARP_BODY(texel, TEXTURE, UV) // dss-client #20
 	COLOR = uo_shade(texel, SCREEN_UV, SCREEN_PIXEL_SIZE);
 }

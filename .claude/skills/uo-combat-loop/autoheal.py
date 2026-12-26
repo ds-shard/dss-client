@@ -21,7 +21,7 @@ events, and the loop scaffolding; the policy below is all that is left.
 
 It replaces auto_healer.sh, which had three problems this does not:
 
-  It shelled out to `notatree status` and `notatree inv` every iteration - a .NET process spawn each
+  It shelled out to `dss status` and `dss inv` every iteration - a .NET process spawn each
   time, 50-100ms of pure overhead per poll. State is read from the file here, at ~4us.
 
   Its bandage-completion grep listed 5 of the 9 messages, missing all three poison cures and one

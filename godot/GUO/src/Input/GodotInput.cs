@@ -474,7 +474,7 @@ namespace GUO.Input
         /// character the unmodified key produces. Everything above ASCII is
         /// two unrelated numbering schemes and has to be listed.
         /// </remarks>
-        private static SDL.SDL_Keycode ToKeycode(Key key)
+        internal static SDL.SDL_Keycode ToKeycode(Key key) // dss: Dss/Keys asks for the player's macros
         {
             if (key >= Key.A && key <= Key.Z)
             {

@@ -571,6 +571,7 @@ namespace GUO.Game
                 {
                     if (
                         UIManager.IsMouseOverWorld
+                        && !GUO.Dss.Focus.WorldFocus.Describes(SelectedObject.Object) // dss: its card says more
                         && SelectedObject.Object is Entity item
                         && _world.OPL.Contains(item)
                     )

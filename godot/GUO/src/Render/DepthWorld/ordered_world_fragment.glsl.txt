@@ -57,7 +57,7 @@ float get_light() {
     return base + ((brightlight * (base - 0.85355339)) - (base - 0.85355339));
 }
 
-// notatree #20: a body at a fractional scale, as sharp_bilinear.gdshaderinc samples it (the
+// dss-client #20: a body at a fractional scale, as sharp_bilinear.gdshaderinc samples it (the
 // reasons are there; change them together). land_normal.xy is the page's texel size.
 bool is_sharp_body() {
     return (int(floor(packed_hue.b * 255.0 + 0.5)) & 0x60) == 0x20;
@@ -106,7 +106,7 @@ void main() {
     else if (slot == 1u) color = textureGrad(art_texture1, uv, uv_dx, uv_dy);
     else if (slot == 2u) color = textureGrad(art_texture2, uv, uv_dx, uv_dy);
     else color = textureGrad(art_texture3, uv, uv_dx, uv_dy);
-    if (is_sharp_body()) color = body_texel(slot, uv_dx, uv_dy); // notatree #20
+    if (is_sharp_body()) color = body_texel(slot, uv_dx, uv_dy); // dss-client #20
     if (color.a == 0.0) discard;
     // ADR-0044 item 5, filtered slots: every drawn texel writes depth, so a
     // filtered texture's soft edge would block the neighbour drawn after it
@@ -123,7 +123,7 @@ void main() {
     float alpha = packed_hue.a;
     bool use_trans = (raw_mode & 0x80) != 0;
     int mode = raw_mode & 0x3F;
-    if (is_sharp_body()) mode = NONE; // notatree #20: body_texel hued it
+    if (is_sharp_body()) mode = NONE; // dss-client #20: body_texel hued it
     // CPU rejects styled water, unsupported modes and non-premultiplied states
     // for the WHOLE frame before this shader is used. No silent shader fallback.
     if (alpha == 0.0) discard;

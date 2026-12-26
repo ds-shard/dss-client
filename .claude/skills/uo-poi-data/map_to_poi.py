@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Convert ClassicUO world-map marker files (UOAM ".map" format) into the grid-indexed POI JSON
-the headless client loads (see godot/GUO/src/Notatree/Agent/Capabilities/Poi/PoiIndex.cs).
+the headless client loads (see godot/GUO/src/Dss/Agent/Capabilities/Poi/PoiIndex.cs).
 
 Source line shape (first line of every file is a bare "3", the UOAM version marker):
 
@@ -24,7 +24,7 @@ names the uo-* skills already use (`closest bank`, `closest moongate`, `closest 
 Usage:
     python3 map_to_poi.py --src <dir of .map files> --out <poi dir> [--grid-size N]
 
-Point NOTATREE_POI_DIR (or --poi-dir=) at --out. Re-run it whenever the marker pack
+Point DSS_POI_DIR (or --poi-dir=) at --out. Re-run it whenever the marker pack
 updates; it regenerates every .json from scratch.
 """
 

@@ -3,9 +3,9 @@ name = "speak"
 tags = ["core"]
 rfcs = ["RFC-0014"]
 paths = [
-    "notatree-uo:crates/uo-world/src/lib.rs",
-    "notatree-uo:crates/uo-protocol/",
-    "notatree-cuo:src/ClassicUO.Client/Notatree/Agent/Files/Narrator.cs",
+    "dss:crates/uo-world/src/lib.rs",
+    "dss:crates/uo-protocol/",
+    "godot/GUO/src/Dss/Agent/Files/Narrator.cs",
 ]
 timeout = 60
 
