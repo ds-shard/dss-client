@@ -332,8 +332,19 @@ namespace GUO.Notatree.Agent
 
                 ctx.Game(_ =>
                 {
-                    UIManager.SystemChat.Mode = ChatMode.Party;
-                    UIManager.SystemChat.OnKeyboardReturn(0, text);
+                    // The box keeps no mode while it is shut, as it is until the player opens it
+                    // (`Notatree/Keys/GameKeys`), so the text would be said out loud.
+                    var chat = UIManager.SystemChat;
+                    bool shut = !chat.IsActive;
+
+                    chat.IsActive = true;
+                    chat.Mode = ChatMode.Party;
+                    chat.OnKeyboardReturn(0, text);
+
+                    if (shut)
+                    {
+                        chat.IsActive = false;
+                    }
                 });
                 ctx.Print($"Entered: /{text}");
             });
