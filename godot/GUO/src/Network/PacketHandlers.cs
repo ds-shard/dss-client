@@ -53,7 +53,7 @@ namespace GUO.Network
         // override (ADR-0038).
         internal bool HasHandler(byte id) => _handlers[id] != null;
 
-        // notatree #4: the agent's narrator wraps a handler at run time (Notatree/Agent/Files/Narrator.cs).
+        // dss-client #4: the agent's narrator wraps a handler at run time (Dss/Agent/Files/Narrator.cs).
         internal OnPacketBufferReader Get(byte id) => _handlers[id];
 
         private byte[] _readingBuffer = new byte[4096];
@@ -4243,7 +4243,7 @@ namespace GUO.Network
                     uint ser = p.ReadUInt32BE();
                     int button = (int)p.ReadUInt32BE();
 
-                    if (GUO.Notatree.Gumps.NativeShardGumps.TryClose(ser, button))
+                    if (GUO.Dss.Gumps.NativeShardGumps.TryClose(ser, button))
                         break;
 
                     LinkedListNode<Gump> first = UIManager.Gumps.First;
@@ -4818,33 +4818,33 @@ namespace GUO.Network
 
                     break;
 
-                case Notatree.Capabilities.CapabilityHandshake.Subcommand: // notatree #2
-                    Notatree.Capabilities.CapabilityHandshake.OnAnswer(ref p);
+                case Dss.Capabilities.CapabilityHandshake.Subcommand: // dss-client #2
+                    Dss.Capabilities.CapabilityHandshake.OnAnswer(ref p);
 
                     break;
 
-                case Notatree.Body.BodyScale.Subcommand: // notatree #20
-                    Notatree.Body.BodyScale.OnUpdate(world, ref p);
+                case Dss.Body.BodyScale.Subcommand: // dss-client #20
+                    Dss.Body.BodyScale.OnUpdate(world, ref p);
 
                     break;
 
-                case Notatree.Miasma.MiasmaFilter.Subcommand: // notatree #21
-                    Notatree.Miasma.MiasmaFilter.OnUpdate(ref p);
+                case Dss.Miasma.MiasmaFilter.Subcommand: // dss-client #21
+                    Dss.Miasma.MiasmaFilter.OnUpdate(ref p);
 
                     break;
 
-                case Notatree.Focus.ThingWire.Subcommand: // notatree: what can be done with a thing
-                    Notatree.Focus.WorldFocus.OnDeeds(ref p);
+                case Dss.Focus.ThingWire.Subcommand: // dss: what can be done with a thing
+                    Dss.Focus.WorldFocus.OnDeeds(ref p);
 
                     break;
 
-                case Notatree.Skills.SkillWire.Subcommand: // notatree #52
-                    Notatree.Skills.SkillSheet.OnNews(world, ref p);
+                case Dss.Skills.SkillWire.Subcommand: // dss-client #52
+                    Dss.Skills.SkillSheet.OnNews(world, ref p);
 
                     break;
 
-                case Notatree.ShardUi.UiWire.UpdateSubcommand: // notatree #40
-                    Notatree.ShardUi.ShardWindows.OnUpdate(world, ref p);
+                case Dss.ShardUi.UiWire.UpdateSubcommand: // dss-client #40
+                    Dss.ShardUi.ShardWindows.OnUpdate(world, ref p);
 
                     break;
 
@@ -6658,7 +6658,7 @@ namespace GUO.Network
             string[] lines
         )
         {
-            if (GUO.Notatree.Gumps.NativeShardGumps.TryOpen(world, sender, gumpID, x, y, layout, lines))
+            if (GUO.Dss.Gumps.NativeShardGumps.TryOpen(world, sender, gumpID, x, y, layout, lines))
                 return null;
 
             List<string> cmdlist = _parser.GetTokens(layout);

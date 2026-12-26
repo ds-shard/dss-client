@@ -1286,7 +1286,7 @@ namespace GUO.Network
             writer.WriteUInt32BE(server);
             writer.WriteUInt32BE((uint) button);
 
-            // notatree #4: a plain button press from the agent has no switches or entries (null);
+            // dss-client #4: a plain button press from the agent has no switches or entries (null);
             // send zero counts for them rather than dereferencing null.
             int switchCount = switches?.Length ?? 0;
 

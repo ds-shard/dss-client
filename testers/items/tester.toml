@@ -1,14 +1,14 @@
 # Pick up, drop and wear items: drops within reach land, a drop too far comes back, and a cap
-# taken from the ground is worn. Needs the shard's own land (not --flat), which a notatree-uo from
+# taken from the ground is worn. Needs the shard's own land (not --flat), which a dss from
 # 2026-12-25 or later (#420) plays.
 name = "items"
 tags = ["items"]
 rfcs = ["RFC-0021"]
 paths = [
-    "notatree-uo:crates/uo-world/src/lib.rs",
-    "notatree-uo:crates/uo-protocol/",
-    "notatree-uo:crates/uo-ecsr/",
-    "notatree-cuo:src/ClassicUO.Client/Notatree/Agent/Commands/CommandEngine.Actions.cs",
+    "dss:crates/uo-world/src/lib.rs",
+    "dss:crates/uo-protocol/",
+    "dss:crates/uo-ecsr/",
+    "godot/GUO/src/Dss/Agent/Commands/CommandEngine.Actions.cs",
 ]
 timeout = 120
 

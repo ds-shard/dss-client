@@ -108,12 +108,13 @@ public partial class Main : Node
 
     public override void _Ready()
     {
+        Dss.Text.Portuguese.Start(); // dss: the shard's language
         Automation.McpHost.Attach(this);
-        Notatree.Agent.AgentNode.Attach(this); // notatree #4
-        Notatree.Hud.OrbHud.Attach(this); // notatree #35
-        Notatree.Focus.WorldFocus.Attach(this); // notatree: what is near, and what can be done with it
-        Notatree.Keys.GameKeys.Attach(this); // notatree: the keyboard
-        Notatree.Skills.SkillSheet.Attach(this); // notatree #52
+        Dss.Agent.AgentNode.Attach(this); // dss-client #4
+        Dss.Hud.OrbHud.Attach(this); // dss-client #35
+        Dss.Focus.WorldFocus.Attach(this); // dss: what is near, and what can be done with it
+        Dss.Keys.GameKeys.Attach(this); // dss: the keyboard
+        Dss.Skills.SkillSheet.Attach(this); // dss-client #52
         if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--hd-content-probe") >= 0) Store.StoreHdProbe.Run();
         if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--realtime-lights-probe") >= 0) Renderer.Lights.RealtimeLightsProbe.Run();
         if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--spell-lighting-probe") >= 0) Renderer.Lights.SpellLightingProbe.Run();

@@ -93,8 +93,8 @@ vec3 get_rgb(float gray, float hue) {
 	return texture(hue_texture, vec2(x_pos, y_pos)).rgb;
 }
 
-// notatree #20: how a body at a fractional scale is sampled; it arrives here already hued.
-#include "res://src/Notatree/Body/sharp_bilinear.gdshaderinc"
+// dss-client #20: how a body at a fractional scale is sampled; it arrives here already hued.
+#include "res://src/Dss/Body/sharp_bilinear.gdshaderinc"
 
 // Upstream's get_light. Written in upstream's order rather than the tidier
 // `mix(base, 0.85355339, 1 - bright)`: the two are equal in real arithmetic and
@@ -146,7 +146,7 @@ vec4 uo_shade(vec4 color, vec2 screen_uv, vec2 screen_pixel_size) {
 	}
 
 	if (nt_sharp_body(packed_hue)) {
-		mode = NONE; // notatree #20: NT_SHARP_BODY hued it
+		mode = NONE; // dss-client #20: NT_SHARP_BODY hued it
 	}
 
 	if (alpha == 0.0) {

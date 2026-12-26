@@ -4,10 +4,10 @@ name = "walk"
 tags = ["core"]
 rfcs = ["RFC-0001"]
 paths = [
-    "notatree-uo:crates/uo-data/",
-    "notatree-uo:crates/uo-world/src/lib.rs",
-    "notatree-uo:crates/uo-ecsr/",
-    "notatree-cuo:src/ClassicUO.Client/Notatree/Agent/Capabilities/Movement/",
+    "dss:crates/uo-data/",
+    "dss:crates/uo-world/src/lib.rs",
+    "dss:crates/uo-ecsr/",
+    "godot/GUO/src/Dss/Agent/Capabilities/Movement/",
 ]
 timeout = 240
 

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Game testers: headless notatree-guo clients on an isolated test shard (notatree-cuo RFC-0002).
+"""Game testers: headless dss-client instances on an isolated test shard (RFC-0002).
 
     launcher   one working directory, account and set of agent files per headless client
     shard      the test shard: boot, stop, replay from the boot checkpoint, the saved world

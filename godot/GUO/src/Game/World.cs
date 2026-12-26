@@ -873,7 +873,7 @@ namespace GUO.Game
             Light.Personal = Light.RealPersonal = 0;
             ClientLockedFeatures.SetFlags(0);
             Party?.Clear();
-            // PORT DEVIATION (notatree): the shard forgets the choice at logout. Not in Party.Clear(),
+            // PORT DEVIATION (dss): the shard forgets the choice at logout. Not in Party.Clear(),
             // which also runs whenever the member list changes.
             if (Party != null) Party.CanLoot = false;
             TargetManager.LastAttack = 0;

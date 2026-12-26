@@ -138,8 +138,8 @@ afterwards rather than trusting the serials you started with.
 
 - **`gear` needs the client binary that has it.** It was added to `CommandEngine.Actions.cs`; a
   client started from an older build answers `unknown command 'gear'`. Rebuild and restart the
-  client, not just `notatree`.
-- **`notatree help` does not list `gear` until `cli/Notatree.Cli.csproj` is rebuilt** - the CLI
+  client, not just `dss`.
+- **`dss help` does not list `gear` until `cli/Dss.Cli.csproj` is rebuilt** - the CLI
   is a separate binary (see `docs/playing.md`). Appending to `/tmp/cuocmd` works regardless.
 - **`no mobile 0x... in view` means exactly that** - they moved out of the ~18-tile window, not
   that the serial is wrong. Re-read `/tmp/cuoworld.json` for their current position.

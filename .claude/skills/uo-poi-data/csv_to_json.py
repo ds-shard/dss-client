@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Convert hand-written CSV point lists into the grid-indexed JSON the client's POI index loads
-(see godot/GUO/src/Notatree/Agent/Capabilities/Poi/PoiIndex.cs). Point NOTATREE_POI_DIR (or the
+(see godot/GUO/src/Dss/Agent/Capabilities/Poi/PoiIndex.cs). Point DSS_POI_DIR (or the
 client's --poi-dir=) at the directory the .json files land in.
 
 CSV format (no header), one row per point, standard CSV quoting:

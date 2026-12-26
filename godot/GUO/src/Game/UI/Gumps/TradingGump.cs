@@ -33,7 +33,7 @@ namespace GUO.Game.UI.Gumps
         private readonly StbTextBox[] _myCoinsEntries = new StbTextBox[2];
         private readonly string _name;
 
-        // PORT DEVIATION (notatree #4): the agent reads the other trader's name.
+        // PORT DEVIATION (dss-client #4): the agent reads the other trader's name.
         /// <summary>The other trader's name, as sent by the server.</summary>
         public string Name => _name;
 

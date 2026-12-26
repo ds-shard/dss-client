@@ -12,6 +12,7 @@ from pathlib import Path
 from .launcher import ClientError, build_client, default_uo_directory
 from .runner import RunOptions, discover, run_all, select
 from .shard import ShardError, server_command
+from .stand_in import make
 
 
 def main(argv=None) -> int:
@@ -23,10 +24,13 @@ def main(argv=None) -> int:
     ap.add_argument("names", nargs="*", help="testers to run (default: all but `example`)")
     ap.add_argument("--tag", action="append", default=[], help="run the testers with this tag")
     ap.add_argument("--list", action="store_true", help="list the testers and exit")
-    ap.add_argument("--server", help="command that runs uo-server (default: $NOTATREE_UO_SERVER, "
-                    "or target/debug/uo-server of $NOTATREE_UO or ../notatree-uo)")
+    ap.add_argument("--server", help="command that runs uo-server (default: $DSS_SERVER, "
+                    "or target/debug/uo-server of $DSS_HOME or ../dss)")
     ap.add_argument("--uo-directory", default=None,
                     help="UO client data for the clients (default: UO_CLIENT_DATA of the launchers)")
+    ap.add_argument("--stand-in", action="store_true",
+                    help="play on client data made for this run, with nothing of EA's "
+                    "(testers/stand_in.py), in place of an install of the game")
     ap.add_argument("--flat", action="store_true",
                     help="run the shard on a flat world instead of the client data's terrain")
     ap.add_argument("--dir", type=Path, help="where the runs go (default: a new temporary dir)")
@@ -43,12 +47,17 @@ def main(argv=None) -> int:
         for tester in discover():
             print(f"{tester.name:20} {','.join(tester.tags):12} {' '.join(tester.rfcs)}")
         return 0
+    if args.stand_in and args.uo_directory:
+        print("error: --stand-in makes the client data, so --uo-directory has no use",
+              file=sys.stderr)
+        return 2
     if not testers:
         print("no tester selected", file=sys.stderr)
         return 2
 
     try:
-        args.uo_directory = args.uo_directory or default_uo_directory()
+        if not args.stand_in:
+            args.uo_directory = args.uo_directory or default_uo_directory()
         server = server_command(args.server)
         if not args.no_build:
             print("building the client...", flush=True)
@@ -57,9 +66,11 @@ def main(argv=None) -> int:
         print(f"error: {err}", file=sys.stderr)
         return 2
 
-    base = args.dir or Path(tempfile.mkdtemp(prefix="notatree-testers-"))
+    base = args.dir or Path(tempfile.mkdtemp(prefix="dss-testers-"))
     base = base / time.strftime("%Y%m%d-%H%M%S")
     print(f"runs in {base}", flush=True)
+    if args.stand_in:
+        args.uo_directory = str(make(base / "stand-in").resolve())
     options = RunOptions(
         server=server,
         uo_directory=args.uo_directory,
