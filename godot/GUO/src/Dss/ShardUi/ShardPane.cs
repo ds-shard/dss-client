@@ -317,6 +317,11 @@ namespace GUO.Dss.ShardUi
                     return false;
                 if (typing != null)
                     typing._viewport.GuiReleaseFocus();
+                else if (Hand.Full)
+                {
+                    Hand.PutBack();
+                    Hand.Empty();
+                }
                 else if (Panes.FindLast(pane => !pane.Stays) is { } front)
                     front.CloseByPlayer();
                 else
@@ -350,6 +355,9 @@ namespace GUO.Dss.ShardUi
         {
             Raise();
             if (press.ButtonIndex == MouseButton.Right)
+                return;
+            // Dropping an item picked up earlier (such as from AmountPane) happens on release: do not drag the window or press what lies underneath.
+            if (press.ButtonIndex == MouseButton.Left && Hand.Full)
                 return;
             if (press.ButtonIndex == MouseButton.Left && !OnControl(press.Position))
             {
