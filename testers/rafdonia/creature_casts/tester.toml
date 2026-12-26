@@ -1,0 +1,69 @@
+# Creatures of the first floor that cast (RFC-0033 §3.3): the glow of the wind-up, what flies or
+# falls, and what it does, for a goblin, a gnome and a ghoul. The three are the tester's own, weak
+# ones by a landing with no nest near: a kind casts by its name, whatever it is made of.
+name = "creature_casts"
+tags = ["rafdonia"]
+rfcs = ["RFC-0029", "RFC-0033"]
+paths = [
+    "notatree-uo:crates/uo-world/src/creature_casts.rs",
+    "notatree-uo:crates/uo-world/src/essences.rs",
+    "notatree-uo:crates/uo-world/src/fight_numbers.rs",
+    "godot/GUO/src/Notatree/Agent/Files/Narrator.cs",
+    "testers/rafdonia/explorer.py",
+]
+timeout = 240
+
+[[clients]]
+account = "explorer"
+password = "explorer"
+character = "Explorer"
+
+[shard]
+config = '''
+rafdonia_seed = 20
+labyrinth_landing = [136, 140]
+
+[[creatures]]
+name = "a goblin"
+body = 0x11
+facet = 1
+x = 158
+y = 140
+range = 0
+count = 1
+temper = "aggressive"
+hits = 5
+str = 10
+dex = 10
+int = 10
+damage = [1, 1]
+
+[[creatures]]
+name = "a gnome"
+body = 0x33
+facet = 1
+x = 136
+y = 162
+range = 0
+count = 1
+hits = 15
+str = 10
+dex = 10
+int = 10
+damage = [1, 1]
+
+[[creatures]]
+name = "a ghoul"
+body = 0x99
+facet = 1
+x = 114
+y = 140
+range = 0
+count = 1
+temper = "aggressive"
+hits = 20
+str = 10
+dex = 10
+int = 10
+damage = [1, 1]
+'''

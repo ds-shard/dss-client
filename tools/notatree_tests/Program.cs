@@ -657,4 +657,77 @@ foreach (byte sent in new byte[] { 0, 1 })
     Check(SkillWords.Next<SkillLayer>(null) == SkillLayer.Trunk && SkillWords.Next<SkillLayer>(SkillLayer.Specialty) == null && SkillBook.Points(5) == "0,5", "a filter goes round");
 }
 
+// The interface in Portuguese: every text GUO has by name, written from the English it has today.
+{
+    static string Source([System.Runtime.CompilerServices.CallerFilePath] string here = "") =>
+        Path.Combine(Path.GetDirectoryName(here), "../../godot/GUO/src");
+    static string[] Holes(string text) =>
+        System.Text.RegularExpressions.Regex.Matches(text, @"\{[^}]*\}|%\d").Select(m => m.Value).Distinct().Order().ToArray();
+    static (bool, bool) Edges(string text) => (text.StartsWith(' '), text.EndsWith(' '));
+
+    using Stream json = File.OpenRead(Path.Combine(Source(), "Notatree/Text/pt-BR.json"));
+    TextTable table = TextTable.Read(json);
+    foreach (string set in new[] { "ResGumps", "ResGeneral", "ResErrorMessages" })
+    {
+        var english = System.Xml.Linq.XDocument.Load(Path.Combine(Source(), $"Resources/embedded/{set}.resx")).Root.Elements("data")
+            .ToDictionary(e => e.Attribute("name").Value, e => e.Element("value").Value);
+        Check(english.Keys.Order().SequenceEqual(table.Sets[set].Keys.Order()),
+            $"{set} has the texts GUO has; not these: {string.Join(", ", english.Keys.Except(table.Sets[set].Keys).Concat(table.Sets[set].Keys.Except(english.Keys)))}");
+        foreach ((string name, TextTable.Entry text) in table.Sets[set])
+        {
+            Check(text.English == english[name], $"{set}.{name} was written from another English: \"{english[name]}\" today");
+            Check(text.Portuguese.Length > 0 && Holes(text.Portuguese).SequenceEqual(Holes(text.English)) && Edges(text.Portuguese) == Edges(text.English),
+                $"{set}.{name} keeps what is filled in, and the space at its ends");
+        }
+    }
+    Check(table.Clilocs[3000129] == "Diário" && table.Clilocs.Values.All(text => text.Trim().Length > 0), "and texts by number");
+}
+
+// The accented letters a classic font lacks are drawn from its plain ones; the ones it has stay.
+{
+    static AccentedLetters.Glyph Draw(params string[] rows) =>
+        new(rows[0].Length, rows.Length, string.Concat(rows).Select(c => (ushort) (c == '.' ? 0 : c)).ToArray());
+    static string[] Read(AccentedLetters.Glyph g) =>
+        Enumerable.Range(0, g.Height).Select(y => string.Concat(g.Data.Skip(y * g.Width).Take(g.Width).Select(p => p == 0 ? '.' : (char) p))).ToArray();
+    static Dictionary<char, AccentedLetters.Glyph> Fill(Dictionary<char, AccentedLetters.Glyph> font, out int made, int drop = 0)
+    {
+        made = AccentedLetters.Into(drop, c => font.GetValueOrDefault(c), (c, g) => font[c] = g);
+        return font;
+    }
+
+    var font = Fill(new()
+    {
+        ['o'] = Draw("...", "...", "...", "###", "#.#", "###", "...", "..."),
+        ['i'] = Draw("...", ".#.", "...", ".#.", ".#.", ".#.", "...", "..."),
+        ['c'] = Draw("...", "...", "...", "###", "#..", "###", "...", "..."),
+        ['ê'] = Draw("...", "xxx"),
+        ['e'] = Draw("###", "..."),
+        ['é'] = Draw("...", "...", "xxx"),
+        ['E'] = Draw("...", "...", "...", "###"),
+        ['U'] = Draw("...", "...", "...", "#.#"),
+        ['Ê'] = Draw("...", "...", "...", "xxx"),
+    }, out int made);
+    Check(Read(font['ó']).SequenceEqual(new[] { ".##", "##.", "...", "###", "#.#", "###", "...", "..." }), "a mark goes over the letter, a row above it");
+    Check(Read(font['í']).SequenceEqual(new[] { ".##", "##.", "...", ".#.", ".#.", ".#.", "...", "..." }), "an i gives it the place of its dot");
+    Check(Read(font['ç']).SequenceEqual(new[] { "...", "...", "...", "###", "#..", "###", ".#.", "..#" }), "a cedilla goes under it, as far as there is room");
+    Check(Read(font['Ê']).SequenceEqual(new[] { "...", "...", "...", "xxx" }) && !font.ContainsKey('á') && !font.ContainsKey('Ó'), "a letter the font has stays, and none is made from nothing");
+    Check(Read(font['é']).SequenceEqual(new[] { "###", "..." }) && Read(font['ê']).SequenceEqual(new[] { "###", "..." }), "but when a small one hangs below the line, all the small ones are drawn");
+    Check(made == font.Count - 7, "and it says how many it made");
+    font = Fill(new() { ['E'] = Draw("...", "...", "###"), ['O'] = Draw("...", "...", "#.#"), ['É'] = Draw("...", "xxx", "xxx"), ['Õ'] = Draw("xxx", "...", "...") }, out _);
+    Check(Read(font['É']).SequenceEqual(new[] { ".##", "##.", "###" }), "a capital that is another letter's goes with the one that is off the line");
+    font = Fill(new() { ['o'] = Draw("...", "###"), ['i'] = Draw("###", "..."), ['e'] = Draw("###") }, out _, drop: 1);
+    Check(!font.ContainsKey('í') && !font.ContainsKey('é') && !font.ContainsKey('ó'), "and a letter that has no room is left alone");
+    font = Fill(new() { ['u'] = Draw("...", "...", "#.#", "###", "..."), ['U'] = Draw("...", "...", "#.#", "###", "...") }, out _, drop: 1);
+    Check(Read(font['ú']).SequenceEqual(new[] { ".##", "##.", "...", "#.#", "###" }) && Read(font['Ú']).SequenceEqual(new[] { ".##", "##.", "#.#", "###", "..." }),
+        "a small letter goes down with the others");
+
+    font = Fill(new()
+    {
+        ['a'] = Draw(".....", ".....", ".....", ".....", "#####", "#+++#", "#####"),
+    }, out _);
+    Check(Read(font['á']).SequenceEqual(new[] { ".....", ".####", "##++#", "#++##", "#####", "#+++#", "#####" }), "an outlined letter gets an outlined mark");
+    font = Fill(new() { ['O'] = Draw(new string('#', 13)), ['a'] = Draw(".....", ".....", ".....", ".....", "#####") }, out _);
+    Check(Read(font['à']).SequenceEqual(new[] { "###..", ".###.", "..###", ".....", "#####" }), "and a heavy font a heavy one");
+}
+
 Console.WriteLine($"notatree_tests: {checks} checks passed");

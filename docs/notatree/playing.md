@@ -357,7 +357,7 @@ its own routes (it treats doors as passable) but execution is still one step at 
 `Walk`, so the CLI moves the character exactly the way the game window does.
 
 **Don't change `Output` line shapes.** The `uo-*` skills grep for them (`*** Entered the world!
-***`, `[CONTAINER]`, `[SHOP]`, `[SKILL]`, `[BOOK]`, `Swing:`).
+***`, `[CONTAINER]`, `[SHOP]`, `[EFFECT]`, `[SKILL]`, `[BOOK]`, `Swing:`).
 
 **Prefer observing over instrumenting.** `Narrator` wraps packet handlers at runtime rather than
 editing them, and the state file reads `TargetManager` per frame rather than hooking each CLI

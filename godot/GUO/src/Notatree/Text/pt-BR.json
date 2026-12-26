@@ -1,0 +1,3002 @@
+{
+ "ResErrorMessages": {
+  "IncorrectPassword": {
+   "en": "Incorrect password",
+   "pt": "Senha incorreta"
+  },
+  "CharacterDoesNotExist": {
+   "en": "This character does not exist anymore.  You will have to recreate it.",
+   "pt": "Este personagem não existe mais. Você terá que criar outro."
+  },
+  "CharacterAlreadyExists": {
+   "en": "This character already exists.\nPlaying...",
+   "pt": "Este personagem já existe.\nEntrando..."
+  },
+  "ClientCouldNotAttachToServer": {
+   "en": "The client could not attach to the game server. It must have been taken down, please wait a few minutes and try again.",
+   "pt": "Não deu para entrar no servidor do jogo. Ele deve ter saído do ar: espere alguns minutos e tente de novo."
+  },
+  "AnotherCharacterOnline": {
+   "en": "Another character from this account is currently online in this world.  You must either log in as that character or wait for it to time out.",
+   "pt": "Outro personagem desta conta está no mundo agora. Entre com ele ou espere até que ele saia."
+  },
+  "ErrorInSynchronization": {
+   "en": "An error has occurred in the synchronization between the login servers and this world.  Please close your client and try again.",
+   "pt": "O servidor de entrada e este mundo se desencontraram. Feche o jogo e tente de novo."
+  },
+  "IdleTooLong": {
+   "en": "You have been idle for too long.  If you do not do anything in the next minute, you will be logged out.",
+   "pt": "Faz tempo que você não faz nada. Se continuar assim por mais um minuto, você sairá do mundo."
+  },
+  "CouldNotAttachServer": {
+   "en": "Could not attach to game server.",
+   "pt": "Não deu para entrar no servidor do jogo."
+  },
+  "CharacterTransferInProgress": {
+   "en": "Character transfer in progress.",
+   "pt": "Este personagem está sendo transferido."
+  },
+  "CharacterPasswordInvalid": {
+   "en": "That character password is invalid.",
+   "pt": "A senha deste personagem não é válida."
+  },
+  "ThatCharacterDoesNotExist": {
+   "en": "That character does not exist.",
+   "pt": "Esse personagem não existe."
+  },
+  "ThatCharacterIsBeingPlayed": {
+   "en": "That character is being played right now.",
+   "pt": "Esse personagem está em jogo neste momento."
+  },
+  "CharacterIsNotOldEnough": {
+   "en": "That character is not old enough to delete. The character must be 7 days old before it can be deleted.",
+   "pt": "Esse personagem é novo demais para ser apagado. Só dá para apagar depois de 7 dias."
+  },
+  "CharacterIsQueuedForBackup": {
+   "en": "That character is currently queued for backup and cannot be deleted.",
+   "pt": "Esse personagem está na fila da cópia de segurança e não pode ser apagado agora."
+  },
+  "CouldntCarryOutYourRequest": {
+   "en": "Couldn't carry out your request.",
+   "pt": "Não deu para atender o seu pedido."
+  },
+  "YouCanNotPickThatUp": {
+   "en": "You can not pick that up.",
+   "pt": "Não dá para pegar isso."
+  },
+  "ThatIsTooFarAway": {
+   "en": "That is too far away.",
+   "pt": "Isso está longe demais."
+  },
+  "ThatIsOutOfSight": {
+   "en": "That is out of sight.",
+   "pt": "Isso está fora de vista."
+  },
+  "ThatItemDoesNotBelongToYou": {
+   "en": "That item does not belong to you.  You'll have to steal it.",
+   "pt": "Isso não é seu. Para levar, só roubando."
+  },
+  "YouAreAlreadyHoldingAnItem": {
+   "en": "You are already holding an item.",
+   "pt": "Você já está segurando um item."
+  },
+  "IncorrectNamePassword": {
+   "en": "Incorrect name/password.",
+   "pt": "Nome ou senha incorretos."
+  },
+  "SomeoneIsAlreadyUsingThisAccount": {
+   "en": "Someone is already using this account.",
+   "pt": "Alguém já está usando esta conta."
+  },
+  "YourAccountHasBeenBlocked": {
+   "en": "Your account has been blocked.",
+   "pt": "Sua conta foi bloqueada."
+  },
+  "YourAccountCredentialsAreInvalid": {
+   "en": "Your account credentials are invalid.",
+   "pt": "Os dados da sua conta não são válidos."
+  },
+  "CommunicationProblem": {
+   "en": "Communication problem.",
+   "pt": "Problema de comunicação."
+  },
+  "TheIGRConcurrencyLimitHasBeenMet": {
+   "en": "The IGR concurrency limit has been met.",
+   "pt": "O limite de acessos simultâneos da lan house foi atingido."
+  },
+  "TheIGRTimeLimitHasBeenMet": {
+   "en": "The IGR time limit has been met.",
+   "pt": "O limite de tempo da lan house foi atingido."
+  },
+  "GeneralIGRAuthenticationFailure": {
+   "en": "General IGR authentication failure.",
+   "pt": "A lan house não conseguiu confirmar o seu acesso."
+  },
+  "CouldntConnectToUO": {
+   "en": "Couldn't connect to Ultima Online.  Please try again in a few moments.",
+   "pt": "Não deu para conectar ao jogo. Tente de novo daqui a pouco."
+  },
+  "ClientPathIsNotAValidUODirectory": {
+   "en": "'{0}' is not a valid UO directory",
+   "pt": "'{0}' não é uma pasta válida do UO"
+  },
+  "NameIsInvalid": {
+   "en": "Invalid name",
+   "pt": "Nome inválido"
+  }
+ },
+ "ResGeneral": {
+  "BlackPearl": {
+   "en": "Black Pearl",
+   "pt": "Pérola negra"
+  },
+  "Bloodmoss": {
+   "en": "Bloodmoss",
+   "pt": "Musgo de sangue"
+  },
+  "Garlic": {
+   "en": "Garlic",
+   "pt": "Alho"
+  },
+  "Ginseng": {
+   "en": "Ginseng",
+   "pt": "Ginseng"
+  },
+  "MandrakeRoot": {
+   "en": "Mandrake Root",
+   "pt": "Raiz de mandrágora"
+  },
+  "Nightshade": {
+   "en": "Nightshade",
+   "pt": "Beladona"
+  },
+  "SulfurousAsh": {
+   "en": "Sulfurous Ash",
+   "pt": "Cinza sulfurosa"
+  },
+  "SpidersSilk": {
+   "en": "Spiders Silk",
+   "pt": "Seda de aranha"
+  },
+  "GraveDust": {
+   "en": "Grave Dust",
+   "pt": "Pó de sepultura"
+  },
+  "BatWing": {
+   "en": "Bat Wing",
+   "pt": "Asa de morcego"
+  },
+  "DaemonBlood": {
+   "en": "Daemon Blood",
+   "pt": "Sangue de demônio"
+  },
+  "NoxCrystal": {
+   "en": "Nox Crystal",
+   "pt": "Cristal de nox"
+  },
+  "PigIron": {
+   "en": "Pig Iron",
+   "pt": "Ferro-gusa"
+  },
+  "ThisMayFlagYouCriminal": {
+   "en": "This may flag\nyou criminal!",
+   "pt": "Isso pode ser\nconsiderado crime!"
+  },
+  "GrabBagNotFound": {
+   "en": "Grab Bag not found, setting to Backpack.",
+   "pt": "A bolsa de coleta sumiu; os itens vão para a mochila."
+  },
+  "Ouch": {
+   "en": "Ouch!",
+   "pt": "Ai!"
+  },
+  "CurrentDateTimeNowIs0": {
+   "en": "Current DateTime.Now is {0}",
+   "pt": "Agora são {0}"
+  },
+  "ItemID0Hue1": {
+   "en": "Item ID: {0}\nHue: {1}",
+   "pt": "ID do item: {0}\nCor: {1}"
+  },
+  "Hits": {
+   "en": "Hits",
+   "pt": "Vida"
+  },
+  "Mana": {
+   "en": "Mana",
+   "pt": "Mana"
+  },
+  "Stam": {
+   "en": "Stam",
+   "pt": "Fôlego"
+  },
+  "Weight": {
+   "en": "Weight",
+   "pt": "Peso"
+  },
+  "Paperdoll": {
+   "en": "Paperdoll",
+   "pt": "Personagem"
+  },
+  "Options": {
+   "en": "Options",
+   "pt": "Opções"
+  },
+  "Journal": {
+   "en": "Journal",
+   "pt": "Diário"
+  },
+  "Backpack": {
+   "en": "Backpack",
+   "pt": "Mochila"
+  },
+  "Radar": {
+   "en": "Radar",
+   "pt": "Radar"
+  },
+  "Bow": {
+   "en": "Bow",
+   "pt": "Curvar-se"
+  },
+  "Salute": {
+   "en": "Salute",
+   "pt": "Saudar"
+  },
+  "EmoteChar": {
+   "en": "*",
+   "pt": "*"
+  },
+  "AlwaysRunIsNowOn": {
+   "en": "Always run is now on.",
+   "pt": "Correr sempre: ligado."
+  },
+  "AlwaysRunIsNowOff": {
+   "en": "Always run is now off.",
+   "pt": "Correr sempre: desligado."
+  },
+  "TargetSystemNotImplemented": {
+   "en": "[WARN] - TargetSystem On/Off not implemented",
+   "pt": "[AVISO] - Ligar e desligar o sistema de alvos ainda não existe"
+  },
+  "ClientViewRangeIsNow0": {
+   "en": "ClientViewRange is now {0}.",
+   "pt": "O alcance da visão agora é {0}."
+  },
+  "TargetAnItemToGrabIt": {
+   "en": "Target an Item to grab it.",
+   "pt": "Escolha o item que quer pegar."
+  },
+  "Target0": {
+   "en": "Target: {0}",
+   "pt": "Alvo: {0}"
+  },
+  "EntityNotFound": {
+   "en": "Entity not found.",
+   "pt": "Não encontrado."
+  },
+  "NotSeeing": {
+   "en": "<not seeing>",
+   "pt": "<fora de vista>"
+  },
+  "NoName": {
+   "en": "No name",
+   "pt": "Sem nome"
+  },
+  "CannotDeleteThisGroup": {
+   "en": "Cannot delete this group.",
+   "pt": "Não dá para apagar este grupo."
+  },
+  "Combat": {
+   "en": "Combat",
+   "pt": "Combate"
+  },
+  "TradeSkills": {
+   "en": "Trade Skills",
+   "pt": "Ofícios"
+  },
+  "Magic": {
+   "en": "Magic",
+   "pt": "Magia"
+  },
+  "Wilderness": {
+   "en": "Wilderness",
+   "pt": "Natureza"
+  },
+  "Thieving": {
+   "en": "Thieving",
+   "pt": "Ladinagem"
+  },
+  "Bard": {
+   "en": "Bard",
+   "pt": "Bardo"
+  },
+  "Miscellaneous": {
+   "en": "Miscellaneous",
+   "pt": "Diversos"
+  },
+  "YouAreAlreadyIgnoringMaximum": {
+   "en": "You are already ignoring the maximum number of people.",
+   "pt": "Você já ignora o máximo de pessoas possível."
+  },
+  "YouAreAlreadyIgnoring1": {
+   "en": "You are already ignoring %1.",
+   "pt": "Você já ignora %1."
+  },
+  "YouAreNowIgnoring1": {
+   "en": "You are now ignoring %1.",
+   "pt": "Agora você ignora %1."
+  },
+  "YouAreNoLongerIgnoring1": {
+   "en": "You are no longer ignoring %1.",
+   "pt": "Você não ignora mais %1."
+  },
+  "YouAreNotIgnoring1": {
+   "en": "You are not ignoring %1.",
+   "pt": "Você não ignora %1."
+  },
+  "YouAreNoLongerIgnoringAnyone": {
+   "en": "You are no longer ignoring anyone.",
+   "pt": "Você não ignora mais ninguém."
+  },
+  "ThatIsNotAValidConferenceName": {
+   "en": "That is not a valid conference name.",
+   "pt": "Esse nome não serve para uma sala."
+  },
+  "ThereIsAlreadyAConference": {
+   "en": "There is already a conference of that name.",
+   "pt": "Já existe uma sala com esse nome."
+  },
+  "YouMustHaveOperatorStatus": {
+   "en": "You must have operator status to do this.",
+   "pt": "Só quem opera o bate-papo pode fazer isso."
+  },
+  "Conference1RenamedTo2": {
+   "en": "Conference %1 renamed to %2.",
+   "pt": "A sala %1 agora se chama %2."
+  },
+  "YouMustBeInAConference": {
+   "en": "You must be in a conference to do this. To join a conference, select one from the Conference menu.",
+   "pt": "Para fazer isso, entre em uma sala. Escolha uma no menu de salas."
+  },
+  "ThereIsNoPlayerNamed1": {
+   "en": "There is no player named '%1'.",
+   "pt": "Ninguém se chama '%1'."
+  },
+  "ThereIsNoConferenceNamed1": {
+   "en": "There is no conference named '%1'.",
+   "pt": "Nenhuma sala se chama '%1'."
+  },
+  "ThatIsNotTheCorrectPassword": {
+   "en": "That is not the correct password.",
+   "pt": "A senha não é essa."
+  },
+  "HasChosenToIgnoreYou": {
+   "en": "%1 has chosen to ignore you. None of your messages to them will get through.",
+   "pt": "%1 ignora você. Suas mensagens não vão chegar."
+  },
+  "NotGivenYouSpeakingPrivileges": {
+   "en": "The moderator of this conference has not given you speaking privileges.",
+   "pt": "Quem modera esta sala não deu voz a você."
+  },
+  "YouCanNowReceivePM": {
+   "en": "You can now receive private messages.",
+   "pt": "Agora você recebe mensagens privadas."
+  },
+  "YouWillNoLongerReceivePM": {
+   "en": "You will no longer receive private messages. Those who send you a message will be notified that you are blocking incoming messages.",
+   "pt": "Você não recebe mais mensagens privadas. Quem escrever para você saberá disso."
+  },
+  "YouAreShowingYourCharName": {
+   "en": "You are now showing your character name to any players who inquire with the whois command.",
+   "pt": "Quem usar o comando whois vai ver o nome do seu personagem."
+  },
+  "YouAreNotShowingYourCharName": {
+   "en": "You are no longer showing your character name to any players who inquire with the whois command.",
+   "pt": "Quem usar o comando whois não vai mais ver o nome do seu personagem."
+  },
+  "IsRemainingAnonymous": {
+   "en": "%1 is remaining anonymous.",
+   "pt": "%1 prefere não dizer quem é."
+  },
+  "HasChosenToNotReceivePM": {
+   "en": "%1 has chosen to not receive private messages at the moment.",
+   "pt": "%1 não está recebendo mensagens privadas no momento."
+  },
+  "IsKnownInTheLandsOfBritanniaAs2": {
+   "en": "%1 is known in the lands of Britannia as %2.",
+   "pt": "No mundo, %1 atende pelo nome de %2."
+  },
+  "HasBeenKickedOutOfTheConference": {
+   "en": "%1 has been kicked out of the conference.",
+   "pt": "%1 teve que sair da sala."
+  },
+  "AConferenceModeratorKickedYou": {
+   "en": "%1, a conference moderator, has kicked you out of the conference.",
+   "pt": "%1, que modera a sala, tirou você dela."
+  },
+  "YouAreAlreadyInTheConference1": {
+   "en": "You are already in the conference '%1'.",
+   "pt": "Você já está na sala '%1'."
+  },
+  "IsNoLongerAConferenceModerator": {
+   "en": "%1 is no longer a conference moderator.",
+   "pt": "%1 não modera mais a sala."
+  },
+  "IsNowAConferenceModerator": {
+   "en": "%1 is now a conference moderator.",
+   "pt": "%1 agora modera a sala."
+  },
+  "HasRemovedYouFromModerators": {
+   "en": "%1 has removed you from the list of conference moderators.",
+   "pt": "%1 tirou você da moderação da sala."
+  },
+  "HasMadeYouAConferenceModerator": {
+   "en": "%1 has made you a conference moderator.",
+   "pt": "%1 colocou você na moderação da sala."
+  },
+  "NoLongerHasSpeakingPrivileges": {
+   "en": "%1 no longer has speaking privileges in this conference.",
+   "pt": "%1 não tem mais voz nesta sala."
+  },
+  "NowHasSpeakingPrivileges": {
+   "en": "%1 now has speaking privileges in this conference.",
+   "pt": "%1 agora tem voz nesta sala."
+  },
+  "RemovedYourSpeakingPrivileges": {
+   "en": "%1, a conference moderator, has removed your speaking privileges for this conference.",
+   "pt": "%1, que modera a sala, tirou a sua voz."
+  },
+  "GrantedYouSpeakingPrivileges": {
+   "en": "%1, a conference moderator, has granted you speaking privileges in this conference.",
+   "pt": "%1, que modera a sala, deu voz a você."
+  },
+  "EveryoneWillHaveSpeakingPrivs": {
+   "en": "From now on, everyone in the conference will have speaking privileges by default.",
+   "pt": "De agora em diante, todos entram na sala com voz."
+  },
+  "ModeratorsWillHaveSpeakingPrivs": {
+   "en": "From now on, only moderators will have speaking privileges in this conference by default.",
+   "pt": "De agora em diante, só a moderação entra na sala com voz."
+  },
+  "PasswordToTheConferenceChanged": {
+   "en": "The password to the conference has been changed.",
+   "pt": "A senha da sala mudou."
+  },
+  "TheConferenceNamed1IsFull": {
+   "en": "Sorry--the conference named '%1' is full and no more players are allowed in.",
+   "pt": "A sala '%1' está cheia, e não cabe mais ninguém."
+  },
+  "YouAreBanning1FromThisConference": {
+   "en": "You are banning %1 from this conference.",
+   "pt": "Você está banindo %1 desta sala."
+  },
+  "BannedYouFromTheConference": {
+   "en": "%1, a conference moderator, has banned you from the conference.",
+   "pt": "%1, que modera a sala, baniu você dela."
+  },
+  "YouHaveBeenBanned": {
+   "en": "You have been banned from this conference.",
+   "pt": "Baniram você desta sala."
+  },
+  "YourUODirectoryIsInvalid": {
+   "en": "Your Ultima Online directory seems to be invalid.\nDownload the official Launcher to setup and run your game.\n\nLink: classicuo.eu",
+   "pt": "A pasta do Ultima Online parece inválida.\nBaixe o Launcher oficial para preparar e abrir o jogo.\n\nLink: classicuo.eu"
+  },
+  "YourUOClientVersionIsInvalid": {
+   "en": "Your Ultima Online client version seems to be invalid.\nDownload the official Launcher to setup and run your game.\n\nLink: classicuo.eu",
+   "pt": "A versão do cliente do Ultima Online parece inválida.\nBaixe o Launcher oficial para preparar e abrir o jogo.\n\nLink: classicuo.eu"
+  },
+  "ClassicUOLink": {
+   "en": "https://classicuo.eu",
+   "pt": "https://classicuo.eu"
+  },
+  "ItBeginsToRain": {
+   "en": "It begins to rain.",
+   "pt": "Começa a chover."
+  },
+  "AFierceStormApproaches": {
+   "en": "A fierce storm approaches.",
+   "pt": "Uma tempestade feroz se aproxima."
+  },
+  "ItBeginsToSnow": {
+   "en": "It begins to snow.",
+   "pt": "Começa a nevar."
+  },
+  "AStormIsBrewing": {
+   "en": "A storm is brewing.",
+   "pt": "Uma tempestade está se formando."
+  },
+  "Your0HasChangedBy1ItIsNow2": {
+   "en": "Your {0} has changed by {1}.  It is now {2}",
+   "pt": "Sua {0} mudou em {1}. Agora é {2}"
+  },
+  "Dexterity": {
+   "en": "dexterity",
+   "pt": "destreza"
+  },
+  "Intelligence": {
+   "en": "intelligence",
+   "pt": "inteligência"
+  },
+  "Strength": {
+   "en": "strength",
+   "pt": "força"
+  },
+  "Decreased": {
+   "en": "decreased",
+   "pt": "diminuiu"
+  },
+  "Increased": {
+   "en": "increased",
+   "pt": "aumentou"
+  },
+  "YourSkillIn0Has1By2ItIsNow3": {
+   "en": "Your skill in {0} has {1} by {2:F1}.  It is now {3:F1}.",
+   "pt": "Sua skill em {0} {1} {2:F1}. Agora é {3:F1}."
+  },
+  "YouHaveJoinedThe0Channel": {
+   "en": "You have joined the '{0}' channel.",
+   "pt": "Você entrou no canal '{0}'."
+  },
+  "YouHaveLeftThe0Channel": {
+   "en": "You have left the '{0}' channel.",
+   "pt": "Você saiu do canal '{0}'."
+  },
+  "CraftedBy": {
+   "en": "Crafted by ",
+   "pt": "Feito por "
+  },
+  "Name0Val1": {
+   "en": "Name: {0} - {1:F1}",
+   "pt": "Nome: {0} - {1:F1}"
+  },
+  "GrabBagSet0": {
+   "en": "Grab Bag set: {0}",
+   "pt": "Bolsa de coleta: {0}"
+  },
+  "System": {
+   "en": "System",
+   "pt": "Sistema"
+  },
+  "YouSee": {
+   "en": "You see",
+   "pt": "Você vê"
+  },
+  "Party0": {
+   "en": "[Party][{0}]",
+   "pt": "[Grupo][{0}]"
+  },
+  "Alliance0": {
+   "en": "[Alliance][{0}]",
+   "pt": "[Aliança][{0}]"
+  },
+  "Guild0": {
+   "en": "[Guild][{0}]",
+   "pt": "[Guilda][{0}]"
+  },
+  "ConnectionLost0": {
+   "en": "Connection lost:\n{0}",
+   "pt": "A conexão caiu:\n{0}"
+  },
+  "QuitPrompt": {
+   "en": "Quit\nUltima Online?",
+   "pt": "Sair\ndo jogo?"
+  },
+  "YouAreDead": {
+   "en": "You are dead.",
+   "pt": "Você morreu."
+  },
+  "StoppedFollowing": {
+   "en": "Stopped following.",
+   "pt": "Você parou de seguir."
+  },
+  "NowFollowing": {
+   "en": "Now following.",
+   "pt": "Você está seguindo."
+  },
+  "Pathfinding": {
+   "en": "Pathfinding!",
+   "pt": "Procurando o caminho!"
+  },
+  "Connecting": {
+   "en": "Connecting...",
+   "pt": "Conectando..."
+  },
+  "VerifyingAccount": {
+   "en": "Verifying Account...",
+   "pt": "Verificando a conta..."
+  },
+  "LoggingIntoShard": {
+   "en": "Logging into Shard",
+   "pt": "Entrando no servidor"
+  },
+  "EnteringBritannia": {
+   "en": "Entering Britannia...",
+   "pt": "Entrando no mundo..."
+  },
+  "CreatingCharacter": {
+   "en": "Creating character...",
+   "pt": "Criando o personagem..."
+  },
+  "CheckYourConnectionAndTryAgain": {
+   "en": "Check your internet connection and try again",
+   "pt": "Confira sua conexão com a internet e tente de novo"
+  },
+  "ReconnectPleaseWait01": {
+   "en": "Reconnect, please wait...`{0}`\n`{1}`",
+   "pt": "Reconectando, espere...`{0}`\n`{1}`"
+  },
+  "ScreenshotStoredIn0": {
+   "en": "Screenshot stored in: {0}",
+   "pt": "Captura de tela salva em: {0}"
+  },
+  "WindowTitle0": {
+   "en": "ClassicUO - {0}",
+   "pt": "ClassicUO - {0}"
+  },
+  "Invariant": {
+   "en": "Invariant",
+   "pt": "Neutro"
+  },
+  "English": {
+   "en": "English",
+   "pt": "Inglês"
+  },
+  "Czech": {
+   "en": "Czech",
+   "pt": "Tcheco"
+  },
+  "DefaultProfileSet": {
+   "en": "Current profile has been set as the default for new characters.",
+   "pt": "Suas opções atuais valem agora para os personagens novos."
+  }
+ },
+ "ResGumps": {
+  "CombatSpells": {
+   "en": "Combat-Spells",
+   "pt": "Combate e magias"
+  },
+  "Containers": {
+   "en": "Containers",
+   "pt": "Recipientes"
+  },
+  "Counters": {
+   "en": "Counters",
+   "pt": "Contadores"
+  },
+  "Experimental": {
+   "en": "Experimental",
+   "pt": "Experimental"
+  },
+  "Fonts": {
+   "en": "Fonts",
+   "pt": "Fontes"
+  },
+  "General": {
+   "en": "General",
+   "pt": "Geral"
+  },
+  "InfoBar": {
+   "en": "Info Bar",
+   "pt": "Barra de informações"
+  },
+  "Macros": {
+   "en": "Macros",
+   "pt": "Macros"
+  },
+  "Sound": {
+   "en": "Sound",
+   "pt": "Som"
+  },
+  "Speech": {
+   "en": "Speech",
+   "pt": "Fala"
+  },
+  "Tooltip": {
+   "en": "Tooltip",
+   "pt": "Dicas"
+  },
+  "Video": {
+   "en": "Video",
+   "pt": "Vídeo"
+  },
+  "AltCloseGumps": {
+   "en": "Hold ALT key + right click to close Anchored gumps",
+   "pt": "Segurar ALT e clicar com o botão direito para fechar janelas presas"
+  },
+  "AltMoveGumps": {
+   "en": "Hold ALT key to move gumps",
+   "pt": "Segurar ALT para mover janelas"
+  },
+  "AlwaysRun": {
+   "en": "Always run",
+   "pt": "Correr sempre"
+  },
+  "AlwaysRunHidden": {
+   "en": "Unless hidden",
+   "pt": "Menos ao se esconder"
+  },
+  "AutoOpenCorpses": {
+   "en": "Auto Open Corpses",
+   "pt": "Abrir cadáveres automaticamente"
+  },
+  "AutoOpenDoors": {
+   "en": "Auto Open Doors",
+   "pt": "Abrir portas automaticamente"
+  },
+  "CircleTransType_Full": {
+   "en": "Full",
+   "pt": "Total"
+  },
+  "CircleTransType_Gradient": {
+   "en": "Gradient",
+   "pt": "Gradual"
+  },
+  "ClickCloseAllGumps": {
+   "en": "Close all Anchored gumps when right click on a group",
+   "pt": "Clique direito em um conjunto fecha todas as janelas presas a ele"
+  },
+  "CorpseOpt_Both": {
+   "en": "Both",
+   "pt": "Os dois"
+  },
+  "CorpseOpt_None": {
+   "en": "None",
+   "pt": "Nenhum"
+  },
+  "CorpseOpt_NotHid": {
+   "en": "Not Hiding",
+   "pt": "Sem estar escondido"
+  },
+  "CorpseOpt_NotTar": {
+   "en": "Not Targeting",
+   "pt": "Sem escolher alvo"
+  },
+  "DisableMenu": {
+   "en": "Disable the Menu Bar",
+   "pt": "Desligar a barra de menu"
+  },
+  "DragHumanoidsOnly": {
+   "en": "Select humanoids only",
+   "pt": "Selecionar só humanoides"
+  },
+  "EnableCircleTrans": {
+   "en": "Enable circle of transparency",
+   "pt": "Ligar o círculo de transparência"
+  },
+  "EnableDragHPBars": {
+   "en": "Enable drag-select to open health bars",
+   "pt": "Arrastar para selecionar e abrir barras de vida"
+  },
+  "EnablePathfinding": {
+   "en": "Enable pathfinding",
+   "pt": "Caminho automático"
+  },
+  "FPSInactive": {
+   "en": "Reduce FPS when game is inactive",
+   "pt": "Reduzir os FPS com o jogo em segundo plano"
+  },
+  "GridLoot_Both": {
+   "en": "Both",
+   "pt": "Os dois"
+  },
+  "GridLoot_GridOnly": {
+   "en": "Grid loot only",
+   "pt": "Só a grade"
+  },
+  "GridLoot_None": {
+   "en": "None",
+   "pt": "Nenhum"
+  },
+  "HideRoofTiles": {
+   "en": "Hide roof tiles",
+   "pt": "Esconder telhados"
+  },
+  "HideVegetation": {
+   "en": "Hide vegetation",
+   "pt": "Esconder vegetação"
+  },
+  "HighlighState": {
+   "en": "Highlight by state (poisoned, yellow hits, paralyzed)",
+   "pt": "Destacar por estado (veneno, vida amarela, paralisia)"
+  },
+  "HighlightObjects": {
+   "en": "Highlight game objects",
+   "pt": "Destacar objetos do jogo"
+  },
+  "HPFields_Normal": {
+   "en": "Normal fields",
+   "pt": "Campos normais"
+  },
+  "HPFields_Static": {
+   "en": "Static fields",
+   "pt": "Campos parados"
+  },
+  "HPFields_Tile": {
+   "en": "Tile fields",
+   "pt": "Campos no chão"
+  },
+  "HPShow_Always": {
+   "en": "Always",
+   "pt": "Sempre"
+  },
+  "HPShow_Less": {
+   "en": "Less than 100 %",
+   "pt": "Abaixo de 100 %"
+  },
+  "HPShow_Smart": {
+   "en": "Smart",
+   "pt": "Inteligente"
+  },
+  "HPType_MobileDead": {
+   "en": "Mobile is dead",
+   "pt": "A criatura morrer"
+  },
+  "HPType_MobileOOR": {
+   "en": "Mobile out of range",
+   "pt": "A criatura sair do alcance"
+  },
+  "HPType_None": {
+   "en": "None",
+   "pt": "Nunca"
+  },
+  "HP_Both": {
+   "en": "Both",
+   "pt": "Os dois"
+  },
+  "HP_Line": {
+   "en": "Line",
+   "pt": "Linha"
+  },
+  "HP_Percentage": {
+   "en": "Percentage",
+   "pt": "Em %"
+  },
+  "InvulColor": {
+   "en": "Invulnerable Color",
+   "pt": "Cor de invulnerável"
+  },
+  "KeyMod_Ctrl": {
+   "en": "Ctrl",
+   "pt": "Ctrl"
+  },
+  "KeyMod_None": {
+   "en": "None",
+   "pt": "Nenhuma"
+  },
+  "KeyMod_Shift": {
+   "en": "Shift",
+   "pt": "Shift"
+  },
+  "MarkCaveTiles": {
+   "en": "Mark cave tiles",
+   "pt": "Marcar o chão das cavernas"
+  },
+  "ObjAlphaFading": {
+   "en": "Objects alpha fading",
+   "pt": "Objetos aparecem e somem aos poucos"
+  },
+  "OutOfRangeColor": {
+   "en": "No color for object out of range",
+   "pt": "Tirar a cor do que está fora do alcance"
+  },
+  "ParalyzedColor": {
+   "en": "Paralyzed Color",
+   "pt": "Cor de paralisado"
+  },
+  "PoisonedColor": {
+   "en": "Poisoned Color",
+   "pt": "Cor de envenenado"
+  },
+  "SallosEasyGrab": {
+   "en": "Sallos easy grab",
+   "pt": "Coleta fácil no estilo Sallos"
+  },
+  "SaveHPBarsOnLogout": {
+   "en": "Save healthbars on logout",
+   "pt": "Guardar as barras de vida ao sair"
+  },
+  "ShiftContext": {
+   "en": "Hold Shift for Context Menus",
+   "pt": "Segurar Shift para abrir menus de ações"
+  },
+  "ShiftPathfinding": {
+   "en": "Use SHIFT for pathfinding",
+   "pt": "Usar SHIFT para achar o caminho"
+  },
+  "ShiftStack": {
+   "en": "Hold Shift to split stack of items",
+   "pt": "Segurar Shift para dividir uma pilha"
+  },
+  "ShowGumpPartyInv": {
+   "en": "Show gump for party invites",
+   "pt": "Mostrar janela nos convites de grupo"
+  },
+  "ShowHousesContent": {
+   "en": "Show houses content",
+   "pt": "Mostrar o interior das casas"
+  },
+  "ShowHP": {
+   "en": "Show HP",
+   "pt": "Mostrar a vida"
+  },
+  "ShowIncCorpses": {
+   "en": "Show incoming new corpses",
+   "pt": "Mostrar o nome de cadáveres que aparecem"
+  },
+  "ShowIncMobiles": {
+   "en": "Show incoming new mobiles",
+   "pt": "Mostrar o nome de quem aparece"
+  },
+  "ShowTarRangeIndic": {
+   "en": "Show target range indicator",
+   "pt": "Mostrar o alcance ao escolher alvo"
+  },
+  "SkipEmptyCorpses": {
+   "en": "Skip empty corpses",
+   "pt": "Pular cadáveres vazios"
+  },
+  "SmoothBoat": {
+   "en": "Smooth boat movements",
+   "pt": "Barcos com movimento suave"
+  },
+  "SmoothDoors": {
+   "en": "Smooth doors",
+   "pt": "Portas com movimento suave"
+  },
+  "StandardSkillGump": {
+   "en": "Use standard skills gump",
+   "pt": "Usar a janela clássica de skills"
+  },
+  "TabCombat": {
+   "en": "Hold TAB key for combat",
+   "pt": "Segurar TAB para combater"
+  },
+  "TextAlphaFading": {
+   "en": "Text alpha fading",
+   "pt": "Texto aparece e some aos poucos"
+  },
+  "TreesStumps": {
+   "en": "Trees to stumps",
+   "pt": "Trocar árvores por tocos"
+  },
+  "UseBlackBackgr": {
+   "en": "Opaque background",
+   "pt": "Fundo opaco"
+  },
+  "UseCustomHPBars": {
+   "en": "Use custom healthbars gump",
+   "pt": "Usar barras de vida simples"
+  },
+  "CircleTransType": {
+   "en": "Transparency type:",
+   "pt": "Tipo de transparência:"
+  },
+  "CloseHPGumpWhen": {
+   "en": "Close healthbar gump when:",
+   "pt": "Fechar a barra de vida quando:"
+  },
+  "CorpseOpenOptions": {
+   "en": "Corpse Open Options:",
+   "pt": "Abrir cadáveres:"
+  },
+  "CorpseOpenRange": {
+   "en": "Corpse Open Range:",
+   "pt": "Distância para abrir cadáveres:"
+  },
+  "DragKey": {
+   "en": "Drag-select modifier key",
+   "pt": "Tecla para arrastar e selecionar"
+  },
+  "FPS": {
+   "en": "- FPS:",
+   "pt": "- FPS:"
+  },
+  "GridLoot": {
+   "en": "Grid loot",
+   "pt": "Saque em grade"
+  },
+  "HPFields": {
+   "en": "Fields: ",
+   "pt": "Campos: "
+  },
+  "HP_Mode": {
+   "en": "mode:",
+   "pt": "modo:"
+  },
+  "ShopGumpSize": {
+   "en": "Shop Gump Size (multiple of 60):",
+   "pt": "Altura da janela de loja (múltiplo de 60):"
+  },
+  "Sounds": {
+   "en": "Sounds",
+   "pt": "Sons"
+  },
+  "Music": {
+   "en": "Music",
+   "pt": "Música"
+  },
+  "LoginMusic": {
+   "en": "Login music",
+   "pt": "Música inicial"
+  },
+  "PlayFootsteps": {
+   "en": "Play Footsteps",
+   "pt": "Som de passos"
+  },
+  "CombatMusic": {
+   "en": "Combat music",
+   "pt": "Música de combate"
+  },
+  "ReproduceSoundsAndMusic": {
+   "en": "Reproduce sounds and music when ClassicUO is not focused",
+   "pt": "Tocar sons e música com o jogo em segundo plano"
+  },
+  "BorderlessWindow": {
+   "en": "Borderless window",
+   "pt": "Janela sem bordas"
+  },
+  "AlwaysUseFullsizeGameWindow": {
+   "en": "Always use fullsize game window",
+   "pt": "O mundo ocupa sempre a janela inteira"
+  },
+  "LockGameWindowMovingResizing": {
+   "en": "Lock game window moving/resizing",
+   "pt": "Travar a posição e o tamanho do mundo na janela"
+  },
+  "GamePlayWindowSize": {
+   "en": "Game Play Window Size: ",
+   "pt": "Tamanho do mundo na janela: "
+  },
+  "GamePlayWindowPosition": {
+   "en": "Game Play Window Position: ",
+   "pt": "Posição do mundo na janela: "
+  },
+  "ScreenZoom": {
+   "en": "Screen zoom:",
+   "pt": "Zoom da tela:"
+  },
+  "DefaultZoom": {
+   "en": "Default zoom:",
+   "pt": "Zoom padrão:"
+  },
+  "EnableMouseWheelForZoom": {
+   "en": "Enable mousewheel for in game zoom scaling (Ctrl + Scroll)",
+   "pt": "Zoom com a roda do mouse (Ctrl + roda)"
+  },
+  "ReleasingCtrlRestoresScale": {
+   "en": "Releasing Ctrl Restores Scale",
+   "pt": "Soltar Ctrl volta ao zoom padrão"
+  },
+  "EnableDeathScreen": {
+   "en": "Enable Death Screen",
+   "pt": "Mostrar a tela de morte"
+  },
+  "BlackWhiteModeForDeadPlayer": {
+   "en": "Black & White mode for dead player",
+   "pt": "Ver em preto e branco depois de morrer"
+  },
+  "UseOldStatusGump": {
+   "en": "Use old status gump",
+   "pt": "Usar a janela antiga de atributos"
+  },
+  "Brighlight": {
+   "en": "- Brighlight:",
+   "pt": "- Brilho:"
+  },
+  "AlternativeLights": {
+   "en": "Alternative lights",
+   "pt": "Luzes alternativas"
+  },
+  "SetsLightLevelToMax": {
+   "en": "Sets light level to max but still renders lights",
+   "pt": "Deixa a claridade no máximo, mas ainda desenha as luzes"
+  },
+  "LightLevel": {
+   "en": "Light level",
+   "pt": "Claridade"
+  },
+  "DarkNights": {
+   "en": "Dark nights",
+   "pt": "Noites escuras"
+  },
+  "UseColoredLights": {
+   "en": "Use colored lights",
+   "pt": "Luzes coloridas"
+  },
+  "Shadows": {
+   "en": "Shadows",
+   "pt": "Sombras"
+  },
+  "AuraUnderFeet": {
+   "en": "Aura under feet",
+   "pt": "Aura sob os pés"
+  },
+  "AuraType_None": {
+   "en": "None",
+   "pt": "Nunca"
+  },
+  "AuraType_Warmode": {
+   "en": "Warmode",
+   "pt": "Em combate"
+  },
+  "AuraType_CtrlShift": {
+   "en": "Ctrl+Shift",
+   "pt": "Ctrl+Shift"
+  },
+  "AuraType_Always": {
+   "en": "Always",
+   "pt": "Sempre"
+  },
+  "CustomColorAuraForPartyMembers": {
+   "en": "Custom color aura for party members",
+   "pt": "Cor própria na aura de quem é do grupo"
+  },
+  "RunMouseInASeparateThread": {
+   "en": "Run mouse in a separate thread",
+   "pt": "Cuidar do mouse em uma thread separada"
+  },
+  "AuraOnMouseTarget": {
+   "en": "Aura on mouse target",
+   "pt": "Aura no alvo do mouse"
+  },
+  "AnimatedWaterEffect": {
+   "en": "Animated water effect",
+   "pt": "Água animada"
+  },
+  "UseXBREffectBETA": {
+   "en": "Use xBR effect [BETA]",
+   "pt": "Usar o efeito xBR [BETA]"
+  },
+  "HideChatGradient": {
+   "en": "Hide chat gradient",
+   "pt": "Esconder o fundo do bate-papo"
+  },
+  "NewMacro": {
+   "en": "New macro",
+   "pt": "Novo macro"
+  },
+  "MacroName": {
+   "en": "Macro name:",
+   "pt": "Nome do macro:"
+  },
+  "DeleteMacro": {
+   "en": "Delete macro",
+   "pt": "Apagar macro"
+  },
+  "MacroDeleteConfirmation": {
+   "en": "Do you want\ndelete it?",
+   "pt": "Quer mesmo\napagar?"
+  },
+  "UseTooltip": {
+   "en": "Use tooltip",
+   "pt": "Mostrar dicas"
+  },
+  "DelayBeforeDisplay": {
+   "en": "Delay before display:",
+   "pt": "Espera antes de mostrar:"
+  },
+  "TooltipZoom": {
+   "en": "Tooltip zoom:",
+   "pt": "Zoom das dicas:"
+  },
+  "TooltipBackgroundOpacity": {
+   "en": "Tooltip background opacity:",
+   "pt": "Opacidade do fundo das dicas:"
+  },
+  "TooltipFont": {
+   "en": "Tooltip font:",
+   "pt": "Fonte das dicas:"
+  },
+  "TooltipFontHue": {
+   "en": "Tooltip font hue",
+   "pt": "Cor da fonte das dicas"
+  },
+  "TooltipFontSelect": {
+   "en": "Tooltip font!",
+   "pt": "Fonte das dicas!"
+  },
+  "OverrideGameFont": {
+   "en": "Override game font",
+   "pt": "Trocar a fonte do jogo"
+  },
+  "ASCII": {
+   "en": "ASCII",
+   "pt": "ASCII"
+  },
+  "Unicode": {
+   "en": "Unicode",
+   "pt": "Unicode"
+  },
+  "ForceUnicodeInJournal": {
+   "en": "Force Unicode in journal",
+   "pt": "Forçar Unicode no diário"
+  },
+  "SpeechFont": {
+   "en": "Speech font:",
+   "pt": "Fonte da fala:"
+  },
+  "ThatSClassicUO": {
+   "en": "That's ClassicUO!",
+   "pt": "Assim fica o ClassicUO!"
+  },
+  "ScaleSpeechDelay": {
+   "en": "Scale speech delay",
+   "pt": "Ajustar o tempo da fala na tela"
+  },
+  "SaveJournalToFileInGameFolder": {
+   "en": "Save Journal to file in game folder",
+   "pt": "Salvar o diário em arquivo na pasta do jogo"
+  },
+  "ActiveChatWhenPressingEnter": {
+   "en": "Active chat when pressing ENTER",
+   "pt": "ENTER abre o bate-papo"
+  },
+  "UseAdditionalButtonsToActivateChat": {
+   "en": "Use additional buttons to activate chat: ! ; : / \\\\ , . [ | -",
+   "pt": "Mais teclas que abrem o bate-papo: ! ; : / \\ , . [ | -"
+  },
+  "UseShiftEnterToSendMessage": {
+   "en": "Use `Shift+Enter` to send message without closing chat",
+   "pt": "`Shift+Enter` envia a mensagem sem fechar o bate-papo"
+  },
+  "RandomizeSpeechHues": {
+   "en": "Randomize speech hues",
+   "pt": "Sortear a cor da fala"
+  },
+  "SpeechColor": {
+   "en": "Speech Color",
+   "pt": "Cor da fala"
+  },
+  "EmoteColor": {
+   "en": "Emote Color",
+   "pt": "Cor dos gestos"
+  },
+  "YellColor": {
+   "en": "Yell Color",
+   "pt": "Cor do grito"
+  },
+  "WhisperColor": {
+   "en": "Whisper Color",
+   "pt": "Cor do sussurro"
+  },
+  "PartyMessageColor": {
+   "en": "Party Message Color",
+   "pt": "Cor do grupo"
+  },
+  "GuildMessageColor": {
+   "en": "Guild Message Color",
+   "pt": "Cor da guilda"
+  },
+  "AllianceMessageColor": {
+   "en": "Alliance Message Color",
+   "pt": "Cor da aliança"
+  },
+  "ChatMessageColor": {
+   "en": "Chat Message Color",
+   "pt": "Cor do bate-papo"
+  },
+  "QueryAttack": {
+   "en": "Query before attack",
+   "pt": "Perguntar antes de atacar"
+  },
+  "QueryBeneficialActs_Tooltip": {
+   "en": "Query before beneficial criminal action",
+   "pt": "Perguntar antes de uma ajuda que é crime"
+  },
+  "QueryBeneficialActs": {
+   "en": "Query before performing beneficial acts on\nMurderers, Criminals, Grays (Monsters/Animals)",
+   "pt": "Perguntar antes de ajudar\nassassinos, criminosos e cinzas (monstros e animais)"
+  },
+  "EnableOverheadSpellFormat": {
+   "en": "Enable Overhead Spell Format",
+   "pt": "Mudar o texto da magia sobre a cabeça"
+  },
+  "EnableOverheadSpellHue": {
+   "en": "Enable Overhead Spell Hue",
+   "pt": "Mudar a cor da magia sobre a cabeça"
+  },
+  "UIButtonsSingleClick": {
+   "en": "Single-click UI buttons",
+   "pt": "Botões com um clique só"
+  },
+  "ShowBuffDuration": {
+   "en": "Show buff duration",
+   "pt": "Mostrar quanto duram os efeitos"
+  },
+  "InnocentColor": {
+   "en": "Innocent Color",
+   "pt": "Cor de inocente"
+  },
+  "FriendColor": {
+   "en": "Friend Color",
+   "pt": "Cor de aliado"
+  },
+  "CriminalColor": {
+   "en": "Criminal Color",
+   "pt": "Cor de criminoso"
+  },
+  "CanAttackColor": {
+   "en": "Can Be Attacked Color",
+   "pt": "Cor de quem se pode atacar"
+  },
+  "MurdererColor": {
+   "en": "Murderer Color",
+   "pt": "Cor de assassino"
+  },
+  "EnemyColor": {
+   "en": "Enemy Color",
+   "pt": "Cor de inimigo"
+  },
+  "BeneficSpellHue": {
+   "en": "Benefic Spell Hue",
+   "pt": "Cor de magia benéfica"
+  },
+  "HarmfulSpellHue": {
+   "en": "Harmful Spell Hue",
+   "pt": "Cor de magia nociva"
+  },
+  "NeutralSpellHue": {
+   "en": "Neutral Spell Hue",
+   "pt": "Cor de magia neutra"
+  },
+  "SpellOverheadFormat": {
+   "en": "Spell Overhead format: ({power} for powerword - {spell} for spell name)",
+   "pt": "Texto da magia: ({power}: palavras de poder - {spell}: nome)"
+  },
+  "EnableCounters": {
+   "en": "Enable Counters",
+   "pt": "Ligar os contadores"
+  },
+  "HighlightOnChange": {
+   "en": "Highlight On Change",
+   "pt": "Destacar quando mudar"
+  },
+  "EnableAbbreviatedAmountCountrs": {
+   "en": "Enable abbreviated amount values\nwhen amount is or exceeds",
+   "pt": "Abreviar quantidades\na partir de"
+  },
+  "HighlightRedWhenBelow": {
+   "en": "Highlight red when amount is below",
+   "pt": "Destacar em vermelho abaixo de"
+  },
+  "CounterLayout": {
+   "en": "Counter Layout:",
+   "pt": "Disposição dos contadores:"
+  },
+  "CellSize": {
+   "en": "Cell size:",
+   "pt": "Tamanho da célula:"
+  },
+  "DisableDefaultUOHotkeys": {
+   "en": "Disable default UO hotkeys",
+   "pt": "Desligar os atalhos padrão do UO"
+  },
+  "DisableArrowsPlayerMovement": {
+   "en": "Disable arrows & numlock arrows (player moving)",
+   "pt": "Desligar as setas (andar)"
+  },
+  "DisableTab": {
+   "en": "Disable TAB (toggle warmode)",
+   "pt": "Desligar TAB (modo de combate)"
+  },
+  "DisableMessageHistory": {
+   "en": "Disable Ctrl + Q/W (messageHistory)",
+   "pt": "Desligar Ctrl + Q/W (mensagens anteriores)"
+  },
+  "DisableClickAutomove": {
+   "en": "Disable Right+Left Click Automove",
+   "pt": "Desligar o andar automático com botão direito + esquerdo"
+  },
+  "ShowInfoBar": {
+   "en": "Show Info Bar",
+   "pt": "Mostrar a barra de informações"
+  },
+  "DataHighlightType": {
+   "en": "Data highlight type:",
+   "pt": "Como destacar os dados:"
+  },
+  "TextColor": {
+   "en": "Text color",
+   "pt": "Cor do texto"
+  },
+  "ColoredBars": {
+   "en": "Colored bars",
+   "pt": "Barras coloridas"
+  },
+  "AddItem": {
+   "en": "+ Add item",
+   "pt": "+ Novo item"
+  },
+  "Label": {
+   "en": "Label",
+   "pt": "Rótulo"
+  },
+  "Color": {
+   "en": "Color",
+   "pt": "Cor"
+  },
+  "Data": {
+   "en": "Data",
+   "pt": "Dado"
+  },
+  "ContainerScale": {
+   "en": "- Container scale:",
+   "pt": "- Escala dos recipientes:"
+  },
+  "ScaleItemsInsideContainers": {
+   "en": "Scale items inside containers",
+   "pt": "Aplicar a escala aos itens de dentro"
+  },
+  "UseLargeContainersGump": {
+   "en": "Use large containers gump",
+   "pt": "Usar janelas grandes de recipientes"
+  },
+  "DoubleClickLootContainers": {
+   "en": "Double click to loot items inside containers",
+   "pt": "Clique duplo pega itens de dentro de recipientes"
+  },
+  "RelativeDragAndDropContainers": {
+   "en": "Relative drag and drop items in containers",
+   "pt": "Soltar itens no ponto por onde foram pegos"
+  },
+  "OverrideContainerGumpLocation": {
+   "en": "Override container gump location",
+   "pt": "Escolher onde os recipientes abrem"
+  },
+  "ContLoc_NearContainerPosition": {
+   "en": "Near container position",
+   "pt": "Perto do recipiente"
+  },
+  "ContLoc_TopRight": {
+   "en": "Top right",
+   "pt": "Canto superior direito"
+  },
+  "ContLoc_LastDraggedPosition": {
+   "en": "Last dragged position",
+   "pt": "Onde o último foi solto"
+  },
+  "ContLoc_RememberEveryContainer": {
+   "en": "Remember every container",
+   "pt": "Lembrar de cada recipiente"
+  },
+  "RebuildContainers": {
+   "en": "Rebuild containers.txt",
+   "pt": "Refazer containers.txt"
+  },
+  "SpellFormat_Default": {
+   "en": "{power} [{spell}]",
+   "pt": "{power} [{spell}]"
+  },
+  "PartyAuraColor": {
+   "en": "Party Aura Color",
+   "pt": "Cor da aura do grupo"
+  },
+  "Counter_Rows": {
+   "en": "Rows:",
+   "pt": "Linhas:"
+  },
+  "Counter_Columns": {
+   "en": "Columns:",
+   "pt": "Colunas:"
+  },
+  "NoCityFound": {
+   "en": "No city found. Something wrong with the received cities.",
+   "pt": "Nenhuma cidade. Há algo errado com as cidades recebidas."
+  },
+  "PermanentlyDelete0": {
+   "en": "Permanently delete character \"{0}\"?",
+   "pt": "Apagar \"{0}\" para sempre?"
+  },
+  "Password": {
+   "en": "Password",
+   "pt": "Senha"
+  },
+  "Account": {
+   "en": "Account Name",
+   "pt": "Nome da conta"
+  },
+  "LoginToUO": {
+   "en": "Log in to Ultima Online",
+   "pt": "Entrar no Ultima Online"
+  },
+  "CUOVersion0": {
+   "en": "ClassicUO Version {0}",
+   "pt": "ClassicUO versão {0}"
+  },
+  "Autologin": {
+   "en": "Autologin",
+   "pt": "Login automático"
+  },
+  "SaveAccount": {
+   "en": "Save Account",
+   "pt": "Salvar conta"
+  },
+  "By": {
+   "en": "by",
+   "pt": "por"
+  },
+  "BookPage0TooManyLines1Lost": {
+   "en": "Book page {0} split into too many lines: {1} Additional lines will be lost",
+   "pt": "A página {0} do livro ficou com linhas demais: {1} linhas a mais vão se perder"
+  },
+  "BookPage0LineTooLong1": {
+   "en": "Book page {0} single line too LONG, total length -> {1} vs MAX 79 bytes allowed, some content might get lost",
+   "pt": "Uma linha da página {0} do livro é LONGA demais: {1} bytes, e o máximo é 79. Parte dela pode se perder"
+  },
+  "TimeLeft": {
+   "en": "{0}\nTime left: {1:00}:{2:00}:{3:00}",
+   "pt": "{0}\nTempo restante: {1:00}:{2:00}:{3:00}"
+  },
+  "Span0Hours": {
+   "en": "+{0}hr",
+   "pt": "+{0}h"
+  },
+  "DateTime": {
+   "en": "Date/Time",
+   "pt": "Data e hora"
+  },
+  "Author": {
+   "en": "Author:",
+   "pt": "Autor:"
+  },
+  "Date": {
+   "en": "Date:",
+   "pt": "Data:"
+  },
+  "RE": {
+   "en": "RE: ",
+   "pt": "RE: "
+  },
+  "Index": {
+   "en": "INDEX",
+   "pt": "ÍNDICE"
+  },
+  "PrimaryAbilityIcon": {
+   "en": "Primary Ability Icon",
+   "pt": "Ícone da habilidade primária"
+  },
+  "SecondaryAbilityIcon": {
+   "en": "Secondary Ability Icon",
+   "pt": "Ícone da habilidade secundária"
+  },
+  "IndexOutOfbounds": {
+   "en": "Index outbounds when parsing counter bar items",
+   "pt": "Item fora do lugar na barra de contadores"
+  },
+  "Title": {
+   "en": "Title:",
+   "pt": "Título:"
+  },
+  "UseObject": {
+   "en": "Use object (Double click)",
+   "pt": "Usar objeto (clique duplo)"
+  },
+  "Remove": {
+   "en": "Remove",
+   "pt": "Remover"
+  },
+  "Selected0": {
+   "en": "- Selected: {0}",
+   "pt": "- Selecionado: {0}"
+  },
+  "Static0Height1Flags2Alpha3": {
+   "en": "Static (0x{0:X4})  height: {1}  flags: {2}  Alpha: {3}",
+   "pt": "Fixo (0x{0:X4})  altura: {1}  marcas: {2}  alfa: {3}"
+  },
+  "GameEffect": {
+   "en": "GameEffect",
+   "pt": "Efeito do jogo"
+  },
+  "TextOverheadType0Hue1": {
+   "en": "TextOverhead type: {0}  hue: 0x{1:X4}",
+   "pt": "Texto sobre a cabeça, tipo: {0}  cor: 0x{1:X4}"
+  },
+  "Land0Flags1": {
+   "en": "Land (0x{0:X4})  flags: {1}",
+   "pt": "Terreno (0x{0:X4})  marcas: {1}"
+  },
+  "SetLootBag": {
+   "en": "Set loot bag",
+   "pt": "Escolher a bolsa de saque"
+  },
+  "Prev": {
+   "en": "<<",
+   "pt": "<<"
+  },
+  "Next": {
+   "en": ">>",
+   "pt": ">>"
+  },
+  "TargetContainerToGrabItemsInto": {
+   "en": "Target the container to Grab items into.",
+   "pt": "Escolha o recipiente que vai receber os itens."
+  },
+  "CorpseIsEmpty": {
+   "en": "[GridLoot]: Corpse is empty!",
+   "pt": "[Saque]: O cadáver está vazio!"
+  },
+  "Self": {
+   "en": "[* SELF *]",
+   "pt": "[* VOCÊ *]"
+  },
+  "Walls": {
+   "en": "Walls",
+   "pt": "Paredes"
+  },
+  "Doors": {
+   "en": "Doors",
+   "pt": "Portas"
+  },
+  "Floors": {
+   "en": "Floors",
+   "pt": "Pisos"
+  },
+  "Stairs": {
+   "en": "Stairs",
+   "pt": "Escadas"
+  },
+  "Roofs": {
+   "en": "Roofs",
+   "pt": "Telhados"
+  },
+  "Miscellaneous": {
+   "en": "Miscellaneous",
+   "pt": "Diversos"
+  },
+  "SystemMenu": {
+   "en": "System Menu",
+   "pt": "Menu do sistema"
+  },
+  "Cost": {
+   "en": "Cost",
+   "pt": "Custo"
+  },
+  "Erase": {
+   "en": "Erase",
+   "pt": "Apagar"
+  },
+  "EyedropperTool": {
+   "en": "Eyedropper Tool",
+   "pt": "Conta-gotas"
+  },
+  "Store0Visibility": {
+   "en": "Story {0} Visibility",
+   "pt": "Mostrar o andar {0}"
+  },
+  "GoToStory0": {
+   "en": "Go To Story {0}",
+   "pt": "Ir para o andar {0}"
+  },
+  "PreviousPage": {
+   "en": "PreviousPage",
+   "pt": "Página anterior"
+  },
+  "NextPage": {
+   "en": "Next Page",
+   "pt": "Próxima página"
+  },
+  "ToCustomHouseManagerCategory": {
+   "en": "To _customHouseManager.Category",
+   "pt": "Voltar às categorias"
+  },
+  "WindowToggle": {
+   "en": "Window Toggle",
+   "pt": "Paredes com ou sem janela"
+  },
+  "LowerRoofPlacementLevel": {
+   "en": "Lower Roof Placement Level",
+   "pt": "Baixar o nível do telhado"
+  },
+  "RaiseRoofPlacementLevel": {
+   "en": "Raise Roof Placement Level",
+   "pt": "Subir o nível do telhado"
+  },
+  "Backup": {
+   "en": "Backup",
+   "pt": "Guardar"
+  },
+  "StoreDesignInProgress": {
+   "en": "Store design in progress in a back up buffer, but do not finalize design.",
+   "pt": "Guarda uma cópia do projeto em andamento, sem concluir a obra."
+  },
+  "RestoreYourDesign": {
+   "en": "Restore your design in progress to a design you have previously backed up.",
+   "pt": "Volta ao projeto que você guardou antes."
+  },
+  "Restore": {
+   "en": "Restore",
+   "pt": "Recuperar"
+  },
+  "Sync": {
+   "en": "Sync",
+   "pt": "Sincronizar"
+  },
+  "SynchronizeDesignStateWithServer": {
+   "en": "Synchronize design state with server.",
+   "pt": "Deixa o projeto igual ao do servidor."
+  },
+  "Clear": {
+   "en": "Clear",
+   "pt": "Limpar"
+  },
+  "ClearAllChanges": {
+   "en": "Clear all changes, returning your design in progress to a blank foundation.",
+   "pt": "Apaga tudo e volta ao alicerce vazio."
+  },
+  "Commit": {
+   "en": "Commit",
+   "pt": "Concluir"
+  },
+  "SaveExistingChanges": {
+   "en": "Save existing changes and finalize design.",
+   "pt": "Salva as mudanças e conclui a obra."
+  },
+  "Revert": {
+   "en": "Revert",
+   "pt": "Desfazer"
+  },
+  "RevertYourDesign": {
+   "en": "Revert your design in progress to match your currently visible, finalized design.",
+   "pt": "Volta à casa como ela está agora, já concluída."
+  },
+  "ObjectInformation": {
+   "en": "Object Information",
+   "pt": "Informações do objeto"
+  },
+  "Dump": {
+   "en": "Dump",
+   "pt": "Exportar"
+  },
+  "DarkMode": {
+   "en": "Dark mode",
+   "pt": "Modo escuro"
+  },
+  "All": {
+   "en": "All",
+   "pt": "Tudo"
+  },
+  "MobilesOnly": {
+   "en": "Mobiles only",
+   "pt": "Só criaturas e pessoas"
+  },
+  "ItemsOnly": {
+   "en": "Items only",
+   "pt": "Só itens"
+  },
+  "MobilesAndCorpsesOnly": {
+   "en": "Mobiles and Corpses only",
+   "pt": "Só criaturas, pessoas e cadáveres"
+  },
+  "Tell": {
+   "en": "Tell",
+   "pt": "Falar"
+  },
+  "Kick": {
+   "en": "Kick",
+   "pt": "Expulsar"
+  },
+  "PartyManifest": {
+   "en": "Party Manifest",
+   "pt": "Membros do grupo"
+  },
+  "SendThePartyAMessage": {
+   "en": "Send the party a message",
+   "pt": "Mandar mensagem ao grupo"
+  },
+  "PartyCanLootMe": {
+   "en": "Party can loot me",
+   "pt": "O grupo pode me saquear"
+  },
+  "PartyCannotLootMe": {
+   "en": "Party CANNOT loot me",
+   "pt": "O grupo NÃO pode me saquear"
+  },
+  "LeaveTheParty": {
+   "en": "Leave the party",
+   "pt": "Sair do grupo"
+  },
+  "DisbandTheParty": {
+   "en": "Disband the party",
+   "pt": "Desfazer o grupo"
+  },
+  "AddNewMember": {
+   "en": "Add New Member",
+   "pt": "Chamar alguém"
+  },
+  "YouAreNotInAParty": {
+   "en": "You are not in a party.",
+   "pt": "Você não está em um grupo."
+  },
+  "ThereIsNoOneInThatPartySlot": {
+   "en": "There is no one in that party slot.",
+   "pt": "Não há ninguém nesse lugar do grupo."
+  },
+  "Accept": {
+   "en": "Accept",
+   "pt": "Aceitar"
+  },
+  "Decline": {
+   "en": "Decline",
+   "pt": "Recusar"
+  },
+  "P0HasInvitedYouToParty": {
+   "en": "{0} has invited you to join a party.",
+   "pt": "{0} chama você para um grupo."
+  },
+  "NoName": {
+   "en": "No Name",
+   "pt": "Sem nome"
+  },
+  "Passive": {
+   "en": "Passive",
+   "pt": "Passiva"
+  },
+  "Item0Price1": {
+   "en": "{0} at {1}gp",
+   "pt": "{0} por {1} de ouro"
+  },
+  "Name": {
+   "en": "Name:",
+   "pt": "Nome:"
+  },
+  "Real": {
+   "en": "Real",
+   "pt": "Real"
+  },
+  "Base": {
+   "en": "Base",
+   "pt": "Base"
+  },
+  "Cap": {
+   "en": "Cap",
+   "pt": "Limite"
+  },
+  "Total": {
+   "en": "Total: ",
+   "pt": "Total: "
+  },
+  "TithingPointsAvailable": {
+   "en": "Tithing points\nAvailable: ",
+   "pt": "Pontos de dízimo\ndisponíveis: "
+  },
+  "Abilities": {
+   "en": "Abilities",
+   "pt": "Habilidades"
+  },
+  "Activated": {
+   "en": "Activated",
+   "pt": "Ativada"
+  },
+  "Reagents": {
+   "en": "Reagents:",
+   "pt": "Reagentes:"
+  },
+  "Upkeep0Mana1MinSkill2": {
+   "en": "Upkeep Cost: {0}\nMana cost: {0}\nMin. Skill: {0}",
+   "pt": "Custo para manter: {0}\nCusto de mana: {0}\nSkill mínima: {0}"
+  },
+  "ManaCost0MinSkill1": {
+   "en": "Mana cost: {0}\nMin. Skill: {1}",
+   "pt": "Custo de mana: {0}\nSkill mínima: {1}"
+  },
+  "ShowReal": {
+   "en": " - Show Real",
+   "pt": " - Ver real"
+  },
+  "ShowCaps": {
+   "en": " - Show Caps",
+   "pt": " - Ver limites"
+  },
+  "NewGroup": {
+   "en": "New Group",
+   "pt": "Novo grupo"
+  },
+  "Female": {
+   "en": "F",
+   "pt": "F"
+  },
+  "Male": {
+   "en": "M",
+   "pt": "M"
+  },
+  "Buffs": {
+   "en": "Buffs",
+   "pt": "Efeitos"
+  },
+  "Whisper": {
+   "en": "[Whisper]: ",
+   "pt": "[Sussurro]: "
+  },
+  "Emote": {
+   "en": "[Emote]: ",
+   "pt": "[Gesto]: "
+  },
+  "Yell": {
+   "en": "[Yell]: ",
+   "pt": "[Grito]: "
+  },
+  "Party": {
+   "en": "[Party]: ",
+   "pt": "[Grupo]: "
+  },
+  "Guild": {
+   "en": "[Guild]: ",
+   "pt": "[Guilda]: "
+  },
+  "Alliance": {
+   "en": "[Alliance]: ",
+   "pt": "[Aliança]: "
+  },
+  "Command": {
+   "en": "[Command]: ",
+   "pt": "[Comando]: "
+  },
+  "UOAM": {
+   "en": "[UOAM]: ",
+   "pt": "[UOAM]: "
+  },
+  "Chat": {
+   "en": "Chat",
+   "pt": "Bate-papo"
+  },
+  "PartyName0Text1": {
+   "en": "[Party][{0}]: {1}",
+   "pt": "[Grupo][{0}]: {1}"
+  },
+  "GuildName0Text1": {
+   "en": "[Guild][{0}]: {1}",
+   "pt": "[Guilda][{0}]: {1}"
+  },
+  "AllianceName0Text1": {
+   "en": "[Alliance][{0}]: {1}",
+   "pt": "[Aliança][{0}]: {1}"
+  },
+  "Tell0": {
+   "en": "[Tell] [{0}]: ",
+   "pt": "[Para] [{0}]: "
+  },
+  "TellEmpty": {
+   "en": "[Tell] []: ",
+   "pt": "[Para] []: "
+  },
+  "YouAreNotPartyLeader": {
+   "en": "You are not party leader.",
+   "pt": "Só quem lidera o grupo pode fazer isso."
+  },
+  "NoOneHasInvitedYouToBeInAParty": {
+   "en": "No one has invited you to be in a party.",
+   "pt": "Ninguém chamou você para um grupo."
+  },
+  "NoteToSelf0": {
+   "en": "Note to self: {0}",
+   "pt": "Nota para você: {0}"
+  },
+  "Map": {
+   "en": "Map",
+   "pt": "Mapa"
+  },
+  "Paperdoll": {
+   "en": "Paperdoll",
+   "pt": "Personagem"
+  },
+  "Inventory": {
+   "en": "Inventory",
+   "pt": "Mochila"
+  },
+  "Journal": {
+   "en": "Journal",
+   "pt": "Diário"
+  },
+  "Help": {
+   "en": "Help",
+   "pt": "Ajuda"
+  },
+  "WorldMap": {
+   "en": "World Map",
+   "pt": "Mapa-múndi"
+  },
+  "Debug": {
+   "en": "Debug",
+   "pt": "Depuração"
+  },
+  "NetStats": {
+   "en": "NetStats",
+   "pt": "Rede"
+  },
+  "UOStore": {
+   "en": "UOStore",
+   "pt": "Loja UO"
+  },
+  "GlobalChat": {
+   "en": "Global Chat",
+   "pt": "Bate-papo global"
+  },
+  "Info": {
+   "en": "< ? >",
+   "pt": "< ? >"
+  },
+  "TopBarGumpAlreadyExists": {
+   "en": "TopBarGump already exists!!",
+   "pt": "A barra do topo já está aberta!"
+  },
+  "ChatButtonPushedNotImplementedYet": {
+   "en": "Chat button pushed! Not implemented yet!",
+   "pt": "O botão de bate-papo ainda não faz nada!"
+  },
+  "GlobalChatNotImplementedYet": {
+   "en": "GlobalChat not implemented yet.",
+   "pt": "O bate-papo global ainda não existe."
+  },
+  "ChooseName": {
+   "en": "You are about to choose your name for the Ultima Online chat system. This name will be PERMANENT and unique on this shard. It will apply to all characters using this account. Do not use your Ultima Online account name for this name as the name you choose will be public. Enter your chat name here:",
+   "pt": "Escolha o seu nome no bate-papo do jogo. Ele é PARA SEMPRE, só seu neste servidor, e vale para todos os personagens desta conta. Todos vão ver esse nome, então não use o nome da sua conta. Escreva o nome aqui:"
+  },
+  "Channels": {
+   "en": "Channels",
+   "pt": "Canais"
+  },
+  "YourCurrentChannel": {
+   "en": "Your current channel:",
+   "pt": "Seu canal agora:"
+  },
+  "Join": {
+   "en": "Join",
+   "pt": "Entrar"
+  },
+  "Leave": {
+   "en": "Leave",
+   "pt": "Sair"
+  },
+  "Create": {
+   "en": "Create",
+   "pt": "Criar"
+  },
+  "CreateAChannel": {
+   "en": "Create a channel:",
+   "pt": "Criar um canal:"
+  },
+  "WorldMapLoading": {
+   "en": "WorldMap loading...",
+   "pt": "Carregando o mapa-múndi..."
+  },
+  "ShowAllMarkers": {
+   "en": "Show all markers",
+   "pt": "Mostrar todos os marcadores"
+  },
+  "ShowMarkerNames": {
+   "en": "Show marker names",
+   "pt": "Mostrar nomes dos marcadores"
+  },
+  "ShowMarkerIcons": {
+   "en": "Show marker icons",
+   "pt": "Mostrar ícones dos marcadores"
+  },
+  "FlipMap": {
+   "en": "Flip map",
+   "pt": "Girar o mapa"
+  },
+  "TopMost": {
+   "en": "Keep map on top",
+   "pt": "Manter o mapa por cima"
+  },
+  "GotoLocation": {
+   "en": "Go to location",
+   "pt": "Ir para um lugar"
+  },
+  "EnterLocation": {
+   "en": "Enter Location",
+   "pt": "Escreva o lugar"
+  },
+  "InvalidLocation": {
+   "en": "Invalid location entered: Enter \"X Y\" or \"0°0'N,0°0'W\"",
+   "pt": "Lugar inválido. Escreva \"X Y\" ou \"0°0'N,0°0'W\""
+  },
+  "FreeView": {
+   "en": "Free view",
+   "pt": "Visão livre"
+  },
+  "ShowPartyMembers": {
+   "en": "Show party members",
+   "pt": "Mostrar o grupo"
+  },
+  "ShowMobiles": {
+   "en": "Show mobiles",
+   "pt": "Mostrar criaturas e pessoas"
+  },
+  "ShowHousesBoats": {
+   "en": "Show houses/boats",
+   "pt": "Mostrar casas e barcos"
+  },
+  "ShowYourName": {
+   "en": "Show your name",
+   "pt": "Mostrar o seu nome"
+  },
+  "ShowYourHealthbar": {
+   "en": "Show your healthbar",
+   "pt": "Mostrar a sua barra de vida"
+  },
+  "ShowGroupName": {
+   "en": "Show group name",
+   "pt": "Mostrar os nomes do grupo"
+  },
+  "ShowGroupHealthbar": {
+   "en": "Show group healthbar",
+   "pt": "Mostrar as barras de vida do grupo"
+  },
+  "ShowYourCoordinates": {
+   "en": "Show your coordinates",
+   "pt": "Mostrar as suas coordenadas"
+  },
+  "SaveClose": {
+   "en": "Save & Close",
+   "pt": "Salvar e fechar"
+  },
+  "FontStyle": {
+   "en": "Font Style",
+   "pt": "Estilo da fonte"
+  },
+  "Style0": {
+   "en": "Style {0}",
+   "pt": "Estilo {0}"
+  },
+  "MapMarkerOptions": {
+   "en": "Map Marker Options",
+   "pt": "Opções dos marcadores"
+  },
+  "ReloadMarkers": {
+   "en": "Reload markers",
+   "pt": "Recarregar marcadores"
+  },
+  "ShowHide0": {
+   "en": "Show/Hide '{0}'",
+   "pt": "Mostrar ou esconder '{0}'"
+  },
+  "NoMapFiles": {
+   "en": "No map files",
+   "pt": "Nenhum arquivo de mapa"
+  },
+  "NamesHealthbars": {
+   "en": "Names & Healthbars",
+   "pt": "Nomes e barras de vida"
+  },
+  "WorldMapLoaded": {
+   "en": "WorldMap loaded!",
+   "pt": "O mapa-múndi carregou!"
+  },
+  "LoadingWorldMapMarkers": {
+   "en": "Loading WorldMap markers..",
+   "pt": "Carregando os marcadores do mapa.."
+  },
+  "WorldMapMarkersLoaded0": {
+   "en": "WorldMap markers loaded ({0})",
+   "pt": "Marcadores do mapa carregados ({0})"
+  },
+  "OutOfRange": {
+   "en": "<out of range>",
+   "pt": "<fora do alcance>"
+  },
+  "ResizeGameWindow": {
+   "en": "Resize game window",
+   "pt": "Mudar o tamanho do mundo na janela"
+  },
+  "KeyCombinationAlreadyExists": {
+   "en": "Key combination already exists.",
+   "pt": "Essa combinação de teclas já existe."
+  },
+  "Delete": {
+   "en": "Delete",
+   "pt": "Apagar"
+  },
+  "CreateMacroButton": {
+   "en": "+ Create macro button",
+   "pt": "+ Criar botão do macro"
+  },
+  "Add": {
+   "en": "Add",
+   "pt": "Adicionar"
+  },
+  "ThisKeyCombinationAlreadyExists": {
+   "en": "This key combination\nalready exists. Combination used by: {0}",
+   "pt": "Essa combinação de teclas\njá existe. Quem a usa: {0}"
+  },
+  "ImpossibleToDefineTheClientVersion0": {
+   "en": "Impossible to define the client version.\nClient version: '{0}'",
+   "pt": "Não deu para saber a versão do cliente.\nVersão do cliente: '{0}'"
+  },
+  "SelectWhichShardToPlayOn": {
+   "en": "Select which shard to play on:",
+   "pt": "Escolha o servidor em que jogar:"
+  },
+  "Latency": {
+   "en": "Latency:",
+   "pt": "Latência:"
+  },
+  "PacketLoss": {
+   "en": "Packet Loss:",
+   "pt": "Perda de pacotes:"
+  },
+  "SortBy": {
+   "en": "Sort by:",
+   "pt": "Ordenar por:"
+  },
+  "Localisation": {
+   "en": "Localisation",
+   "pt": "Idioma"
+  },
+  "ChangingLanguageNeedsRestartToTakeEffect": {
+   "en": "Changing language needs restart to take effect",
+   "pt": "O idioma só muda quando o jogo abrir de novo"
+  },
+  "Strength": {
+   "en": "Strength",
+   "pt": "Força"
+  },
+  "Dex": {
+   "en": "Dex",
+   "pt": "Des"
+  },
+  "Intelligence": {
+   "en": "Intelligence",
+   "pt": "Inteligência"
+  },
+  "Sex": {
+   "en": "Sex",
+   "pt": "Sexo"
+  },
+  "Armor": {
+   "en": "Armor",
+   "pt": "Armadura"
+  },
+  "Stamina": {
+   "en": "Stamina",
+   "pt": "Fôlego"
+  },
+  "Gold": {
+   "en": "Gold",
+   "pt": "Ouro"
+  },
+  "HitChanceIncrease": {
+   "en": "Hit Chance Increase",
+   "pt": "Mais chance de acertar"
+  },
+  "Dexterity": {
+   "en": "Dexterity",
+   "pt": "Destreza"
+  },
+  "DefenseChanceIncrease": {
+   "en": "Defense Chance Increase",
+   "pt": "Mais chance de se defender"
+  },
+  "HitPoints": {
+   "en": "Hit Points",
+   "pt": "Pontos de vida"
+  },
+  "LowerManaCost": {
+   "en": "Lower Mana Cost",
+   "pt": "Menor custo de mana"
+  },
+  "MaximumStats": {
+   "en": "Maximum Stats",
+   "pt": "Máximo de atributos"
+  },
+  "Luck": {
+   "en": "Luck",
+   "pt": "Sorte"
+  },
+  "WeaponDamageIncrease": {
+   "en": "Weapon Damage Increase",
+   "pt": "Mais dano de arma"
+  },
+  "SwingSpeedIncrease": {
+   "en": "Swing Speed Increase",
+   "pt": "Golpes mais rápidos"
+  },
+  "Damage": {
+   "en": "Damage",
+   "pt": "Dano"
+  },
+  "Followers": {
+   "en": "Followers",
+   "pt": "Seguidores"
+  },
+  "LowerReagentCost": {
+   "en": "Lower Reagent Cost",
+   "pt": "Menor custo de reagentes"
+  },
+  "SpellDamageIncrease": {
+   "en": "Spell Damage Increase",
+   "pt": "Mais dano de magia"
+  },
+  "FasterCasting": {
+   "en": "Faster Casting",
+   "pt": "Conjuração mais rápida"
+  },
+  "FasterCastRecovery": {
+   "en": "Faster Cast Recovery",
+   "pt": "Recuperação mais rápida"
+  },
+  "PhysicalResistance": {
+   "en": "Physical Resistance",
+   "pt": "Resistência física"
+  },
+  "FireResistance": {
+   "en": "Fire Resistance",
+   "pt": "Resistência ao fogo"
+  },
+  "ColdResistance": {
+   "en": "Cold Resistance",
+   "pt": "Resistência ao frio"
+  },
+  "PoisonResistance": {
+   "en": "Poison Resistance",
+   "pt": "Resistência a veneno"
+  },
+  "EnergyResistance": {
+   "en": "Energy Resistance",
+   "pt": "Resistência à energia"
+  },
+  "MaxStats": {
+   "en": "Max Stats",
+   "pt": "Atributos máx."
+  },
+  "Minimize": {
+   "en": "Minimize",
+   "pt": "Minimizar"
+  },
+  "HideScreenshotStoredInMessage": {
+   "en": "Hide \"Screenshot stored in\" message",
+   "pt": "Esconder o aviso de captura de tela salva"
+  },
+  "AnisotropicClamp": {
+   "en": "Anisotropic Clamp",
+   "pt": "Anisotrópico"
+  },
+  "FilterType": {
+   "en": "Filter type [TEST]:",
+   "pt": "Tipo de filtro [TESTE]:"
+  },
+  "FilterTypeFormatON": {
+   "en": "{0} [{1}]",
+   "pt": "{0} [{1}]"
+  },
+  "LinearClamp": {
+   "en": "Linear Clamp",
+   "pt": "Linear"
+  },
+  "OFF": {
+   "en": "OFF",
+   "pt": "DESLIGADO"
+  },
+  "ON": {
+   "en": "ON",
+   "pt": "LIGADO"
+  },
+  "HighlightContainerWhenSelected": {
+   "en": "Highlight container when mouse is over a container gump",
+   "pt": "Destacar o recipiente quando o mouse está na janela dele"
+  },
+  "YouMustHaveThreeUniqueSkillsChosen": {
+   "en": "You must have three unique skills chosen!",
+   "pt": "Escolha três skills diferentes!"
+  },
+  "ShowSkillsChangedMessageBy": {
+   "en": "Inform when skills change by (in tenths)",
+   "pt": "Avisar quando uma skill mudar (em décimos)"
+  },
+  "ShowStatsChangedMessage": {
+   "en": "Inform when stats change",
+   "pt": "Avisar quando um atributo mudar"
+  },
+  "ShadowStatics": {
+   "en": "Show tree and rock shadows",
+   "pt": "Sombras de árvores e pedras"
+  },
+  "BackpackStyle": {
+   "en": "Select Character Backpack Style",
+   "pt": "Estilo da mochila"
+  },
+  "BackpackStyle_Default": {
+   "en": "Default",
+   "pt": "Padrão"
+  },
+  "BackpackStyle_Suede": {
+   "en": "Suede",
+   "pt": "Camurça"
+  },
+  "BackpackStyle_PolarBear": {
+   "en": "PolarBear",
+   "pt": "Urso-polar"
+  },
+  "BackpackStyle_GhoulSkin": {
+   "en": "GhoulSkin",
+   "pt": "Pele de carniçal"
+  },
+  "ResetGroups": {
+   "en": "Reset groups",
+   "pt": "Refazer grupos"
+  },
+  "TerrainShadowsLevel": {
+   "en": "Terrain shadows level:",
+   "pt": "Sombras do terreno:"
+  },
+  "IgnoreGuildMessages": {
+   "en": "Hide guild chat",
+   "pt": "Esconder mensagens da guilda"
+  },
+  "IgnoreAllianceMessages": {
+   "en": "Hide alliance chat",
+   "pt": "Esconder mensagens da aliança"
+  },
+  "OpenMacroSettings": {
+   "en": "Open Macro Settings",
+   "pt": "Abrir as opções de macros"
+  },
+  "EnableFastSpellsAssign": {
+   "en": "Enable Fast Spells Assign (Ctrl + Alt)",
+   "pt": "Atribuir magias depressa (Ctrl + Alt)"
+  },
+  "HighlightInvulnerable": {
+   "en": "Highlight invulnerable",
+   "pt": "Destacar invulneráveis"
+  },
+  "HighlightParalyzed": {
+   "en": "Highlight paralyzed",
+   "pt": "Destacar paralisados"
+  },
+  "HighlightPoisoned": {
+   "en": "Highlight poisoned",
+   "pt": "Destacar envenenados"
+  },
+  "AddMarkerOnPlayer": {
+   "en": "Add Marker on Player",
+   "pt": "Marcar onde você está"
+  },
+  "EnterMarkerName": {
+   "en": "Marker Name",
+   "pt": "Nome do marcador"
+  },
+  "InvalidMarkerName": {
+   "en": "Invalid marker name.",
+   "pt": "Nome de marcador inválido."
+  },
+  "AddToIgnoreListExist": {
+   "en": "Character {0} already exist in a list.",
+   "pt": "{0} já está na lista."
+  },
+  "AddToIgnoreListNotMobile": {
+   "en": "This is not a player.",
+   "pt": "Só dá para ignorar jogadores."
+  },
+  "AddToIgnoreListSuccess": {
+   "en": "Added {0} to ignore list.",
+   "pt": "{0} entrou na lista de ignorados."
+  },
+  "IgnoreListAddButton": {
+   "en": "Add person to ignore list",
+   "pt": "Ignorar alguém"
+  },
+  "IgnoreListManager": {
+   "en": "Ignore List",
+   "pt": "Quem você ignora"
+  },
+  "IgnoreListName": {
+   "en": "Character name",
+   "pt": "Nome do personagem"
+  },
+  "AddMarker": {
+   "en": "Add Marker",
+   "pt": "Novo marcador"
+  },
+  "Cancel": {
+   "en": "Cancel",
+   "pt": "Cancelar"
+  },
+  "CreateMarker": {
+   "en": "Create",
+   "pt": "Criar"
+  },
+  "Edit": {
+   "en": "Edit",
+   "pt": "Editar"
+  },
+  "EditMarker": {
+   "en": "Edit Marker",
+   "pt": "Editar marcador"
+  },
+  "MarkerColor": {
+   "en": "Color",
+   "pt": "Cor"
+  },
+  "MarkerDefName": {
+   "en": "MarkerName",
+   "pt": "Marcador"
+  },
+  "MarkerGoTo": {
+   "en": "GoTo",
+   "pt": "Ir"
+  },
+  "MarkerIcon": {
+   "en": "Icon",
+   "pt": "Ícone"
+  },
+  "MarkerName": {
+   "en": "Name",
+   "pt": "Nome"
+  },
+  "MarkerSearch": {
+   "en": "Search:",
+   "pt": "Buscar:"
+  },
+  "MarkersManager": {
+   "en": "Markers Manager",
+   "pt": "Marcadores"
+  },
+  "MarkerX": {
+   "en": "X",
+   "pt": "X"
+  },
+  "MarkerY": {
+   "en": "Y",
+   "pt": "Y"
+  },
+  "DragSelectAnchoredHB": {
+   "en": "Anchored Healthbar",
+   "pt": "Barras de vida presas umas às outras"
+  },
+  "DragSelectStartingPosX": {
+   "en": "Starting X position of health bars",
+   "pt": "Posição X inicial das barras de vida"
+  },
+  "DragSelectStartingPosY": {
+   "en": "Starting Y position of health bars",
+   "pt": "Posição Y inicial das barras de vida"
+  },
+  "MapZoneFileName": {
+   "en": "Show/Hide '{0}'",
+   "pt": "Mostrar ou esconder '{0}'"
+  },
+  "MapZoneNone": {
+   "en": "<none>",
+   "pt": "<nenhum>"
+  },
+  "MapZoneOptions": {
+   "en": "Grid and Zone Options",
+   "pt": "Grade e zonas"
+  },
+  "MapZoneReload": {
+   "en": "Reload Map Zones",
+   "pt": "Recarregar zonas do mapa"
+  },
+  "MapZoneFileLoaded": {
+   "en": "WorldMap zones loaded '{0}' ",
+   "pt": "Zonas do mapa carregadas: '{0}' "
+  },
+  "GridIfZoomed": {
+   "en": "Show/Hide 8x8 Grid if Zoomed",
+   "pt": "Mostrar ou esconder a grade 8x8 de perto"
+  },
+  "ShowMouseCoordinates": {
+   "en": "Show mouse coordinates",
+   "pt": "Mostrar as coordenadas do mouse"
+  },
+  "AllowPositionalTargeting": {
+   "en": "Allow Positional Targeting",
+   "pt": "Permitir escolher alvos pelo mapa"
+  },
+  "LightLevelType": {
+   "en": "Light Level Setting Type",
+   "pt": "Tipo de claridade"
+  },
+  "LightLevelTypeAbsolute": {
+   "en": "Absolute",
+   "pt": "Fixa"
+  },
+  "LightLevelTypeMinimum": {
+   "en": "Minimum",
+   "pt": "Mínima"
+  },
+  "HueContainerGumps": {
+   "en": "Recolor container gump by item hue",
+   "pt": "Pintar a janela do recipiente com a cor do item"
+  },
+  "ResetMapsCache": {
+   "en": "Reset maps cache",
+   "pt": "Refazer o cache dos mapas"
+  },
+  "NewTargetSystem": {
+   "en": "Use new target system",
+   "pt": "Usar o novo sistema de alvos"
+  },
+  "ShowSextantCoordinates": {
+   "en": "Show sextant coordinates",
+   "pt": "Mostrar coordenadas do sextante"
+  },
+  "WorldMapChangeMap0": {
+   "en": "Map {0}",
+   "pt": "Mapa {0}"
+  },
+  "StatusGumpBarMutuallyExclusive": {
+   "en": "Status Gump and Health Bar are mutually exclusive",
+   "pt": "Janela de atributos ou barra de vida, uma de cada vez"
+  },
+  "StatusGumpOpenBar": {
+   "en": "Open Health Bar",
+   "pt": "Abrir a barra de vida"
+  },
+  "DragHostileOnly": {
+   "en": "Select hostiles only",
+   "pt": "Selecionar só hostis"
+  },
+  "ShowDPSWithDamage": {
+   "en": "Show DPS with damage numbers",
+   "pt": "Mostrar o DPS junto do dano"
+  },
+  "SetAsNewDefault": {
+   "en": "Save current settings as defaults for new users",
+   "pt": "Usar estas opções como padrão de personagens novos"
+  },
+  "UseAlternateJournal": {
+   "en": "Use alternative journal",
+   "pt": "Usar o diário alternativo"
+  },
+  "StayActive": {
+   "en": "Stay active",
+   "pt": "Continuar ativo"
+  },
+  "OverheadPartyMessages": {
+   "en": "Show party messages overhead",
+   "pt": "Mostrar mensagens do grupo sobre a cabeça"
+  },
+  "CounterCompareTo": {
+   "en": "Compare amount to...",
+   "pt": "Comparar a quantidade com..."
+  },
+  "CounterCompareToDialogText1": {
+   "en": "Compare to value",
+   "pt": "Comparar com o valor"
+  },
+  "CounterCompareToDialogText2": {
+   "en": "(leave empty to reset)",
+   "pt": "(deixe vazio para tirar)"
+  },
+  "CounterCompareToDialogInvalid": {
+   "en": "The value must be a valid number!",
+   "pt": "O valor precisa ser um número!"
+  },
+  "CounterIgnoreHueOff": {
+   "en": "Compare Hue (ON)",
+   "pt": "Comparar a cor (LIGADO)"
+  },
+  "CounterIgnoreHueOn": {
+   "en": "Compare Hue (OFF)",
+   "pt": "Comparar a cor (DESLIGADO)"
+  },
+  "CounterErrorSlotNotFound": {
+   "en": "Counter Bar: Slot number '{0}' could not be found",
+   "pt": "Contadores: não existe o espaço número '{0}'"
+  },
+  "CounterErrorSlotNotValid": {
+   "en": "Counter Bar: Slot '{0}' is not a valid number",
+   "pt": "Contadores: o espaço '{0}' não é um número"
+  },
+  "CounterReadonlyOn": {
+   "en": "Read-only mode (ON)",
+   "pt": "Só leitura (LIGADO)"
+  },
+  "CounterReadonlyOff": {
+   "en": "Read-only mode (OFF)",
+   "pt": "Só leitura (DESLIGADO)"
+  },
+  "CounterEmptyHelpText": {
+   "en": "Drop an item here to\nstart your first counter",
+   "pt": "Solte um item aqui para\ncomeçar o primeiro contador"
+  },
+  "Prompt": {
+   "en": "[Prompt]:",
+   "pt": "[Resposta]:"
+  },
+  "MaxJournalFiles": {
+   "en": "Keep at most this many journal files:",
+   "pt": "Guardar no máximo este número de diários:"
+  },
+  "JournalFileWithSerial": {
+   "en": "Add speaker serial to journal entries",
+   "pt": "Pôr no diário o número de quem fala"
+  },
+  "ReloadOurAssets": {
+   "en": "Reload our art, gumps, sounds and strings",
+   "pt": "Recarregar arquivos"
+  },
+  "OurAssetsReloaded": {
+   "en": "Our assets reloaded.",
+   "pt": "Nossos arquivos foram recarregados."
+  },
+  "JournalTranslationHelp": {
+   "en": "Local journal translation: -translate SOURCE TARGET (example: it en) | -translate languages | -translate off | -translate status. Enabling sends public speech and emotes to your local Ollama. Originals remain visible.",
+   "pt": "Tradução local do diário: -translate ORIGEM DESTINO (exemplo: it en) | -translate languages | -translate off | -translate status. Ao ligar, a fala e os gestos públicos vão para o seu Ollama local. O original continua à vista."
+  },
+  "JournalTranslationEnabled": {
+   "en": "Local journal translation enabled: {0} > {1}. Public speech/emotes go to local Ollama; originals are retained. Private channels are excluded. Machine output is unreviewed; language quality and font support vary.",
+   "pt": "Tradução local do diário ligada: {0} > {1}. A fala e os gestos públicos vão para o Ollama local, e o original fica. Canais privados ficam de fora. Ninguém revisa a tradução da máquina; a qualidade e as fontes variam com o idioma."
+  },
+  "JournalTranslationDisabled": {
+   "en": "Journal translation is off. Pending requests cancelled.",
+   "pt": "Tradução do diário desligada. Os pedidos pendentes foram cancelados."
+  },
+  "JournalTranslationStatus": {
+   "en": "Journal translation: {0}; direction {1} > {2}; provider state: {3}; last request: {4} ms.",
+   "pt": "Tradução do diário: {0}; direção {1} > {2}; estado do provedor: {3}; último pedido: {4} ms."
+  },
+  "JournalTranslationLabel": {
+   "en": "[Machine translation {0} > {1}] ",
+   "pt": "[Tradução automática {0} > {1}] "
+  }
+ },
+ "Cliloc": {
+  "500109": "Você leva peso demais, e falta fôlego para andar!",
+  "500192": "Queira perdoar, mas isso está além das suas posses.",
+  "500868": "Você come, mas a fome continua grande.",
+  "500872": "Você consegue comer, mas não cabe mais nada!",
+  "501971": "Escolha a forja onde fundir o minério, ou outra pilha de minério para juntar a esta.",
+  "501976": "O minério está longe demais.",
+  "501987": "Esta pilha não tem metal suficiente para um lingote.",
+  "501988": "Você funde o minério e guarda o metal na mochila.",
+  "501990": "Você queima as impurezas, mas sobra menos metal aproveitável.",
+  "1005445": "Você entrou no grupo.",
+  "1008092": "Você avisa que não quer entrar no grupo.",
+  "1011060": "Barba curta",
+  "1011061": "Barba longa",
+  "1011076": "Malha de anéis",
+  "1011077": "Cota de malha",
+  "1011078": "Placas",
+  "1011079": "Elmos",
+  "1011080": "Escudos",
+  "1011081": "Lâminas",
+  "1011082": "Machados",
+  "1011083": "Armas de haste",
+  "1011084": "Contusão",
+  "1011441": "SAIR",
+  "1015233": "mapa-múndi",
+  "1022602": "banquinho",
+  "1022860": "banco de madeira",
+  "1022890": "escrivaninha",
+  "1022910": "banqueta para os pés",
+  "1023650": "baú de madeira",
+  "1023709": "caixa de madeira",
+  "1023713": "cajado de pastor",
+  "1023721": "bordão",
+  "1023909": "machado de carrasco",
+  "1023911": "machado de batalha",
+  "1023913": "machado",
+  "1023915": "machado duplo",
+  "1023917": "bardiche",
+  "1023921": "adaga",
+  "1023932": "maça",
+  "1023934": "espada larga",
+  "1023937": "espada longa",
+  "1023938": "lança",
+  "1025040": "machado de guerra",
+  "1025046": "cimitarra",
+  "1025049": "espada viking",
+  "1025051": "coifa de malha",
+  "1025054": "calças de malha",
+  "1025055": "túnica de malha",
+  "1025099": "luvas de anéis",
+  "1025100": "túnica de anéis",
+  "1025103": "mangas de anéis",
+  "1025104": "calças de anéis",
+  "1025112": "cajado nodoso",
+  "1025115": "machado de batalha grande",
+  "1025119": "catana",
+  "1025121": "kris",
+  "1025123": "lança curta",
+  "1025125": "forcado de guerra",
+  "1025128": "elmo fechado",
+  "1025130": "elmo",
+  "1025132": "bacinete",
+  "1025134": "elmo nórdico",
+  "1025136": "braçais de placas",
+  "1025137": "grevas de placas",
+  "1025138": "elmo de placas",
+  "1025139": "gorjal de placas",
+  "1025140": "manoplas de placas",
+  "1025177": "martelo de guerra",
+  "1025179": "marreta",
+  "1025181": "picareta de guerra",
+  "1025183": "alabarda",
+  "1025185": "cutelo",
+  "1025187": "machado de duas mãos",
+  "1027026": "escudo de bronze",
+  "1027027": "broquel",
+  "1027028": "escudo amendoado de metal",
+  "1027030": "escudo heráldico",
+  "1027032": "escudo em gota",
+  "1027034": "escudo de madeira",
+  "1027035": "escudo de metal",
+  "1027608": "tampa de barril",
+  "1027857": "aduelas de barril",
+  "1041361": "um cheque do banco",
+  "1042237": "Depuração",
+  "1042295": "Cor inválida.",
+  "1042857": "*Você sente um leve enjoo*",
+  "1042858": "*~1_PLAYER_NAME~ parece passar mal.*",
+  "1044001": "<CENTER>ALQUIMIA</CENTER>",
+  "1044002": "<CENTER>FERRARIA</CENTER>",
+  "1044004": "<CENTER>CARPINTARIA</CENTER>",
+  "1044010": "<CENTER>CATEGORIAS</CENTER>",
+  "1044011": "<CENTER>O QUE FAZER</CENTER>",
+  "1044012": "<CENTER>AVISOS</CENTER>",
+  "1044013": "REPETIR",
+  "1044037": "Você não tem metal suficiente para fazer isso.",
+  "1044043": "Você não conseguiu fazer o item, e parte do material se perdeu.",
+  "1044153": "Você ainda não tem a skill necessária para tentar isso.",
+  "1044154": "Você fez o item.",
+  "1044165": "Você ainda não fez nada.",
+  "1044267": "Para forjar, fique perto de uma bigorna e de uma forja.",
+  "1044291": "Móveis",
+  "1044292": "Recipientes",
+  "1044294": "Outros",
+  "1044295": "Armas e armaduras",
+  "1044301": "cadeira de madeira",
+  "1044304": "trono de madeira",
+  "1044305": "trono imponente",
+  "1044306": "mesa pequena",
+  "1044308": "mesa de teixo",
+  "1044309": "caixote pequeno",
+  "1044310": "caixote médio",
+  "1044311": "caixote grande",
+  "1044351": "Você não tem madeira suficiente para fazer isso.",
+  "1044577": "Latência:",
+  "1044578": "Perda de pacotes:",
+  "1044579": "Escolha o servidor em que jogar:",
+  "1044580": "Ordenar por:",
+  "1046430": "couraça de placas (feminina)",
+  "1046431": "couraça de placas (masculina)",
+  "1061039": "Peças e acessórios<BR>Máximo de peças: ~1_val~<BR>Máximo de acessórios: ~2_val~<BR>Acessórios são portas e teletransportes.",
+  "1061146": "Força",
+  "1061147": "Destreza",
+  "1061148": "Inteligência",
+  "1061149": "Pontos de vida",
+  "1061150": "Fôlego",
+  "1061151": "Mana",
+  "1061152": "Máximo de atributos",
+  "1061153": "Sorte",
+  "1061154": "Peso",
+  "1061155": "Dano",
+  "1061156": "Ouro",
+  "1061157": "Seguidores",
+  "1061158": "Resistência física",
+  "1061159": "Resistência ao fogo",
+  "1061160": "Resistência ao frio",
+  "1061161": "Resistência a veneno",
+  "1061162": "Resistência à energia",
+  "1061170": "força necessária: ~1_val~",
+  "1061176": "LIVRE",
+  "1061177": "PALADINO",
+  "1061178": "NECROMANTE",
+  "1061179": "MAGO",
+  "1061180": "GUERREIRO",
+  "1061181": "FERREIRO",
+  "1061226": "Escolha você mesmo as skills e os atributos com que vai começar.",
+  "1061227": "O paladino é o guerreiro sagrado do reino. Quem protege as virtudes tem poderes tanto de defesa quanto de ataque.",
+  "1061228": "O necromante maneja a própria Morte em busca do maior dos poderes. A força do outro lado serve para atacar e para se proteger.",
+  "1061229": "O mago domina a magia. Ela defende e ataca, mas serve sobretudo para causar dano, e funciona melhor de longe.",
+  "1061230": "O guerreiro é quem tem o corpo mais resistente e luta de perto. É preciso muita força para vestir armadura pesada e sobreviver a inimigos perigosos.",
+  "1061231": "O ferreiro procura e extrai minério, funde o metal e forja armas e armaduras para vender. Para começar, encontre uma forja pública.",
+  "1062113": "Escadas internas:",
+  "1062760": "Armadura",
+  "1062948": "SAMURAI",
+  "1062949": "NINJA",
+  "1062950": "O samurai busca a perfeição na batalha. Golpeia com precisão, enfrenta vários oponentes e sabe aparar golpes com a arma.",
+  "1062951": "O ninja mata em silêncio. Usa furtividade e magia mortal para confundir e enfraquecer o inimigo.",
+  "1074385": "Médio longo",
+  "1074386": "Longo com pena",
+  "1074387": "Curto",
+  "1074388": "Mullet",
+  "1074389": "Com flor",
+  "1074390": "Longo",
+  "1074391": "Coque alto",
+  "1074392": "Trança longa",
+  "1074393": "Coques",
+  "1074394": "Espetado",
+  "1075616": "Mais chance de acertar",
+  "1075617": "Conjuração mais rápida",
+  "1075618": "Recuperação mais rápida",
+  "1075619": "Mais dano de arma",
+  "1075620": "Mais chance de se defender",
+  "1075621": "Menor custo de mana",
+  "1075625": "Menor custo de reagentes",
+  "1075628": "Mais dano de magia",
+  "1075629": "Golpes mais rápidos",
+  "1079449": "Info",
+  "1080016": "Esse recipiente não aguenta mais peso.",
+  "1080032": "Escolha três skills diferentes!",
+  "1112309": "Tipo de chifre",
+  "1112310": "Chifre 1",
+  "1112311": "Chifre 2",
+  "1112312": "Chifre 3",
+  "1112313": "Chifre 4",
+  "1112314": "Chifre 5",
+  "1112315": "Chifre 6",
+  "1112316": "Chifre 7",
+  "1112317": "Chifre 8",
+  "1112322": "Cor do chifre",
+  "1112511": "Tipo de chifre no rosto",
+  "1112512": "Cor do chifre no rosto",
+  "1158008": "Loja UO",
+  "1158390": "Bate-papo global",
+  "1161061": "Muita gente está tentando entrar. Seu lugar na fila está guardado, e você deve entrar entre ~1_TIME~ e ~2_TIME~ minutos. Depois disso, o lugar pode se perder.",
+  "1161062": "Muita gente está tentando entrar. Seu lugar na fila está guardado, mas a espera deve passar de uma hora: entre ~1_TIME~ e ~2_TIME~ minutos. Depois disso, o lugar pode se perder.",
+  "3000000": "Sair do jogo?",
+  "3000001": "Entrando no mundo...",
+  "3000002": "Conectando...",
+  "3000003": "Verificando a conta...",
+  "3000005": "Faz tempo que você não faz nada. Se continuar assim por mais um minuto, você sairá do mundo.",
+  "3000006": "Este personagem já existe. Entrando no mundo com ele.",
+  "3000007": "Senha incorreta.",
+  "3000009": "Este personagem não existe mais. Você terá que criar outro.",
+  "3000012": "Outro personagem desta conta está no mundo agora. Entre com ele ou espere até que ele saia.",
+  "3000013": "O servidor de entrada e este mundo se desencontraram. Feche o jogo e tente de novo.",
+  "3000016": "Não deu para conectar ao jogo. Tente de novo daqui a pouco.",
+  "3000017": "Os servidores estão fora do ar. Tente de novo daqui a pouco.",
+  "3000018": "A senha deste personagem não é válida.",
+  "3000019": "Esse personagem não existe.",
+  "3000020": "Esse personagem está em jogo neste momento.",
+  "3000021": "Esse personagem é novo demais para ser apagado. Só dá para apagar depois de 7 dias.",
+  "3000022": "Esse personagem está na fila da cópia de segurança e não pode ser apagado agora.",
+  "3000023": "Não deu para atender o seu pedido.",
+  "3000034": "Alguém já está usando esta conta.",
+  "3000035": "Esta conta não pode entrar. Fale com quem cuida do servidor.",
+  "3000036": "Os dados da sua conta não são válidos. Confira o nome e a senha e tente de novo.",
+  "3000037": "A comunicação com o servidor falhou. Abra o jogo outra vez e tente de novo.",
+  "3000050": "Escolha o personagem",
+  "3000053": "Entrando no servidor",
+  "3000076": "Sexo",
+  "3000077": "For",
+  "3000078": "Des",
+  "3000079": "Int",
+  "3000080": "Vida",
+  "3000111": "Força",
+  "3000112": "Inteligência",
+  "3000113": "Destreza",
+  "3000121": "Tipo de cabelo",
+  "3000122": "Tipo de barba",
+  "3000129": "Diário",
+  "3000131": "Bate-papo",
+  "3000133": "Personagem",
+  "3000134": "Ajuda",
+  "3000169": "Conexão",
+  "3000183": "Tom de pele",
+  "3000184": "Cor do cabelo",
+  "3000267": "Não dá para pegar isso.",
+  "3000268": "Isso está longe demais.",
+  "3000269": "Isso está fora de vista.",
+  "3000270": "Isso não é seu. Para levar, só roubando.",
+  "3000271": "Você já está segurando um item.",
+  "3000326": "Escolha o ofício do seu personagem",
+  "3000340": "Nenhum",
+  "3000341": "Curto",
+  "3000342": "Longo",
+  "3000343": "Rabo de cavalo",
+  "3000344": "Moicano",
+  "3000345": "Chanel",
+  "3000346": "Coque alto",
+  "3000347": "Cacheado",
+  "3000348": "Com entradas",
+  "3000349": "Maria-chiquinha",
+  "3000350": "Coques",
+  "3000351": "Cavanhaque",
+  "3000352": "Barba longa",
+  "3000353": "Barba curta",
+  "3000354": "Bigode",
+  "3000357": "Barba Van Dyke",
+  "3000430": "Mapa",
+  "3000431": "Mochila",
+  "3000440": "Cor da camisa",
+  "3000441": "Cor da calça",
+  "3000446": "Cor da barba",
+  "3000611": "Este nome não serve",
+  "3000612": "O nome do personagem é curto demais"
+ }
+}

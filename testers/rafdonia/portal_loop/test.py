@@ -9,24 +9,16 @@ error, and the shard must have saved the explorer where the client stands, with 
 the Blue portal.
 """
 
-import re
-import struct
 import time
-from pathlib import Path
+
+from testers.rafdonia.land import protocol_errors, roam
 
 CHARACTER = "Explorer"
 NPCS = ("Ilda the priest", "Tobias the innkeeper")
 PORTAL = "0x0F6C"  # uo_ecsr::PORTAL_GRAPHIC
 PLAZA_MAP, FLOOR_MAP = 0, 1  # floor N of the Labyrinth is facet N
-FLOOR_ROWS = 512  # blocks from north to south
 SIGHT = 6  # tiles east and west of the start that are searched for portals
 RUNS = 4  # legs run on the floor
-SIDES = ((1, 0), (0, 1), (-1, 0), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1))
-LEG = 16  # tiles; a live shard sends the land 24 tiles ahead
-
-CLIENT_ERROR = re.compile(
-    r"Dropped packet|bad dynamic len|Unhandled 0x|Unknown packet|[Mm]alformed|socket error", re.I)
-SHARD_ERROR = re.compile(r"\bERROR\b|\bWARN\s+uo_(net|protocol|crypto)\b|\bWARN\b.*\bpacket\b")
 
 
 def portals(uo):
@@ -34,12 +26,6 @@ def portals(uo):
     x, y, _ = uo.pos
     return [(px, y) for px in range(x - SIGHT, x + SIGHT + 1)
             if any(line.split()[:2] == ["item", PORTAL] for line in uo.call(f"tiles {px} {y}"))]
-
-
-def protocol_errors(client_log, shard_log):
-    """The lines of either log that report a packet dropped, refused or not understood."""
-    return ([line.strip() for line in client_log.splitlines() if CLIENT_ERROR.search(line)]
-            + [line.strip() for line in shard_log.splitlines() if SHARD_ERROR.search(line)])
 
 
 def step_away(t, uo, where):
@@ -55,79 +41,6 @@ def step_away(t, uo, where):
             return
         uo.cancel_walk()
     t.check(False, f"{where}: no walk from {(x, y)} arrived; tried {tried}")
-
-
-def way(uo, x, y):
-    """The steps of the client's planned way to (x, y), or None when it finds none all the way."""
-    first = uo.call(f"path {x} {y}")[0]
-    steps = re.match(r"(\d+) steps, ending at \((\d+), (\d+)", first.strip())
-    ends = steps and (int(steps[2]), int(steps[3]))
-    return int(steps[1]) if ends == (x, y) else None
-
-
-def statics(folder, bx, by):
-    """The statics of a block of the first floor's map in `folder`, as (x, y, graphic)."""
-    with open(folder / f"staidx{FLOOR_MAP}.mul", "rb") as index:
-        index.seek((bx * FLOOR_ROWS + by) * 12)
-        at, size = struct.unpack("<II", index.read(8))
-    if at == 0xFFFFFFFF:
-        return set()
-    with open(folder / f"statics{FLOOR_MAP}.mul", "rb") as data:
-        data.seek(at)
-        return {(bx * 8 + x, by * 8 + y, f"0x{graphic:04X}")
-                for graphic, x, y, _, _ in struct.iter_unpack("<HBBbH", data.read(size))}
-
-
-def check_stock_land_gone(t, client):
-    """Where the client's install has statics and the shard's floor has none, none is drawn."""
-    (sent,) = client.path("data").glob("*-maps")
-    here = [part // 8 for part in client.uo.xy]
-    checked = 0
-    for bx in range(here[0] - 1, here[0] + 2):
-        for by in range(here[1] - 1, here[1] + 2):
-            stock = statics(Path(client.uo_directory), bx, by)
-            if not stock or statics(sent, bx, by):
-                continue
-            x, y, graphic = min(stock)
-            drawn = [line.strip() for line in client.uo.call(f"tiles {x} {y}")]
-            t.check(not any(line.startswith("static") for line in drawn),
-                    f"{graphic} of the stock map still stands at {(x, y)}: {drawn}")
-            checked += 1
-    return checked
-
-
-def next_goal(uo, been):
-    """A tile the client finds a short way to, away from where it has `been` if there is one."""
-    x, y = uo.xy
-    goals = [(x + dx * far, y + dy * far) for far in (LEG, LEG * 3 // 4, LEG // 2)
-             for dx, dy in SIDES]
-
-    def old(goal):
-        return any(max(abs(goal[0] - bx), abs(goal[1] - by)) < LEG // 2 for bx, by in been)
-
-    for goal in sorted(goals, key=old):
-        if 0 < (way(uo, *goal) or 0) <= LEG * 2:
-            return goal
-    return None
-
-
-def roam(t, client):
-    """Run a few legs from where the explorer arrived, on new ground while there is some."""
-    uo = client.uo
-    cleared = check_stock_land_gone(t, client)
-    been = [tuple(uo.xy)]
-    for _ in range(RUNS):
-        t.in_time("the runs across the floor")
-        here = tuple(uo.xy)
-        goal = next_goal(uo, been)
-        t.check(goal, f"the client finds no way of {LEG // 2} tiles or more from {here}")
-        status = uo.gotoexact(*goal).wait(timeout=20)
-        t.check(status == "arrived" and tuple(uo.xy) == goal,
-                f"the run from {here} to {goal} ended {status!r} at {tuple(uo.pos)}")
-        cleared += check_stock_land_gone(t, client)
-        been.append(goal)
-    t.note(f"ran {' -> '.join(map(str, been))}")
-    t.note(f"{cleared} blocks lost every static of the stock map")
 
 
 def run(t):
@@ -154,7 +67,7 @@ def run(t):
 
     others = [m.name for m in uo.mobiles() if m.name and m.name != CHARACTER]
     t.check(not others, f"{others} wait where explorers arrive")
-    roam(t, client)
+    roam(t, client, RUNS)
     t.check(uo.map == FLOOR_MAP, f"the explorer left the first floor for map {uo.map}")
     time.sleep(1)  # the last step's answer
     t.stands = tuple(uo.pos)

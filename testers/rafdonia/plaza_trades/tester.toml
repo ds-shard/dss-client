@@ -1,0 +1,40 @@
+# Between two expeditions (RFC-0033 §2.2, §6): everybody who keeps a post on Rafdonia's plaza, and
+# what is left of an expedition turned into gear. The stones come from two rabbits of the tester's
+# own, by the plaza, so nobody has to go down for them.
+name = "plaza_trades"
+tags = ["rafdonia"]
+rfcs = ["RFC-0021", "RFC-0025", "RFC-0026", "RFC-0033"]
+paths = [
+    "notatree-uo:crates/uo-world/src/plaza.rs",
+    "notatree-uo:crates/uo-world/src/guide.rs",
+    "notatree-uo:crates/uo-world/src/exchange.rs",
+    "notatree-uo:crates/uo-world/src/bank.rs",
+    "notatree-uo:crates/uo-world/src/vendors.rs",
+    "notatree-uo:crates/uo-world/src/loot.rs",
+    "testers/rafdonia/explorer.py",
+]
+timeout = 180
+
+[[clients]]
+account = "explorer"
+password = "explorer"
+character = "Explorer"
+
+[shard]
+config = '''
+rafdonia_seed = 20
+
+[[creatures]]
+name = "a rabbit"
+body = 205
+x = 3595
+y = 2076
+range = 1
+count = 2
+hits = 1
+str = 1
+dex = 10
+int = 10
+damage = [1, 1]
+loot = [{ type = "MagicStone", min = 20, max = 20 }]
+'''

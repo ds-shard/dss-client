@@ -1073,6 +1073,7 @@ namespace GUO.Game.UI.Gumps
                 _currentProfile.UohdSubTileMovement, startX, startY));
 
             SettingsSection section = AddSettingsSection(box, "General");
+            section.Y = uohd.Bounds.Bottom + 40; // notatree: under the section before it, not over it
 
 
             section.Add
