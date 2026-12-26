@@ -106,7 +106,7 @@ namespace GUO.Game.Managers
                                 );
 
                                 Point p1 = p;
-                                p1.Y -= height + centerY + 8 + 22;
+                                p1.Y -= height + centerY + mobile.OverheadScaleShift(height, centerY) + 8 + 22; // PORT DEVIATION (dss): health bar follows the body scale (#27)
 
                                 if (mobile.IsGargoyle && mobile.IsFlying)
                                 {
@@ -225,6 +225,8 @@ namespace GUO.Game.Managers
                     out int width,
                     out int height
                 );
+
+                mobile.ScaleAnimationDimensions(ref centerY, ref width, ref height); // PORT DEVIATION (dss): target brackets follow the body scale (#27)
 
                 uint topGump;
                 uint bottomGump;

@@ -44,6 +44,11 @@ namespace GUO.Dss.Body
             }
 
             mobile.BodyScalePercent = percent;
+
+            if (Client.Game?.Scene?.Camera != null)
+            {
+                mobile.UpdateTextCoordsV();
+            }
         }
     }
 }

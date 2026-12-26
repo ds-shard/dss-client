@@ -95,5 +95,64 @@ namespace GUO.Dss.Body
             from = (int) Math.Floor(from * (double) percent / Default);
             to = (int) Math.Ceiling(to * (double) percent / Default);
         }
+
+        /// <summary>
+        /// Effective body scale: <see cref="Default"/> whenever the server did not accept
+        /// <see cref="Capabilities.Capability.BodyScale"/>.
+        /// </summary>
+        public static ushort EffectivePercent(ushort percent, bool capable) =>
+            capable ? percent : Default;
+
+        /// <summary>
+        /// Effective body scale against the current capability handshake.
+        /// </summary>
+        public static ushort EffectivePercent(ushort percent) =>
+            EffectivePercent(percent, Capabilities.CapabilityHandshake.Has(Capabilities.Capability.BodyScale));
+
+        /// <summary>
+        /// Scales a body dimension (height above the feet, width, or frame center) by
+        /// <paramref name="percent"/>. At <see cref="Default"/> it returns <paramref name="value"/>
+        /// unchanged.
+        /// </summary>
+        public static int ScaleDimension(int value, ushort percent) =>
+            percent == Default
+                ? value
+                : (int) Math.Round(value * (double) percent / Default, MidpointRounding.AwayFromZero);
+
+        /// <summary>
+        /// Extra vertical lift, in world pixels above the unscaled head, so overhead text, name
+        /// plates and health indicators keep their clearance above a scaled mobile's head around
+        /// the feet. Zero at <see cref="Default"/>.
+        /// </summary>
+        public static int OverheadShift(int heightAndCenterY, bool isMounted, bool isGargoyleFlying, ushort percent)
+        {
+            if (percent == Default)
+            {
+                return 0;
+            }
+
+            int stanceLift = isGargoyleFlying ? 44 : isMounted ? 22 : 0;
+            int aboveFeet = heightAndCenterY + stanceLift;
+
+            return ScaleDimension(aboveFeet, percent) - aboveFeet;
+        }
+
+        /// <summary>
+        /// Scales the dimensions returned by <c>GetAnimationDimensions</c> around the feet, keeping
+        /// the top (<c>height + centerY</c>) equal to <see cref="ScaleDimension"/> of the unscaled
+        /// top. Unchanged at <see cref="Default"/>.
+        /// </summary>
+        public static void ScaleDimensions(ref int centerY, ref int width, ref int height, ushort percent)
+        {
+            if (percent == Default)
+            {
+                return;
+            }
+
+            int top = height + centerY;
+            centerY = ScaleDimension(centerY, percent);
+            width = ScaleDimension(width, percent);
+            height = ScaleDimension(top, percent) - centerY;
+        }
     }
 }
