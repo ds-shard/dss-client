@@ -5,10 +5,10 @@ name = "creature_casts"
 tags = ["rafdonia"]
 rfcs = ["RFC-0029", "RFC-0033"]
 paths = [
-    "notatree-uo:crates/uo-world/src/creature_casts.rs",
-    "notatree-uo:crates/uo-world/src/essences.rs",
-    "notatree-uo:crates/uo-world/src/fight_numbers.rs",
-    "godot/GUO/src/Notatree/Agent/Files/Narrator.cs",
+    "dss:crates/uo-world/src/creature_casts.rs",
+    "dss:crates/uo-world/src/essences.rs",
+    "dss:crates/uo-world/src/fight_numbers.rs",
+    "godot/GUO/src/Dss/Agent/Files/Narrator.cs",
     "testers/rafdonia/explorer.py",
 ]
 timeout = 240

@@ -133,8 +133,8 @@ namespace GUO.Game
 
         public static void OpenSkills(World world)
         {
-            // PORT DEVIATION (notatree): the shard's own skills, where it has them.
-            if (GUO.Notatree.Skills.SkillsWindow.Open())
+            // PORT DEVIATION (dss): the shard's own skills, where it has them.
+            if (GUO.Dss.Skills.SkillsWindow.Open())
             {
                 return;
             }
@@ -690,8 +690,8 @@ namespace GUO.Game
                 return;
             }
 
-            // PORT DEVIATION (notatree): the list of what can be done with a thing in place of the menu.
-            if (!GUO.Notatree.Focus.WorldFocus.Clicked(serial))
+            // PORT DEVIATION (dss): the list of what can be done with a thing in place of the menu.
+            if (!GUO.Dss.Focus.WorldFocus.Clicked(serial))
             {
                 Socket.Send_RequestPopupMenu(serial);
             }

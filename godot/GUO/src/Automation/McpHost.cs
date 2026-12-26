@@ -185,10 +185,10 @@ public partial class McpHost : Node
         }
     }
 
-    // notatree #6: the agent command completes its own reply off the game thread; null means "later".
+    // dss-client #6: the agent command completes its own reply off the game thread; null means "later".
     private static object StartAgentCommand(JsonElement a, Work work)
     {
-        Notatree.Mcp.AgentCommandTool.Start(a, work.Reply, work.Cancel);
+        Dss.Mcp.AgentCommandTool.Start(a, work.Reply, work.Cancel);
         return null;
     }
 
@@ -207,8 +207,8 @@ public partial class McpHost : Node
         Tool("guo_net_drop", "Test a dropped connection: shut the sending side of the game connection; the shard closes its side and the client meets the end of the stream on its own read path, as when a shard drops it.", "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}"),
         Tool("guo_quit", "Quit the client cleanly after two frames, so a MovieWriter recording is finalised. The connection closes.", "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}"),
         Tool("guo_screenshot", "Return the current viewport as a PNG. Requires a headed renderer; --headless cannot capture pixels.", "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}"),
-        // PORT DEVIATION (notatree #6): the agent command tool, Notatree/Mcp/AgentCommandTool.cs.
-        Tool(Notatree.Mcp.AgentCommandTool.Name, Notatree.Mcp.AgentCommandTool.Description, Notatree.Mcp.AgentCommandTool.Schema),
+        // PORT DEVIATION (dss-client #6): the agent command tool, Dss/Mcp/AgentCommandTool.cs.
+        Tool(Dss.Mcp.AgentCommandTool.Name, Dss.Mcp.AgentCommandTool.Description, Dss.Mcp.AgentCommandTool.Schema),
         Tool("guo_overlay", "Human-driver overlay: text (caption) with step (its label), control {x,y,width,height,label} (an outline in viewport pixels), clear, hide (draw nothing). Returns {skip, abort}: Space and Esc pressed since the last call. No arguments only reads them.", "{\"type\":\"object\",\"properties\":{\"text\":{\"type\":\"string\",\"maxLength\":300},\"step\":{\"type\":\"string\",\"maxLength\":20},\"control\":{\"type\":\"object\",\"properties\":{\"x\":{\"type\":\"number\"},\"y\":{\"type\":\"number\"},\"width\":{\"type\":\"number\"},\"height\":{\"type\":\"number\"},\"label\":{\"type\":\"string\",\"maxLength\":40}},\"required\":[\"x\",\"y\",\"width\",\"height\"],\"additionalProperties\":false},\"clear\":{\"type\":\"boolean\"},\"hide\":{\"type\":\"boolean\"}},\"additionalProperties\":false}")
     };
 
@@ -238,14 +238,14 @@ public partial class McpHost : Node
                 "guo_screenshot" => Screenshot(),
                 "guo_overlay" => Overlay(a),
                 "guo_net_drop" => NetDrop(),
-                Notatree.Mcp.AgentCommandTool.Name => StartAgentCommand(a, work),
+                Dss.Mcp.AgentCommandTool.Name => StartAgentCommand(a, work),
 #if DEBUG
                 "guo_boat_trace" => Text(_boatTrace.Control(a)),
 #endif
                 _ => Text("Unknown tool", true)
             };
             if (frames > 0) { _active = work; _frames = frames; _result = result; }
-            else if (result != null) work.Reply.TrySetResult(result); // null: the tool replies later (notatree #6)
+            else if (result != null) work.Reply.TrySetResult(result); // null: the tool replies later (dss-client #6)
         }
         catch (Exception e)
         {

@@ -1,4 +1,4 @@
-# AGENTS.md — Constitution of `notatree-guo`
+# AGENTS.md — Constitution of `dss-client`
 
 This file is the **single root source of truth** for human contributors and AI agents.
 `CLAUDE.md` MUST remain a single-line pointer (`@AGENTS.md`).
@@ -6,11 +6,11 @@ This file is the **single root source of truth** for human contributors and AI a
 > **Rules live in `AGENTS.md`. Rationale lives in `docs/rfcs/`.**
 > Never duplicate a fact across two files (`one-owner-per-fact`).
 
-`notatree-guo` (`ds-shard/dss-client`) is the Godot shard client for [`ds-shard/dss`](https://github.com/ds-shard/dss) (formerly `notatree-uo`).
+`dss-client` ([`ds-shard/dss-client`](https://github.com/ds-shard/dss-client)) is the Godot shard client for [`ds-shard/dss`](https://github.com/ds-shard/dss).
 It is [Godot Ultima Online](https://github.com/DatMoshu/Godot-Ultima-Online) (GUO) with
-notatree's features added: the agent surface, the capability handshake and the shard's own
-extensions. It takes over from [`notatree-cuo`](https://github.com/wramalho/notatree-cuo), the
-ClassicUO/FNA client. It is a hobby, community project under the AGPL.
+the shard's features added: the agent surface, the capability handshake and the shard's own
+extensions. It takes over from the project's earlier
+ClassicUO/FNA client, which is no longer developed. It is a hobby, community project under the AGPL.
 
 **How to work in the GUO code** (Godot, `godot-console`, launchers, data pipeline, ClassicUO
 parity) is GUO's own guide, [`docs/upstream/GUO-AGENTS.md`](docs/upstream/GUO-AGENTS.md). Follow it
@@ -22,12 +22,12 @@ for engine work, except where this file says otherwise.
 
 | Area | Settled Decision | Reference |
 | :--- | :--- | :--- |
-| Base | GUO `main`, **merged** (never rebased) into ours; the last merged GUO commit is in `GUO_BASE` | notatree-cuo [RFC-0005](https://github.com/wramalho/notatree-cuo/blob/main/docs/rfcs/0005-godot-base.md) |
+| Base | GUO `main`, **merged** (never rebased) into ours; the last merged GUO commit is in `GUO_BASE` | RFC-0005 ([where it is](docs/rfcs/README.md)) |
 | ClassicUO | Reached through GUO only. GUO's pin (`docs/upstream/UPSTREAM_PIN.json`) is the ClassicUO commit we build on | RFC-0005 |
-| Shard code | Our own code lives in `godot/GUO/src/Notatree/`, namespace `GUO.Notatree`. GUO files get only small hooks into it | RFC-0005 §2 |
-| From notatree-cuo | Features move over in the slices of RFC-0005's feature map, one slice per PR. Moved files keep their header | RFC-0005 |
-| Server contract | Anything beyond the classic protocol is gated by the capability bits of notatree-uo RFC-0017 §3. With no bits announced, the client behaves as plain GUO | notatree-uo `docs/rfcs/0017-shard-client.md` |
-| Scope | Client machinery and classic UO assets, in the shard's own style; not an emulation of OSI systems | notatree-uo RFC-0017 §9 |
+| Shard code | Our own code lives in `godot/GUO/src/Dss/`, namespace `GUO.Dss`. GUO files get only small hooks into it | RFC-0005 §2 |
+| Earlier client | Features of the earlier ClassicUO client move over in the slices of RFC-0005's feature map, one slice per PR. Moved files keep their header | RFC-0005 |
+| Server contract | Anything beyond the classic protocol is gated by the capability bits of dss RFC-0017 §3. With no bits announced, the client behaves as plain GUO | dss `docs/rfcs/0017-shard-client.md` |
+| Scope | Client machinery and classic UO assets, in the shard's own style; not an emulation of OSI systems | dss RFC-0017 §9 |
 | License | The combined work is **AGPL-3.0-or-later** (`COPYING`). Files from GUO, ClassicUO and Navrey keep their BSD-2-Clause notice (`LICENSE`). New files carry an AGPL header | [`NOTICE`](NOTICE) |
 | Automation | Local `scripts/check.sh` === our CI job | RFC-0005 |
 
@@ -38,12 +38,12 @@ for engine work, except where this file says otherwise.
 | Path | Owner of | Origin |
 | :--- | :--- | :--- |
 | `godot/GUO/`, `tools/`, `launchers/`, `docs/` (except below) | The client, its tools and their docs | GUO (BSD-2) |
-| `godot/GUO/src/Notatree/` | Shard features: capability handshake, agent surface, body scale, miasma grey, the shard's own windows | ours (AGPL; files moved from notatree-cuo keep their header) |
-| `tools/notatree_tests/` | Tests for `Notatree/`, run by `scripts/check.sh` | ours (AGPL) |
-| `launchers/notatree/` | `agent.sh`/`.bat`: start the client for an agent (`--agent`, `.env` account) | ours (AGPL) |
-| `cli/`, `.claude/skills/uo-*` | Shell CLI (`cli/notatree`), the `uo` Python library, and agent play skills | ours (moved from notatree-cuo) |
-| `docs/notatree/` | `playing.md` (the agent play manual) and `client.md` (the player guide) | ours (moved from notatree-cuo) |
-| `testers/` | Game testers: headless clients on a test shard, their runner and checks (notatree-cuo RFC-0002) | ours (AGPL, moved from notatree-cuo) |
+| `godot/GUO/src/Dss/` | Shard features: capability handshake, agent surface, body scale, miasma grey, the shard's own windows | ours (AGPL; files moved from the earlier client keep their header) |
+| `tools/dss_tests/` | Tests for `Dss/`, run by `scripts/check.sh` | ours (AGPL) |
+| `launchers/dss/` | `agent.sh`/`.bat`: start the client for an agent (`--agent`, `.env` account) | ours (AGPL) |
+| `cli/`, `.claude/skills/uo-*` | Shell CLI (`cli/dss`), the `uo` Python library, and agent play skills | ours (moved from the earlier client) |
+| `docs/dss/` | `playing.md` (the agent play manual) and `client.md` (the player guide) | ours (moved from the earlier client) |
+| `testers/` | Game testers: headless clients on a test shard, their runner and checks (RFC-0002) | ours (AGPL, moved from the earlier client) |
 | `docs/rfcs/` | Rationale for rules that are only ours | ours |
 | `docs/UPSTREAM_TOUCHES.md` | Every GUO file we changed, and why | ours |
 | `docs/upstream/GUO-AGENTS.md`, `GUO-CLAUDE.md` | GUO's own agent guide, moved aside | GUO |
@@ -55,9 +55,9 @@ for engine work, except where this file says otherwise.
 
 1. **Upstream-touch ratchet.** A file that exists in `GUO_BASE` and differs in our tree MUST be
    listed in `docs/UPSTREAM_TOUCHES.md` with a one-line reason. `scripts/check.sh guards` fails
-   otherwise. Prefer a hook plus code under `Notatree/` over editing GUO logic.
+   otherwise. Prefer a hook plus code under `Dss/` over editing GUO logic.
 2. **Provenance.** Ported code starts with a header naming its source, commit and license, for
-   example `// Moved from notatree-cuo 9387b92 src/ClassicUO.Client/Notatree/Capabilities/Capability.cs`.
+   example `// Moved from the project's earlier ClassicUO client, 9387b92 Capabilities/Capability.cs`.
 3. **No unlicensed code.** Code from a repository with no license is never copied, read for
    translation, or paraphrased line by line.
 4. **No game data in the repo.** EA client files (`*.mul`, `*.uop`, `*.idx`, `*.def`) are never
@@ -72,13 +72,13 @@ for engine work, except where this file says otherwise.
 
 ```bash
 scripts/check.sh guards   # ratchets only: upstream touches, doc budgets, CLAUDE.md pointer
-scripts/check.sh          # guards + build the client and the CLI + tools/notatree_tests (what our CI runs)
-cli/notatree help         # the agent command list (see docs/notatree/playing.md)
+scripts/check.sh          # guards + build the client and the CLI + tools/dss_tests (what our CI runs)
+cli/dss help         # the agent command list (see docs/dss/playing.md)
 ```
 
 Building needs .NET SDK 10 with the .NET 8 runtime, and ClassicUO at GUO's pin in
 `sources/ClassicUO` (`launchers/pipeline/00_bootstrap.sh` fetches it). Running the client needs
-Godot 4.7.2 .NET. The dev server is notatree-uo on `127.0.0.1:2593`.
+Godot 4.7.2 .NET. The dev server is dss on `127.0.0.1:2593`.
 
 ---
 
@@ -107,5 +107,5 @@ The queue is the unified **`ds-shard` GitHub Project #1** (https://github.com/or
 
 ## 7. Pull Requests
 
-One feature or one slice per PR. Normal PRs, not drafts. A slice names the notatree-cuo commit it
+One feature or one slice per PR. Normal PRs, not drafts. A slice names the earlier client's commit it
 moves from in the PR body.

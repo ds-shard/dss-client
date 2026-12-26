@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""The test shard a tester runs on: a notatree-uo `uo-server` with a `[test]` table (RFC-0002 §4).
+"""The test shard a tester runs on: a dss `uo-server` with a `[test]` table (RFC-0002 §4).
 
 It binds to loopback on a free port, keeps its world in a database inside the tester's directory,
 makes the tester's accounts and characters at boot, and is stopped with SIGINT so it saves and
@@ -49,19 +49,19 @@ def toml_string(value: str) -> str:
 
 
 def server_command(explicit: Optional[str] = None) -> List[str]:
-    """How to run uo-server: `--server`, $NOTATREE_UO_SERVER, or a notatree-uo checkout's build
-    ($NOTATREE_UO, else ../notatree-uo beside this repository)."""
-    raw = explicit or os.environ.get("NOTATREE_UO_SERVER")
+    """How to run uo-server: `--server`, $DSS_SERVER, or a dss checkout's build
+    ($DSS_HOME, else ../dss beside this repository)."""
+    raw = explicit or os.environ.get("DSS_SERVER")
     if raw:
         return shlex.split(raw)
     checkout = Path(
-        os.environ.get("NOTATREE_UO") or Path(__file__).resolve().parents[2] / "notatree-uo"
+        os.environ.get("DSS_HOME") or Path(__file__).resolve().parents[2] / "dss"
     )
     binary = checkout / "target" / "debug" / "uo-server"
     if not binary.is_file():
         raise ShardError(
             f"uo-server not found at {binary}: build it there with `cargo build -p uo-server`, "
-            "or pass --server / set NOTATREE_UO_SERVER or NOTATREE_UO"
+            "or pass --server / set DSS_SERVER or DSS_HOME"
         )
     return [str(binary)]
 
@@ -104,7 +104,7 @@ class TestShard:
 
     def write_config(self) -> None:
         lines = [
-            'name = "notatree test shard"',
+            'name = "dss test shard"',
             'ip = "127.0.0.1"',
             f"port = {self.port}",
             'db_path = "world.db"',

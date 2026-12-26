@@ -68,7 +68,7 @@ namespace GUO.Renderer.PostFx
 
         private PostFxPreset _preset = PostFxPreset.Classic();
 
-        // notatree #21: a pass the shard asks for, after the look's own (Notatree/Miasma/).
+        // dss-client #21: a pass the shard asks for, after the look's own (Dss/Miasma/).
         private PostFxPass _shardPass;
 
         // The look the player chose, which state.json keeps: not a look shown
@@ -221,7 +221,7 @@ namespace GUO.Renderer.PostFx
                 return null;
             }
 
-            PostFxPass shardPass = Notatree.Miasma.MiasmaFilter.Pass; // notatree #21
+            PostFxPass shardPass = Dss.Miasma.MiasmaFilter.Pass; // dss-client #21
             if (!ReferenceEquals(shardPass, _shardPass))
             {
                 _shardPass = shardPass;
@@ -368,7 +368,7 @@ namespace GUO.Renderer.PostFx
             _viewport.AddChild(_base);
 
             var passes = new List<PostFxPass>(_preset.Passes);
-            if (_shardPass != null) passes.Add(_shardPass); // notatree #21
+            if (_shardPass != null) passes.Add(_shardPass); // dss-client #21
             foreach (PostFxPass pass in passes)
             {
                 if (!pass.Enabled)
@@ -389,7 +389,7 @@ namespace GUO.Renderer.PostFx
                     material.SetShaderParameter(kv.Key, Coerce(shader, kv.Key, ToVariant(kv.Value)));
                 }
 
-                Notatree.Miasma.MiasmaFilter.Bind(pass, material); // notatree #21
+                Dss.Miasma.MiasmaFilter.Bind(pass, material); // dss-client #21
                 _viewport.AddChild(new BackBufferCopy { CopyMode = BackBufferCopy.CopyModeEnum.Viewport });
                 var rect = FullRect(size, material);
                 _viewport.AddChild(rect);

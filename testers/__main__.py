@@ -24,8 +24,8 @@ def main(argv=None) -> int:
     ap.add_argument("names", nargs="*", help="testers to run (default: all but `example`)")
     ap.add_argument("--tag", action="append", default=[], help="run the testers with this tag")
     ap.add_argument("--list", action="store_true", help="list the testers and exit")
-    ap.add_argument("--server", help="command that runs uo-server (default: $NOTATREE_UO_SERVER, "
-                    "or target/debug/uo-server of $NOTATREE_UO or ../notatree-uo)")
+    ap.add_argument("--server", help="command that runs uo-server (default: $DSS_SERVER, "
+                    "or target/debug/uo-server of $DSS_HOME or ../dss)")
     ap.add_argument("--uo-directory", default=None,
                     help="UO client data for the clients (default: UO_CLIENT_DATA of the launchers)")
     ap.add_argument("--stand-in", action="store_true",
@@ -66,7 +66,7 @@ def main(argv=None) -> int:
         print(f"error: {err}", file=sys.stderr)
         return 2
 
-    base = args.dir or Path(tempfile.mkdtemp(prefix="notatree-testers-"))
+    base = args.dir or Path(tempfile.mkdtemp(prefix="dss-testers-"))
     base = base / time.strftime("%Y%m%d-%H%M%S")
     print(f"runs in {base}", flush=True)
     if args.stand_in:

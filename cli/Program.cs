@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BSD-2-Clause
 //
-// notatree - the command-line front end for the notatree agent daemon.
+// dss - the command-line front end for the dss agent daemon.
 //
 // This process holds no game state and opens no connection of its own. The game client (started
-// with --agent, through launchers/notatree/agent.sh) owns the single socket and the single world; this tool
+// with --agent, through launchers/dss/agent.sh) owns the single socket and the single world; this tool
 // only appends command lines to the command file and streams the log file back. That is what lets
 // the CLI and the game window drive the same character with no possibility of divergence.
 
@@ -13,7 +13,7 @@ using System.IO;
 using System.Text;
 using System.Threading;
 
-namespace Notatree.Cli
+namespace Dss.Cli
 {
     internal static class Program
     {
@@ -31,7 +31,7 @@ namespace Notatree.Cli
             if (!File.Exists(_logFile))
             {
                 Console.Error.WriteLine(
-                    $"No agent log at {_logFile}. Start the client with cli/notatree or launchers/notatree/agent.sh first.");
+                    $"No agent log at {_logFile}. Start the client with cli/dss or launchers/dss/agent.sh first.");
 
                 return 2;
             }
@@ -79,8 +79,8 @@ namespace Notatree.Cli
         private static void PrintUsage()
         {
             Console.WriteLine("Usage:");
-            Console.WriteLine("  notatree                     interactive prompt");
-            Console.WriteLine("  notatree <command> [args...] run one command and print its output");
+            Console.WriteLine("  dss                     interactive prompt");
+            Console.WriteLine("  dss <command> [args...] run one command and print its output");
             Console.WriteLine();
             Console.WriteLine("Options:");
             Console.WriteLine($"  --cmdfile <path>   command file (default {DEFAULT_COMMAND_FILE})");
@@ -135,7 +135,7 @@ namespace Notatree.Cli
             return 3;
         }
 
-        private const string PROMPT = "notatree> ";
+        private const string PROMPT = "dss> ";
 
         /// <summary>
         /// The interactive prompt. Runs happily alongside the game window - it is a separate
@@ -190,12 +190,12 @@ namespace Notatree.Cli
             })
             {
                 IsBackground = true,
-                Name = "notatree-tail"
+                Name = "dss-tail"
             };
 
             printer.Start();
 
-            Console.WriteLine($"notatree - commands to {_commandFile}, output from {_logFile}");
+            Console.WriteLine($"dss - commands to {_commandFile}, output from {_logFile}");
             Console.WriteLine("Type 'help' for commands, 'exit' to leave (the game client keeps running).");
             Console.WriteLine();
 

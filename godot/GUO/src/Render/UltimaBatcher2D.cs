@@ -1660,7 +1660,7 @@ void fragment() {
                 "cannot carry. It belongs to the world mesh path; see ADR-0002.");
         }
 
-        public void DrawShadow(Texture2D texture, Vector2 position, Rectangle sourceRect, bool flip, float depth, float scale = 1f) // notatree #20: scale
+        public void DrawShadow(Texture2D texture, Vector2 position, Rectangle sourceRect, bool flip, float depth, float scale = 1f) // dss-client #20: scale
         {
             float width = sourceRect.Width * scale;
             float height = sourceRect.Height * 0.5f * scale;
@@ -1699,7 +1699,7 @@ void fragment() {
             Vector3 hue,
             bool flip,
             float depth,
-            float scale = 1f // notatree #20
+            float scale = 1f // dss-client #20
         )
         {
             float h03 = sourceRect.Height * mod.X * scale;

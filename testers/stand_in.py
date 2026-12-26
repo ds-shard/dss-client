@@ -7,7 +7,7 @@
 What a tester checks is what the shard and the client agree on: where one can walk, what lies
 where, who stands there and what was said. For that the files only have to say, of each tile the
 shard uses, what the real ones say of it (in the way or not, how high, worn on which layer, piled
-or not). So this writes them with those facts, taken from what notatree-uo's own sources say of the
+or not). So this writes them with those facts, taken from what dss's own sources say of the
 tiles they paint and hand out, and with plain diamonds and boxes for art. The stock maps are open
 sea with a boulder in every block, so a client that still shows any of them is caught.
 
@@ -22,7 +22,7 @@ import struct
 from pathlib import Path
 from typing import Dict, Iterable, Iterator, List, NamedTuple, Tuple
 
-# Tile flags (`TileFlags` of notatree-uo's uo-data, `TileFlag` of the client).
+# Tile flags (`TileFlags` of dss's uo-data, `TileFlag` of the client).
 WEAPON, WALL, IMPASSABLE, WET, SURFACE = 0x02, 0x10, 0x40, 0x80, 0x200
 STACKS, CONTAINER, WORN, LIGHT = 0x800, 0x20_0000, 0x40_0000, 0x80_0000
 ARMOR = 0x800_0000

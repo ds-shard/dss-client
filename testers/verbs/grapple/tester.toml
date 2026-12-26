@@ -3,9 +3,9 @@ name = "grapple"
 tags = ["verbs"]
 rfcs = ["RFC-0041"]
 paths = [
-    "notatree-uo:crates/uo-ecsr/src/world/grapple.rs",
-    "notatree-uo:crates/uo-world/src/grapple.rs",
-    "notatree-uo:crates/uo-world/src/physical_verbs.rs",
+    "dss:crates/uo-ecsr/src/world/grapple.rs",
+    "dss:crates/uo-world/src/grapple.rs",
+    "dss:crates/uo-world/src/physical_verbs.rs",
 ]
 timeout = 120
 

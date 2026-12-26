@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """The land of the Labyrinth's floors in the client, for the testers in this folder: runs over it,
-and whether anything of the client's own maps still stands on it (notatree-uo RFC-0009 §8)."""
+and whether anything of the client's own maps still stands on it (dss RFC-0009 §8)."""
 
 import re
 import struct

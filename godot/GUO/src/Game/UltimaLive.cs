@@ -262,7 +262,7 @@ namespace GUO.Game
                                 _UL._filesIdxStatics[mapId].WriteArray(block * 12, idxData);
                         }
 
-                        // notatree (dss-client#42): a block that lost its last static reloads like any
+                        // dss-client #42: a block that lost its last static reloads like any
                         // other, and one whose chunk is not loaded will load from its new index.
                         _UL._ULMap.ReloadBlock(mapId, block);
                         ForgetPaths(mapId, block);
@@ -412,7 +412,7 @@ namespace GUO.Game
 
                     //from byte 0x03 to 0x14 data is unused
                     p.Seek(15);
-                    string name = Notatree.LiveMap.OwnCopy.Claim(ValidatePath(p.ReadASCII())); // notatree (dss-client#42)
+                    string name = Dss.LiveMap.OwnCopy.Claim(ValidatePath(p.ReadASCII())); // dss-client #42
 
                     if (string.IsNullOrWhiteSpace(name))
                     {
@@ -541,11 +541,11 @@ namespace GUO.Game
             }
         }
 
-        // notatree (dss-client#42): the agent plans its walks on copies of the land.
+        // dss-client #42: the agent plans its walks on copies of the land.
         private static void ForgetPaths(int mapId, int block)
         {
             int rows = Client.Game.UO.FileManager.Maps.MapBlocksSize[mapId, 1];
-            Notatree.Agent.Capabilities.PathGrid.Forget(mapId, block / rows, block % rows);
+            Dss.Agent.Capabilities.PathGrid.Forget(mapId, block / rows, block % rows);
         }
 
         private static ushort GetBlockCrc(World world, uint block)

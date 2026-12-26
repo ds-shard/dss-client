@@ -1,17 +1,17 @@
 # The whole loop of the game in the client (RFC-0033 §2, §3.3, §7): down through a portal, a fight,
 # its loot, back with the floor's end, stones into gold and gold into gear, and down again with it.
 # The goblins by the landing are the tester's own, weaker than the floor's: how hard a real nest
-# fights is `tests/expedition.rs`'s of notatree-uo to say.
+# fights is `tests/expedition.rs`'s of dss to say.
 name = "expedition"
 tags = ["rafdonia"]
 rfcs = ["RFC-0023", "RFC-0026", "RFC-0033", "RFC-0043"]
 paths = [
-    "notatree-uo:crates/uo-world/src/portals.rs",
-    "notatree-uo:crates/uo-world/src/floor1.rs",
-    "notatree-uo:crates/uo-world/src/combat.rs",
-    "notatree-uo:crates/uo-world/src/loot.rs",
-    "notatree-uo:crates/uo-world/src/exchange.rs",
-    "notatree-uo:crates/uo-world/src/plaza.rs",
+    "dss:crates/uo-world/src/portals.rs",
+    "dss:crates/uo-world/src/floor1.rs",
+    "dss:crates/uo-world/src/combat.rs",
+    "dss:crates/uo-world/src/loot.rs",
+    "dss:crates/uo-world/src/exchange.rs",
+    "dss:crates/uo-world/src/plaza.rs",
     "testers/rafdonia/explorer.py",
 ]
 timeout = 300

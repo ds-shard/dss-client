@@ -5,12 +5,12 @@ name = "plaza_trades"
 tags = ["rafdonia"]
 rfcs = ["RFC-0021", "RFC-0025", "RFC-0026", "RFC-0033"]
 paths = [
-    "notatree-uo:crates/uo-world/src/plaza.rs",
-    "notatree-uo:crates/uo-world/src/guide.rs",
-    "notatree-uo:crates/uo-world/src/exchange.rs",
-    "notatree-uo:crates/uo-world/src/bank.rs",
-    "notatree-uo:crates/uo-world/src/vendors.rs",
-    "notatree-uo:crates/uo-world/src/loot.rs",
+    "dss:crates/uo-world/src/plaza.rs",
+    "dss:crates/uo-world/src/guide.rs",
+    "dss:crates/uo-world/src/exchange.rs",
+    "dss:crates/uo-world/src/bank.rs",
+    "dss:crates/uo-world/src/vendors.rs",
+    "dss:crates/uo-world/src/loot.rs",
     "testers/rafdonia/explorer.py",
 ]
 timeout = 180

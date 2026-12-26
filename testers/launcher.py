@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Start headless notatree-guo clients side by side, one working directory each (RFC-0002 §4).
+"""Start headless dss-client clients side by side, one working directory each (RFC-0002 §4).
 
 Each client is `godot --headless` on the GUO project with `--agent`. Its shard, client data and
 account come on its command line, except the password, which goes in its environment
@@ -50,7 +50,7 @@ LOG_FILE = "cuolog"
 STATE_FILE = "cuostate.json"
 WORLD_FILE = "cuoworld.json"
 STDOUT_FILE = "stdout.log"
-MARKER = ".notatree-test-client"  # marks a directory this launcher made, so it may replace it
+MARKER = ".dss-test-client"  # marks a directory this launcher made, so it may replace it
 
 
 class ClientError(RuntimeError):
@@ -75,11 +75,11 @@ def launcher_env(name: str) -> str:
 
 
 def godot() -> str:
-    """The blocking Godot console binary: $NOTATREE_GODOT, else GUO's GODOT_CONSOLE."""
-    found = os.environ.get("NOTATREE_GODOT") or launcher_env("GODOT_CONSOLE")
+    """The blocking Godot console binary: $DSS_GODOT, else GUO's GODOT_CONSOLE."""
+    found = os.environ.get("DSS_GODOT") or launcher_env("GODOT_CONSOLE")
     if not found or not os.access(found, os.X_OK):
         raise ClientError(
-            "Godot not found: run launchers/dev/fetch_godot.sh, or set NOTATREE_GODOT"
+            "Godot not found: run launchers/dev/fetch_godot.sh, or set DSS_GODOT"
         )
     return found
 
@@ -157,7 +157,7 @@ class TestClient:
                     f"{self.workdir} is not a test client directory; refusing to replace it"
                 )
         self.workdir.mkdir(parents=True, exist_ok=True)
-        self.path(MARKER).write_text("a notatree-guo test client\n", encoding="utf-8")
+        self.path(MARKER).write_text("a dss-client test client\n", encoding="utf-8")
 
     def command(self) -> List[str]:
         engine = [] if self.window else ["--headless"]
@@ -325,7 +325,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     import tempfile
 
-    base = args.dir or Path(tempfile.mkdtemp(prefix="notatree-clients-"))
+    base = args.dir or Path(tempfile.mkdtemp(prefix="dss-clients-"))
     if not args.no_build:
         print("building the client...", flush=True)
         build_client()

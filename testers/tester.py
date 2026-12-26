@@ -10,8 +10,8 @@ tester.toml:
 
     name = "speak"                      # unique; the folder name by default
     tags = ["core"]                     # `core` always runs; `example` only when asked for
-    rfcs = ["RFC-0012"]                 # notatree-uo RFCs it covers
-    paths = ["notatree-uo:crates/uo-world/src/speech.rs"]   # what it watches (RFC-0002 §5)
+    rfcs = ["RFC-0012"]                 # dss RFCs it covers
+    paths = ["dss:crates/uo-world/src/speech.rs"]   # what it watches (RFC-0002 §5)
     timeout = 180                       # seconds for the whole script
 
     [[clients]]                         # one headless client per table

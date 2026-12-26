@@ -532,7 +532,7 @@ internal sealed partial class OrderedWorldCapture : IDisposable
             if (!WaterFrame) return false;
             if ((mode & 0x20) != 0) mode -= 0x20;
         }
-        else if (Notatree.Body.BodyScale.IsSharp(raw)) mode -= Notatree.Body.BodyScale.SharpModeBit; // notatree #20
+        else if (Dss.Body.BodyScale.IsSharp(raw)) mode -= Dss.Body.BodyScale.SharpModeBit; // dss-client #20
         return mode <= 10 || mode is >= 20 and <= 30;
     }
 
