@@ -24,6 +24,7 @@ rafdonia_seed = 20
 labyrinth_landing = [136, 140]
 
 [[creatures]]
+key = "goblin"
 name = "a goblin"
 body = 0x11
 facet = 1
@@ -39,6 +40,7 @@ int = 10
 damage = [1, 1]
 
 [[creatures]]
+key = "gnome"
 name = "a gnome"
 body = 0x33
 facet = 1
@@ -53,6 +55,7 @@ int = 10
 damage = [1, 1]
 
 [[creatures]]
+key = "ghoul"
 name = "a ghoul"
 body = 0x99
 facet = 1
