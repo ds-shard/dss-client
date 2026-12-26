@@ -127,6 +127,7 @@ namespace GUO.Dss.ShardUi
                 HandleInputLocally = true,
                 GuiEmbedSubwindows = true,
                 CanvasItemDefaultTextureFilter = Viewport.DefaultCanvasItemTextureFilter.Nearest,
+                OversamplingOverride = Scale, // letters are drawn at the size they are seen
             };
             AddChild(_viewport);
             root.Scale = new Vector2(Scale, Scale);

@@ -310,16 +310,22 @@ it. It opens again where you left it. One too tall for the client's window scrol
 answers in text. It is so under `--agent`, which reads that text, unless you add `--shard-windows`,
 and always in a client that starts on a touch screen.
 
-## The font: An Corp
+## The fonts
 
-What the client draws with Godot (the orbs, the shard's gumps, the login and settings cards) is
-written in [An Corp](https://blazetype.eu/typefaces/an-corp) when that font is installed on your
-computer. An Corp redraws the letters of Ultima Online's 1997 text font. It is a commercial font of
-Blaze Type, whose license does not let us hand it out, so you need your own copy. Without it, the
-client uses the bitmap letters of your own client data, the ones An Corp was drawn from.
+The client writes in fonts of its own instead of the letters of the client data: what it draws with
+Godot (the orbs, the shard's windows and gumps, the login and settings cards) and also ClassicUO's own
+text (speech, the journal, classic gumps, tooltips). Each of them writes Portuguese whole. One is for
+running text, with a bold; one, with the capitals of a manuscript, for headings; and one for the names
+of windows. They come with the client under the Open Font License, and whose they are is in
+[`OFL.txt`](../../godot/GUO/src/Dss/Text/fonts/OFL.txt).
 
-`--font=PATH` after `--` (or `DSS_FONT=PATH`) takes any `.otf` or `.ttf` file instead. What
-ClassicUO draws itself, such as speech and the journal, keeps the classic letters.
+ClassicUO's letters are as tall as the ones they replace, with smooth edges, and drawn at the
+resolution of your screen: with the interface at a scale of 2 they have twice the detail. Runes stay
+as they are.
+
+`--font=PATH` after `--` (or `DSS_FONT=PATH`) writes running text in any `.otf` or `.ttf` file
+instead. The client keeps its own when that file cannot write Portuguese, and says in its log what is
+missing. `--font=classic` goes back to the letters of the client data everywhere.
 
 ## Language
 
@@ -331,8 +337,8 @@ from, and those of the client's data files by number. `scripts/check.sh` fails w
 changes its English, so none falls back unseen. What GUO writes inside its code, and the words painted
 on the client's buttons, are still English.
 
-Half of the classic fonts have no accented letters, and three have some out of place; the client draws
-them from the plain ones.
+With `--font=classic`, half of the fonts have no accented letters, and three have some out of place; the
+client draws them from the plain ones.
 
 ## Life and spirit orbs
 

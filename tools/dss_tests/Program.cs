@@ -262,7 +262,25 @@ foreach (byte sent in new byte[] { 0, 1 })
     Check(FontPath.Asked(none, null) == null && FontPath.Asked(new[] { "--font=", "--fonts=x" }, " ") == null, "nobody asked for a file");
     Check(FontPath.Asked(new[] { "--font=/a b.otf", "--font=/c.ttf" }, "/d.otf") == "/c.ttf", "the last flag wins, over the environment too");
     Check(FontPath.Asked(new[] { "--orbs" }, "/d.otf") == "/d.otf", "the environment names a file");
-    Check(FontPath.SameFamily("AnCorp", "An Corp") && !FontPath.SameFamily("Noto Sans", "An Corp") && !FontPath.SameFamily(null, "An Corp"), "a font that only stands in is not An Corp");
+    Check(FontPath.IsClassic("classic") && FontPath.IsClassic("Classic") && !FontPath.IsClassic("/fonts/classic.ttf") && !FontPath.IsClassic(null), "the client data's own letters have a name, not a path");
+    Check(FontPath.Missing(_ => true) == "" && FontPath.Missing(c => c is not ('ã' or 'º' or ';')) == ";ãº", "a font that cannot write Portuguese says what it lacks");
+}
+
+// Our letters in ClassicUO's text: painted in cells of the art, with the pixels of the screen.
+{
+    static Drawing Drawn(int left, int top, params string[] rows) => new(left, top, rows[0].Length, rows.Length, string.Concat(rows).Select(c => c == '#' ? (byte) 255 : c == '+' ? (byte) 128 : (byte) 0).ToArray(), rows[0].Length + 1);
+    static string Seen(Picture p, int density) => string.Join("/", Enumerable.Range(0, p.Height * density).Select(y => string.Concat(Enumerable.Range(0, p.Width * density).Select(x => p.Pixels[y * p.Width * density + x] switch { 0 => '.', 0xFF0000FF => '#', 0xFF000000 => 'o', _ => '+' }))));
+
+    Drawing stem = Drawn(0, -3, "#", "#", "#");
+    Picture plain = stem.Paint(1, 1, 5, 0xFF0000FF, 0, 0f);
+    Check(plain is { Left: 1, Top: 2, Width: 1, Height: 3 } && Seen(plain, 1) == "#/#/#", "a letter stands on its baseline, at the pen");
+    Picture fine = stem.Paint(2, 1, 5, 0xFF0000FF, 0, 0f);
+    Check(fine is { Left: 0, Top: 1, Width: 1, Height: 2 } && Seen(fine, 2) == ".#/.#/.#/..", "at a density of 2 it keeps its own pixels, in whole cells of the art");
+    Check(stem.Paint(2, -1, 1, 0xFF0000FF, 0, 0f) is { Left: -1, Top: -1 }, "what is left of the line and above it stays there");
+    Check(Seen(stem.Paint(1, 1, 5, 0xFF0000FF, 0xFF000000, 1.5f), 1) is { } rimmed && rimmed.Split('/')[2] == "o#o" && rimmed.Count(c => c == '#') == 3, "an outline goes around the ink and never over it");
+    Check(Drawn(0, -1, "+").Paint(1, 0, 1, 0xFFFFFFFF, 0, 0f).Pixels[0] == 0x80808080, "a soft edge has its colour multiplied by its cover");
+    Drawing slanted = Drawn(0, -10, Enumerable.Repeat("#", 10).ToArray()).Slanted();
+    Check(slanted[slanted.Width - 1, 0] == 255 && slanted[0, 9] == 255 && slanted.Width == 3 && slanted.Cover.Count(c => c == 255) == 10, "a slanted letter leans to the right and loses nothing");
 }
 
 // Shard gumps drawn natively (Dss/Gumps): what goes native, and what stays classic.

@@ -8,7 +8,10 @@ namespace GUO.Dss.Text
     /// <summary>What <see cref="PlayerFont"/> is asked for. Pure, so <c>tools/dss_tests</c> checks it.</summary>
     internal static class FontPath
     {
-        private const string Flag = "--font=";
+        private const string Flag = "--font=", ClassicWord = "classic";
+
+        /// <summary>What a font must have to write Portuguese, besides the letters of English.</summary>
+        public const string Portuguese = "áàâãçéêíóôõúüÁÀÂÃÇÉÊÍÓÔÕÚÜªº";
 
         /// <summary>The file the player asked for, the last flag before the environment, or null.</summary>
         public static string Asked(string[] args, string environment)
@@ -18,11 +21,11 @@ namespace GUO.Dss.Text
             return string.IsNullOrWhiteSpace(path) ? null : path.Trim();
         }
 
-        /// <summary>Whether two names are one family: a file may say "AnCorp" for "An Corp".</summary>
-        public static bool SameFamily(string a, string b)
-        {
-            static string Bare(string name) => string.Concat((name ?? "").Where(char.IsLetterOrDigit)).ToLowerInvariant();
-            return Bare(a) == Bare(b);
-        }
+        /// <summary>Whether what was asked for is no file but the letters of the client data, everywhere.</summary>
+        public static bool IsClassic(string asked) => string.Equals(asked, ClassicWord, StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>What a font lacks to write a page of ours whole: no word is in the letters of two fonts.</summary>
+        public static string Missing(Func<char, bool> has)
+            => string.Concat(Enumerable.Range('!', '~' - '!' + 1).Select(c => (char) c).Concat(Portuguese).Where(c => !has(c)));
     }
 }

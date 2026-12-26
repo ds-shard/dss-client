@@ -139,6 +139,8 @@
     <EmbeddedResource Include="src/Resources/embedded/backgrounds/*.png" LogicalName="backgrounds/%(Filename)%(Extension)" />
     <!-- GUO: input glyphs (Kenney Input Prompts Pixel, CC0), tools/glyphs -->
     <EmbeddedResource Include="src/Resources/embedded/glyphs/*.png" LogicalName="glyphs/%(Filename)%(Extension)" />
+    <!-- dss: the fonts of Dss/Text and their license -->
+    <EmbeddedResource Include="src/Dss/Text/fonts/*.ttf;src/Dss/Text/fonts/OFL.txt" LogicalName="dss/fonts/%(Filename)%(Extension)" />
     <!-- GUO: the community server catalogue, servers/ at the repo root (docs/data_formats.md 18) -->
     <EmbeddedResource Include="../../servers/catalogue.json" LogicalName="servers/catalogue.json" />
     <!--

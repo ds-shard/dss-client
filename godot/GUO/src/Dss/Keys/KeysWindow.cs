@@ -6,6 +6,7 @@ using System.Linq;
 using Godot;
 using GUO.Input.Touch;
 using GUO.Dss.ShardUi;
+using GUO.Dss.Text;
 
 namespace GUO.Dss.Keys
 {
@@ -15,7 +16,7 @@ namespace GUO.Dss.Keys
     /// </summary>
     internal sealed partial class KeysWindow : ShardPane
     {
-        private const int KeyWidth = 74, NameWidth = 200;
+        private const int KeyWidth = 74, NameWidth = 210;
 
         private static KeysWindow Window => Front<KeysWindow>(_ => true);
 
@@ -76,7 +77,7 @@ namespace GUO.Dss.Keys
             var card = new PanelContainer { Theme = UoTheme.Theme, MouseFilter = Control.MouseFilterEnum.Ignore };
             var body = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
             body.AddThemeConstantOverride("separation", 5);
-            body.AddChild(UoTheme.Label("Teclas", UoTheme.Heading));
+            body.AddChild(GameFont.Name("Teclas"));
             body.AddChild(new HSeparator { MouseFilter = Control.MouseFilterEnum.Ignore });
 
             var columns = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -87,11 +88,11 @@ namespace GUO.Dss.Keys
             {
                 // What opens windows is as long as the two other groups together.
                 VBoxContainer column = group.Any(e => e.Action == KeyAction.Talk) ? right : left;
-                column.AddChild(UoTheme.Label(group.Key, UoTheme.Heading));
+                column.AddChild(GameFont.Heading(group.Key));
                 foreach (KeyMap.Entry entry in group)
                     column.AddChild(Line(entry));
             }
-            left.AddChild(UoTheme.Label("Dentro de uma janela", UoTheme.Heading));
+            left.AddChild(GameFont.Heading("Dentro de uma janela"));
             foreach ((string what, string key) in new[]
                 { ("Escolher", "Setas"), ("Clicar ou usar", "Enter"), ("Rolar", "PgUp PgDn"), ("Correr", "Shift") })
                 left.AddChild(Fixed(what, key));

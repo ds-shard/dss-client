@@ -17,6 +17,8 @@ Parts and their licenses:
   from it keep the header they carry there: BSD 2-Clause for code that came from ClassicUO or Navrey
   (https://github.com/johnpwrs/navrey), AGPL-3.0-or-later for the project's own code.
 - New files written for dss-client: AGPL-3.0-or-later.
+- The fonts in godot/GUO/src/Dss/Text/fonts/: SIL Open Font License 1.1. Their copyright
+  notices and the license are in OFL.txt there, which is embedded in every build with them.
 
 Ultima Online is a trademark of Electronic Arts. No Electronic Arts client data is distributed
 in this repository.

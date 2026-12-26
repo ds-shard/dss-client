@@ -43,14 +43,18 @@ namespace GUO.Renderer
         private readonly Node2D _clearHost;
         private Color _clearColor = new Color(0, 0, 0, 0);
 
-        public RenderTarget2D(Node parent, int width, int height)
+        public RenderTarget2D(Node parent, int width, int height, int density = 1)
         {
             Width = width;
             Height = height;
+            Density = density;
 
             _viewport = new SubViewport
             {
-                Size = new Vector2I(width, height),
+                // dss: drawn to at width by height, but with density times the pixels a side
+                Size = new Vector2I(width, height) * density,
+                Size2DOverride = new Vector2I(width, height),
+                Size2DOverrideStretch = true,
 
                 // The three targets are composited on top of each other, so
                 // everything but the bottom one has to let what is underneath
@@ -77,6 +81,9 @@ namespace GUO.Renderer
         public int Width { get; }
 
         public int Height { get; }
+
+        /// <summary>dss: pixels of the texture to one of what is drawn, a side.</summary>
+        public int Density { get; }
 
         public bool IsDisposed { get; private set; }
 

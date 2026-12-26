@@ -13,7 +13,7 @@ using System.Runtime.InteropServices;
 
 namespace GUO.Assets
 {
-    public sealed class FontsLoader : UOFileLoader
+    public sealed partial class FontsLoader : UOFileLoader // dss: partial, Dss/Text/FontsLoader.Letters.cs
     {
         private const int UOFONT_SOLID = 0x0001;
         private const int UOFONT_ITALIC = 0x0002;
@@ -26,7 +26,6 @@ namespace GUO.Assets
         private const int UOFONT_EXTRAHEIGHT = 0x0100;
         private const int UOFONT_CROPTEXTURE = 0x0200;
         private const int UOFONT_FIXEDHEIGHT = 0x0400;
-        private const int UNICODE_SPACE_WIDTH = 8;
         private const int MAX_HTML_TEXT_HEIGHT = 18;
         private const byte NOPRINT_CHARS = 32;
         private const float ITALIC_FONT_KOEFFICIENT = 3.3f;
@@ -222,6 +221,7 @@ namespace GUO.Assets
             }
 
             _fontDataUNICODE = new FontCharacterDataUnicode[_unicodeFontAddress.Length, 0x10000];
+            WriteOwnLetters(); // dss
         }
 
         private static FontCharacterDataUnicode _nullChar = new FontCharacterDataUnicode();

@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using Godot;
 using GUO.Input.Touch;
+using GUO.Dss.Text;
 
 namespace GUO.Dss.ShardUi
 {
@@ -137,7 +138,7 @@ namespace GUO.Dss.ShardUi
             _card.MouseFilter = Control.MouseFilterEnum.Ignore;
             var card = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
             card.AddThemeConstantOverride("separation", 6);
-            card.AddChild(Wrapped(UoTheme.Label(title, UoTheme.Heading)));
+            card.AddChild(Wrapped(GameFont.Name(title)));
             card.AddChild(new HSeparator { MouseFilter = Control.MouseFilterEnum.Ignore });
             card.AddChild(_scroll);
             _scroll.AddChild(_body);
