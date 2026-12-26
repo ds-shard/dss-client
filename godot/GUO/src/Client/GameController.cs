@@ -931,9 +931,9 @@ namespace GUO
                 GetViewport().SetInputAsHandled();
                 return;
             }
-            // notatree #33, #40: a window of the shard's drawn with Godot controls takes what is meant for it.
+            // dss-client #33, #40: a window of the shard's drawn with Godot controls takes what is meant for it.
             // Then the keyboard layer, while nobody is typing.
-            if (GUO.Notatree.Keys.GameKeys.HandleInput(@event))
+            if (GUO.Dss.Keys.GameKeys.HandleInput(@event))
             {
                 GetViewport().SetInputAsHandled();
                 return;

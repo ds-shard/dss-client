@@ -208,9 +208,9 @@ namespace GUO.Assets
                     _fontDataASCII[i, j] = new FontCharacterData(w, h, data);
                 }
 
-                int font = i; // notatree: the accented letters this font lacks
+                int font = i; // dss: the accented letters this font lacks
                 int drop = font < 10 ? _offsetCharTable[font] - _offsetSymbolTable[font] : 0;
-                Notatree.Text.AccentedLetters.Into(drop,
+                Dss.Text.AccentedLetters.Into(drop,
                     c => new(_fontDataASCII[font, c - NOPRINT_CHARS].Width, _fontDataASCII[font, c - NOPRINT_CHARS].Height, _fontDataASCII[font, c - NOPRINT_CHARS].Data),
                     (c, made) => _fontDataASCII[font, c - NOPRINT_CHARS] = new((byte) made.Width, (byte) made.Height, made.Data));
             }

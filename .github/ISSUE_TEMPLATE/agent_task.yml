@@ -13,7 +13,7 @@ body:
     attributes:
       label: Kind
       options:
-        - slice (RFC-0005 port from notatree-cuo)
+        - slice (RFC-0005 port from the earlier ClassicUO client)
         - shard (capability-gated extension)
         - infra (build, CI, testers, repository)
         - upstream (merging GUO)

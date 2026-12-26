@@ -1148,8 +1148,8 @@ namespace GUO.Game.UI.Gumps
                     using var mapReader = new BinaryReader(File.Open(mapFile.FilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite));
                     using var staticsReader = new BinaryReader(File.Open(staticFile.FilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite));
 
-                    // notatree: the same sum from .NET, in a twentieth of the time (Notatree/LiveMap/MapPicture).
-                    static string calculateMd5(BinaryReader file) => Notatree.LiveMap.MapPicture.Sum(file.BaseStream);
+                    // dss: the same sum from .NET, in a twentieth of the time (Dss/LiveMap/MapPicture).
+                    static string calculateMd5(BinaryReader file) => Dss.LiveMap.MapPicture.Sum(file.BaseStream);
 
                     var sum = calculateMd5(mapReader) + calculateMd5(staticsReader);
                     var md5Ctx = new MD5Behaviour.MD5Context();
@@ -1165,7 +1165,7 @@ namespace GUO.Game.UI.Gumps
                     _mapCache[mapFile.FilePath] = fileMapPath;
                 }
 
-                Image made = null; // notatree
+                Image made = null; // dss
 
                 if (!File.Exists(fileMapPath))
                 {
@@ -1365,7 +1365,7 @@ namespace GUO.Game.UI.Gumps
                     }
                 }
 
-                // notatree: a new picture is shown before it is written, which takes as long as making it.
+                // dss: a new picture is shown before it is written, which takes as long as making it.
                 if (made != null)
                 {
                     _mapTexture = ImageTexture.CreateFromImage(made);
@@ -1381,7 +1381,7 @@ namespace GUO.Game.UI.Gumps
                 {
                     try
                     {
-                        if (!Notatree.LiveMap.MapPicture.Keep(fileMapPath, mapIndex, path => made.SavePng(path) == Error.Ok))
+                        if (!Dss.LiveMap.MapPicture.Keep(fileMapPath, mapIndex, path => made.SavePng(path) == Error.Ok))
                         {
                             Log.Error($"error saving worldmap cache '{fileMapPath}'");
                         }

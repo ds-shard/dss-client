@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# The one gate for notatree-guo. Our CI job runs exactly this.
+# The one gate for dss-client. Our CI job runs exactly this.
 #   scripts/check.sh guards   ratchets only (no .NET needed)
-#   scripts/check.sh          guards, then build the client and the CLI, and run tools/notatree_tests
+#   scripts/check.sh          guards, then build the client and the CLI, and run tools/dss_tests
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -57,11 +57,11 @@ guards
 [ -f sources/ClassicUO/external/cuoapi/cuoapi.dll ] \
   || { echo "check: ClassicUO is missing from sources/ClassicUO; run launchers/pipeline/00_bootstrap.sh" >&2; exit 1; }
 dotnet build godot/GUO/GUO.csproj -c Release --nologo
-dotnet build cli/Notatree.Cli.csproj --nologo
+dotnet build cli/Dss.Cli.csproj --nologo
 (cd cli && python3 -m unittest discover -q -s uo -t . -p "test_*.py")
-# The testers' launcher and stand-in client data; the runner tests need a notatree-uo uo-server and run with python3 -m testers.
+# The testers' launcher and stand-in client data; the runner tests need a dss uo-server and run with python3 -m testers.
 python3 -m unittest -q testers.test_launcher testers.test_stand_in
-if [ -f tools/notatree_tests/NotatreeTests.csproj ]; then
-  dotnet run --project tools/notatree_tests/NotatreeTests.csproj -c Release --nologo
+if [ -f tools/dss_tests/DssTests.csproj ]; then
+  dotnet run --project tools/dss_tests/DssTests.csproj -c Release --nologo
 fi
 echo "check: OK"

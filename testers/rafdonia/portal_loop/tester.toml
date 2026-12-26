@@ -5,13 +5,13 @@ name = "portal_loop"
 tags = ["rafdonia"]
 rfcs = ["RFC-0009", "RFC-0033", "RFC-0036", "RFC-0045"]
 paths = [
-    "notatree-uo:crates/uo-data/src/rafdonia/",
-    "notatree-uo:crates/uo-ecsr/src/world/labyrinth.rs",
-    "notatree-uo:crates/uo-world/src/portals.rs",
-    "notatree-uo:crates/uo-world/src/floor1.rs",
-    "notatree-uo:crates/uo-world/src/cavern.rs",
-    "notatree-uo:data/floors/floor1_crystal_cavern.toml",
-    "notatree-uo:crates/uo-world/src/live_map.rs",
+    "dss:crates/uo-data/src/rafdonia/",
+    "dss:crates/uo-ecsr/src/world/labyrinth.rs",
+    "dss:crates/uo-world/src/portals.rs",
+    "dss:crates/uo-world/src/floor1.rs",
+    "dss:crates/uo-world/src/cavern.rs",
+    "dss:data/floors/floor1_crystal_cavern.toml",
+    "dss:crates/uo-world/src/live_map.rs",
     "godot/GUO/src/Game/UltimaLive.cs",
 ]
 timeout = 180

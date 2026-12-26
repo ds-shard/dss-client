@@ -112,8 +112,8 @@ internal static class UoTheme
     {
         get
         {
-            // notatree: the player's own font, when there is one.
-            if (GUO.Notatree.Text.PlayerFont.Get() is { } own)
+            // dss: the player's own font, when there is one.
+            if (GUO.Dss.Text.PlayerFont.Get() is { } own)
             {
                 return own;
             }
@@ -158,7 +158,7 @@ internal static class UoTheme
             yield return c;
         }
 
-        foreach (char c in "‹›…·–—’“”éèàäöüßáâãçêíóôõúÁÂÃÀÇÉÊÍÓÔÕÚºª") // notatree: and Portuguese
+        foreach (char c in "‹›…·–—’“”éèàäöüßáâãçêíóôõúÁÂÃÀÇÉÊÍÓÔÕÚºª") // dss: and Portuguese
         {
             yield return c;
         }

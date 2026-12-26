@@ -1,6 +1,6 @@
 ---
 name: uo-login
-description: Start the notatree-guo (Godot) client with its CLI agent, log in, and confirm the character is in the world. Use whenever the user asks to run/start/log in to the UO client, or before any goto/pos/canwalk/tiles/items/closest/findpoi command.
+description: Start the dss-client (Godot) client with its CLI agent, log in, and confirm the character is in the world. Use whenever the user asks to run/start/log in to the UO client, or before any goto/pos/canwalk/tiles/items/closest/findpoi command.
 ---
 
 # Starting the client and logging in
@@ -11,7 +11,7 @@ end that talks to it through two files:
 - Commands go in: `/tmp/cuocmd` (append a line)
 - Output streams to: `/tmp/cuolog`
 
-Append commands with `echo`/`printf` — much faster than shelling out to `cli/notatree <cmd>`,
+Append commands with `echo`/`printf` — much faster than shelling out to `cli/dss <cmd>`,
 which spawns a fresh .NET process per call (50-100ms). Read the reply back out of `/tmp/cuolog`,
 bracketed by `[CMD]` / `[CMD-END]`.
 
@@ -33,8 +33,8 @@ kill "$(cat /tmp/cuocmd.pid)"
 
 The account lives in `.env` at the repo root (`UO_USER`, `UO_PASS`, nothing else). The shard host
 and port, client version and UO data folder are GUO's machine settings, in
-`launchers/_shared/config.local.sh`. POI data comes from `NOTATREE_POI_DIR` (or `--poi-dir=`).
-`launchers/notatree/agent.sh` puts them together: it starts Godot with `--agent` and passes the
+`launchers/_shared/config.local.sh`. POI data comes from `DSS_POI_DIR` (or `--poi-dir=`).
+`launchers/dss/agent.sh` puts them together: it starts Godot with `--agent` and passes the
 `.env` account as GUO's `--account`/`--autologin`, with the password in the environment
 (`UO_SHARD_OWNER_PASSWORD`) so it never shows in `ps`.
 
@@ -42,10 +42,10 @@ and port, client version and UO data folder are GUO's machine settings, in
 cd "$(git rev-parse --show-toplevel)"
 
 # With no window at all (godot --headless):
-nohup launchers/notatree/agent.sh > /tmp/cuostdout.log 2>&1 &
+nohup launchers/dss/agent.sh > /tmp/cuostdout.log 2>&1 &
 
 # Or with the game window, so a human can watch and play alongside the CLI:
-nohup launchers/notatree/agent.sh --window > /tmp/cuostdout.log 2>&1 &
+nohup launchers/dss/agent.sh --window > /tmp/cuostdout.log 2>&1 &
 
 disown
 ```
@@ -98,8 +98,8 @@ tail -15 /tmp/cuolog
 the text dump is ambiguous (no obvious close/continue label near any button), re-check `gumps`'
 raw output before guessing — sending the wrong button can trigger something other than dismissal.
 
-If a human is present, `cli/notatree` does all of the above and then drops into an interactive
-prompt; `cli/notatree --headless` does it without a window.
+If a human is present, `cli/dss` does all of the above and then drops into an interactive
+prompt; `cli/dss --headless` does it without a window.
 
 A windowed client can be minimised and restored at any time without reconnecting (a headless
 one has no window):
@@ -214,7 +214,7 @@ uo.move(item, bank_serial)                        # confirms arrival, not depart
 ```
 
 State reads cost ~4us and actions ~0.01ms, so polling tightly is free. It never shells out to
-`notatree` — that spawns a .NET process, 50-100ms per call — it appends to the command file directly.
+`dss` — that spawns a .NET process, 50-100ms per call — it appends to the command file directly.
 
 The library is mechanism only: state, actions, events, bounded waits. Loops and policy live in
 scripts that import it, like `.claude/skills/uo-combat-loop/autoheal.py`.
@@ -228,10 +228,10 @@ scripts that import it, like `.claude/skills/uo-combat-loop/autoheal.py`.
 | Reading something not in a file — `shop`, `gumps`, `los`, `tiles`, `path`, another container | **append the command, then read `/tmp/cuolog`**: `echo "shop" >> /tmp/cuocmd; sleep 1; tail -15 /tmp/cuolog` |
 | Anything that **loops** — combat, healing, chasing, waiting on a condition | **a `.py` script, run in the background** |
 
-**Always append to `/tmp/cuocmd` — never invoke `cli/notatree <cmd>` directly**, whether or not
-you need the output. `notatree` spawns a .NET process every call — measured at 50-100ms — to do what
+**Always append to `/tmp/cuocmd` — never invoke `cli/dss <cmd>` directly**, whether or not
+you need the output. `dss` spawns a .NET process every call — measured at 50-100ms — to do what
 an append does in ~0.01ms. When you need the reply, `sleep` briefly and `tail`/`grep` it out of
-`/tmp/cuolog`; that costs nothing extra over waiting on `notatree` to return.
+`/tmp/cuolog`; that costs nothing extra over waiting on `dss` to return.
 
 ```bash
 echo "war" >> /tmp/cuocmd                       # instant
@@ -274,5 +274,5 @@ means the command handler finished, not that the server has finished reacting.
 
 ## Interactive use
 
-`cli/notatree` with no arguments gives a `notatree>` prompt that streams the same output. The human
+`cli/dss` with no arguments gives a `dss>` prompt that streams the same output. The human
 can use this at the same time as an agent — both go through the same daemon and the same character.
