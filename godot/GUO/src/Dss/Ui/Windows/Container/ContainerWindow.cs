@@ -5,7 +5,10 @@ using GUO.Game.UI.Gumps;
 
 namespace GUO.Dss.Ui
 {
-    /// <summary>A chest, a corpse or the bank, beside the player's own bag. It is still to be made: until then the client's own opens.</summary>
+    /// <summary>
+    /// A chest, a corpse or the bank at the left, and the player's own bag at the right, in one window: the
+    /// panel fills a small screen, so nothing fits beside it. It is still to be made: until then the client's own opens.
+    /// </summary>
     internal static class ContainerWindow
     {
         /// <summary>

@@ -17,7 +17,20 @@ namespace GUO.Dss.Ui.Kit
     /// </summary>
     internal static class Hand
     {
-        /// <summary>Something that is no item: its kind and number are for the pane that takes it to know.</summary>
+        /// <summary>A skill, by its number in the shard's catalog.</summary>
+        public const string Skill = "skill";
+
+        /// <summary>A macro of the player's, by its name.</summary>
+        public const string Macro = "macro";
+
+        /// <summary>A key's action (<see cref="Keys.KeyAction"/>), by its number.</summary>
+        public const string Action = "action";
+
+        /// <summary>
+        /// Something that is no item: a <see cref="Skill"/>, a <see cref="Macro"/> or an <see cref="Action"/>.
+        /// An item is really picked up (<see cref="Take"/>); a pane that only wants to know which it is, as the
+        /// bar of keys does, remembers it and says it was not to be had, and it goes back.
+        /// </summary>
         internal sealed record Thing(string Kind, uint Id, string Name, Texture2D Icon = null);
 
         private static ItemHold Held => Client.Game?.UO?.GameCursor?.ItemHold;
