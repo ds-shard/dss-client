@@ -119,6 +119,8 @@ namespace GUO.Dss.Ui
             if (on is SkillLine row && _model.Picked != row.SkillId)
             {
                 _model.Picked = row.SkillId;
+                if (_aboutScroll != null)
+                    _aboutScroll.ScrollVertical = 0;
                 Fill();
             }
         }
@@ -177,7 +179,7 @@ namespace GUO.Dss.Ui
 
             _domainList = Parts.Column(0);
             _domainScroll = Parts.Scroll(_domainList);
-            _domainSheet = Parts.Sheet(_domainScroll, width: 196);
+            _domainSheet = Parts.Sheet(_domainScroll, width: 228);
             _columns.AddChild(_domainSheet);
 
             VBoxContainer middle = Parts.Column(4);
@@ -239,7 +241,7 @@ namespace GUO.Dss.Ui
         /// <summary>Refreshes the page immediately when shard skills arrive while it is shown.</summary>
         public static void RefreshIfShown()
         {
-            if (GamePanel.Shown == PageId.Skills && PanelBook.Of(PageId.Skills) is SkillsPage page)
+            if (GamePanel.Staged == null && GamePanel.Shown == PageId.Skills && PanelBook.Of(PageId.Skills) is SkillsPage page)
             {
                 page.Read(Client.Game?.UO?.World);
                 page.Fill();
@@ -503,7 +505,7 @@ namespace GUO.Dss.Ui
 
         private sealed partial class DomainLine : Button, IReadOut
         {
-            private const int Height = 24, Pad = 5, CountWidth = 22;
+            private const int Height = 24, Pad = 5, CountWidth = 34;
             private readonly Action<int?> _onPick;
             private SkillDomainItem _item;
             private bool _has;
