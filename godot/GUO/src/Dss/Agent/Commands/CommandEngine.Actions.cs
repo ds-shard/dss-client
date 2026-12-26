@@ -333,7 +333,7 @@ namespace GUO.Dss.Agent
                 ctx.Game(_ =>
                 {
                     // The box keeps no mode while it is shut, as it is until the player opens it
-                    // (`Notatree/Keys/GameKeys`), so the text would be said out loud.
+                    // (`Dss/Keys/GameKeys`), so the text would be said out loud.
                     var chat = UIManager.SystemChat;
                     bool shut = !chat.IsActive;
 
