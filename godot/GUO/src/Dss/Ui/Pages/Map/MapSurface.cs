@@ -52,7 +52,14 @@ namespace GUO.Dss.Ui
 
         public ImageTexture Texture => _worldTexture;
         public int LoadedMap => _loadedMap;
-        public bool IsLoading => _loading;
+        public bool IsLoading
+        {
+            get
+            {
+                lock (_gate)
+                    return _loading;
+            }
+        }
 
         /// <summary>Uploads a completed background render to a Godot texture on the main thread.</summary>
         public bool Poll()
@@ -62,15 +69,13 @@ namespace GUO.Dss.Ui
             {
                 ready = _pending;
                 _pending = null;
+                if (ready == null || ready.Generation != _generation)
+                    return false;
+                _loading = false;
             }
-            if (ready == null)
-                return false;
-            if (ready.Generation != _generation)
-                return false;
             using Image image = Image.CreateFromData(ready.Width, ready.Height, false, Image.Format.Rgba8, ready.Rgba);
             _worldTexture = ImageTexture.CreateFromImage(image);
             _loadedMap = ready.MapId;
-            _loading = false;
             return true;
         }
 
@@ -82,8 +87,11 @@ namespace GUO.Dss.Ui
             MapLoader maps = Client.Game?.UO?.FileManager?.Maps;
             if (maps == null || mapIndex < 0 || mapIndex >= MapLoader.MAPS_COUNT)
                 return;
-            if (!force && (_loadedMap == mapIndex || (_loading && _requestedMap == mapIndex)))
-                return;
+            lock (_gate)
+            {
+                if (!force && (_loadedMap == mapIndex || (_loading && _requestedMap == mapIndex)))
+                    return;
+            }
 
             maps.LoadMap(mapIndex, world.ClientFeatures.Flags.HasFlag(CharacterListFlags.CLF_UNLOCK_FELUCCA_AREAS));
             var snapshot = new Game.Map.Map(world, mapIndex);
@@ -98,11 +106,16 @@ namespace GUO.Dss.Ui
 
             string mapPath = mapFile.FilePath;
             string staticPath = staticFile.FilePath;
-            int generation = Interlocked.Increment(ref _generation);
-            _requestedMap = mapIndex;
-            _loading = true;
-            if (force)
-                _loadedMap = -1;
+            int generation;
+            lock (_gate)
+            {
+                generation = ++_generation;
+                _requestedMap = mapIndex;
+                _loading = true;
+                _pending = null;
+                if (force)
+                    _loadedMap = -1;
+            }
 
             Task.Run(() => BuildOrLoad(generation, world, snapshot, mapIndex, mapPath, staticPath, realWidth, realHeight, fixedWidth, fixedHeight, force));
         }
@@ -136,7 +149,7 @@ namespace GUO.Dss.Ui
                 }
 
                 (int width, int height, byte[] rgba) = RenderMapPixels(world, map, realWidth, realHeight, fixedWidth, fixedHeight);
-                if (generation != _generation)
+                if (!IsCurrent(generation))
                     return;
 
                 // Show the freshly rendered map immediately before encoding and writing the PNG cache.
@@ -158,15 +171,27 @@ namespace GUO.Dss.Ui
             catch (Exception e)
             {
                 Log.Warn($"map: failed to load map {mapIndex}: {e.Message}");
-                if (generation == _generation)
-                    _loading = false;
+                lock (_gate)
+                {
+                    if (generation == _generation)
+                        _loading = false;
+                }
             }
+        }
+
+        private bool IsCurrent(int generation)
+        {
+            lock (_gate)
+                return generation == _generation;
         }
 
         private void Publish(PendingImage image)
         {
             lock (_gate)
-                _pending = image;
+            {
+                if (image.Generation == _generation)
+                    _pending = image;
+            }
         }
 
         /// <summary>Matches the MD5 cache file naming used by <c>WorldMapGump</c> and <see cref="MapPicture"/>.</summary>

@@ -238,7 +238,13 @@ namespace GUO.Dss.Ui
             pane.AddChild(Parts.Sheet(_addForm));
 
             _markerActions = Parts.Row(6);
-            _addButton = Parts.Tip(Parts.Press("Marcar aqui", () => OpenAddFormAt(_model.PlayerX, _model.PlayerY)), "Criar marcador na sua posição");
+            _addButton = Parts.Tip(Parts.Press("Marcar aqui", () =>
+            {
+                bool sameFacet = _model.ViewMap == _model.PlayerMap;
+                OpenAddFormAt(
+                    sameFacet ? _model.PlayerX : (int) MathF.Round(_model.CenterX),
+                    sameFacet ? _model.PlayerY : (int) MathF.Round(_model.CenterY));
+            }), "Criar marcador na posição atual");
             _addButton.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             _removeButton = Parts.Tip(Parts.Press("Remover", RemoveSelectedMarker, danger: true), "Apagar o marcador escolhido");
             _removeButton.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
@@ -365,6 +371,8 @@ namespace GUO.Dss.Ui
 
             if (_model.ShowParty)
             {
+                if (ProfileManager.CurrentProfile != null && !ProfileManager.CurrentProfile.WorldMapShowParty)
+                    ProfileManager.CurrentProfile.WorldMapShowParty = true;
                 world.WMapManager.SetEnable(true);
                 world.WMapManager.RequestServerPartyGuildInfo();
             }
@@ -739,6 +747,8 @@ namespace GUO.Dss.Ui
             MapSurface.SaveUserMarkers(_model.UserMarkers);
             _addingMarker = false;
             _markName.ReleaseFocus();
+            _markX.ReleaseFocus();
+            _markY.ReleaseFocus();
             if (added.X != _model.PlayerX || added.Y != _model.PlayerY || added.MapId != _model.PlayerMap)
                 _model.FocusPoint(added.X, added.Y, added.MapId);
             Fill();

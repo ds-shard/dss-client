@@ -349,7 +349,7 @@ namespace GUO.Dss.Ui
             float bottomLimit = Size.Y - HudHeight - 14f;
             foreach (MapCompanion companion in _model.Companions)
             {
-                // Off-facet coordinates belong to a different world; show them in the Grupo tab instead.
+                // Off-facet coordinates belong to a different world; show them in the Aliados tab instead.
                 if (!companion.HasPosition || companion.MapId != _model.ViewMap)
                     continue;
                 (float rawX, float rawY) = _model.WorldToCanvas(companion.X, companion.Y, Size.X, Size.Y);
