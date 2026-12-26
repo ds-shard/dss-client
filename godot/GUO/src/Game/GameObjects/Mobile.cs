@@ -986,7 +986,7 @@ namespace GUO.Game.GameObjects
             );
 
             p.X += (int)Offset.X + 22;
-            p.Y += (int)(Offset.Y - Offset.Z - (height + centerY + OverheadScaleShift(height, centerY) + 8)); // dss-client #27
+            p.Y += (int)(Offset.Y - Offset.Z - (height + centerY + OverheadScaleShift(height, centerY) + 8)); // PORT DEVIATION (dss): speech follows the body scale (#27)
             p = Client.Game.Scene.Camera.WorldToScreen(p, true);
 
             if (ObjectHandlesStatus == ObjectHandlesStatus.DISPLAYING)
