@@ -58,7 +58,8 @@ namespace GUO.Game.Managers
                 return ((_world.ClientFeatures.Flags & CharacterListFlags.CLF_NEW_MOVEMENT_SYSTEM) == 0 || _ackReceived) &&
                         (NetClient.Socket.Encryption == null || NetClient.Socket.Encryption.EncryptionType == 0) &&
                         ProfileManager.CurrentProfile != null && ProfileManager.CurrentProfile.WorldMapShowParty &&
-                        UIManager.GetGump<WorldMapGump>() != null; // horrible, but works
+                        // PORT DEVIATION (dss): keeps party and guild map queries active while the panel's Map page is shown (Dss/Ui/Pages/Map/, #76).
+                        (UIManager.GetGump<WorldMapGump>() != null || Dss.Ui.GamePanel.Shown == Dss.Ui.PageId.Map); // horrible, but works
             }
         }
 
