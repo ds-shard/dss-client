@@ -22,6 +22,7 @@ file that no longer differs. Keep each change as small as a hook into our own co
 | `godot/GUO/src/Game/GameObjects/RenderedText.cs` | Our letters are painted in their hue, which the shader would give to their soft edges too strongly |
 | `godot/GUO/src/Game/UI/Gumps/OptionsGump.cs` | The second section of the first page stands under the first, not over it |
 | `godot/GUO/src/Game/UI/Gumps/WorldMapGump.cs` | The world map's picture is named by .NET's MD5 and shown before it is written, so it comes in a quarter of the time (`Dss/LiveMap/MapPicture`) |
+| `godot/GUO/src/Game/Managers/WorldMapEntityManager.cs` | Keeps party and guild map positions active while the panel's Map page is shown (`Dss/Ui/Pages/Map/`, #76) |
 | `godot/GUO/src/Game/UltimaLive.cs` | A block the shard sends reloads also when it lost its last static or its chunk is not loaded, and `Dss/LiveMap/` gives each running client a copy of the maps of its own; the agent's path planner forgets the block (#42) |
 | `godot/GUO/src/Input/Touch/UoTheme.cs` | One hook in `Font` that puts our font of running text, or the player's own, before the client's (`Dss/Text/PlayerFont`, #49); the letters of Portuguese in the client's font |
 | `godot/GUO/src/Input/Touch/JournalReader.cs` | Knows the lines of the system by their name in Portuguese too (`Dss/Text/Portuguese`) |
