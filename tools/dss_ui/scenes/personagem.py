@@ -6,7 +6,10 @@ from ui import Failure
 
 def play(ui):
     # Under --classic (--no-panel), ui.manners() did not run and the panel stays off.
+    # The classic paperdoll auto-opens on login, so C closes it and a second C re-opens it.
     if ui.page() != "Personagem":
+        ui.key("C")
+        ui.wait(25)
         ui.key("C")
         ui.wait(25)
         if ui.page() is not None:
