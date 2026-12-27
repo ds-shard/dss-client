@@ -17,8 +17,8 @@ namespace GUO.Dss.Ui
     /// </summary>
     internal static class ClassicWindows
     {
-        /// <summary>How long a window the player asked for may take to come from the shard, in milliseconds.</summary>
-        private const ulong ComesWithin = 2500;
+        /// <summary>How long after entering the world (or asking for a classic window) auto-opened gumps stay suppressed, in milliseconds.</summary>
+        private const ulong ComesWithin = 8000;
 
         /// <summary>
         /// The windows of ours that are no page of the panel. Each is asked whether it opens in the place of
