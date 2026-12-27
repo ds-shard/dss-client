@@ -179,7 +179,7 @@ namespace GUO.Dss.Keys
             // The end of a step is told whatever is open by now, or the character would walk on.
             if (e is InputEventKey { Pressed: false } up && Walking.Remove(up.Keycode, out Key arrow))
                 return Arrow(arrow, pressed: false);
-            return ShardPane.HandleInput(e) || Handle(e);
+            return PaletteWindow.Swallows(e) || ShardPane.HandleInput(e) || Handle(e);
         }
 
         /// <summary>
@@ -278,6 +278,17 @@ namespace GUO.Dss.Keys
             WindowKeys.Leave();
             _current._chat.IsActive = true;
             return true;
+        }
+
+        /// <summary>
+        /// Does what a key would, for who found the action by its name (<see cref="PaletteWindow"/>). A chat
+        /// line that is open stays as it is, with the words in it.
+        /// </summary>
+        public static bool Perform(KeyAction action)
+        {
+            if (_current?._chat is not { } chat || World is not { InGame: true } world)
+                return false;
+            return action == KeyAction.Talk && chat.IsActive || Do(world, action);
         }
 
         /// <summary>Escape on the chat line shuts it, unless there is a target cursor to put away first.</summary>
