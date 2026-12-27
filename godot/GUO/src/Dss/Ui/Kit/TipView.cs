@@ -2,6 +2,7 @@
 
 using System;
 using Godot;
+using GUO.Dss.Focus;
 using GUO.Dss.ShardUi;
 using GUO.Dss.Text;
 using GUO.Game;
@@ -28,7 +29,7 @@ namespace GUO.Dss.Ui.Kit
 
         public override void _Process(double delta)
         {
-            Control on = Hand.Full ? null : Told(ShardPane.Hovered);
+            Control on = Hand.Full || VerbMenu.IsBesidePointer ? null : Told(ShardPane.Hovered);
             if (on != _on)
                 (_on, _since) = (on, Godot.Time.GetTicksMsec());
             if (on == null || Godot.Time.GetTicksMsec() - _since < After || !Say(on))

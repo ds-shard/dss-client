@@ -127,19 +127,20 @@ namespace GUO.Dss.Focus
             return cap;
         }
 
-        /// <summary>Over the thing's head, or under its feet at the top of the screen, and always whole.</summary>
+        /// <summary>Over the thing's head, or beside it at the top of the screen, and always whole.</summary>
         private void Place(Entity thing)
         {
             int scale = Math.Max(1, (int) MathF.Round(GUO.Client.Game.DpiScale));
             _card.Scale = new Vector2(scale, scale);
             _card.Size = Vector2.Zero;
-            Vector2 size = _card.GetCombinedMinimumSize() * scale, screen = _card.GetViewportRect().Size, head = RadarView.Head(thing);
-            // Under the client's top bar.
-            float top = 28 * GUO.Client.Game.DpiScale;
-            (float x, float y) = TipModel.Over((head.X, head.Y - 6 * scale), TileMark.Bounds(thing).End.Y + 6 * scale, (size.X, size.Y), (screen.X, screen.Y), top);
-            _card.Position = new Vector2(x, y).Round();
+            Vector2 size = _card.GetCombinedMinimumSize() * scale, screen = _card.GetViewportRect().Size;
+            Rect2 tile = TileMark.Bounds(thing);
+            float free = 6 * scale, top = 28 * GUO.Client.Game.DpiScale; // under the client's top bar
+            (float x, float y) = TipModel.Over((tile.Position.X - free, RadarView.Head(thing).Y - free, tile.End.X + free, tile.End.Y + free), (size.X, size.Y), (screen.X, screen.Y), top);
+            Vector2 to = new Vector2(x, y).Round();
+            _card.Position = to;
             // The client draws its windows with the world, under this layer: what they cover stays covered.
-            _card.Visible = !WindowKeys.Covers(new Rect2(_card.Position, size));
+            _card.Visible = !WindowKeys.Covers(new Rect2(to, size));
         }
     }
 

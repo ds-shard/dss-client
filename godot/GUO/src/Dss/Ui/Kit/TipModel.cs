@@ -43,15 +43,15 @@ namespace GUO.Dss.Ui.Kit
         }
 
         /// <summary>
-        /// The corner of a card over something's head, or under its feet where there is no room for it
+        /// The corner of a card over something's head, or beside it where there is no room for the card
         /// between the head and <paramref name="top"/>.
         /// </summary>
-        public static (float X, float Y) Over((float X, float Y) head, float feet, (float X, float Y) size, (float X, float Y) screen, float top)
+        public static (float X, float Y) Over((float Left, float Top, float Right, float Bottom) it, (float X, float Y) size, (float X, float Y) screen, float top)
         {
-            float x = Math.Max(0, Math.Min(head.X - size.X / 2f, screen.X - size.X));
-            float over = head.Y - size.Y;
-            float y = over >= top || feet + size.Y > screen.Y ? over : feet;
-            return (x, Math.Max(top, Math.Min(y, screen.Y - size.Y)));
+            float x = (it.Left + it.Right - size.X) / 2f, y = it.Top - size.Y;
+            if (y < top)
+                (x, y) = Beside(it, size, screen);
+            return (Math.Max(0, Math.Min(x, screen.X - size.X)), Math.Max(top, Math.Min(y, screen.Y - size.Y)));
         }
     }
 }

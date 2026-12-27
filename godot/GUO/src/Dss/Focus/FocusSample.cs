@@ -97,7 +97,7 @@ namespace GUO.Dss.Focus
         {
             var list = new DeedList(_ => { }) { SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin };
             to.AddChild(list);
-            list.CustomMinimumSize = list.Fill(name, lines, "Não há nada a fazer com isso.", new KeyHint[] { new("Enter", "fazer"), new("Esc", "fechar") }, new Vector2(460, most));
+            list.CustomMinimumSize = list.Fill(name, lines, "Não há nada a fazer com isso.", lines.Count > 0 ? new KeyHint[] { new("Enter", "fazer"), new("Esc", "fechar") } : new KeyHint[] { new("Esc", "fechar") }, new Vector2(460, most));
         }
 
         private static void Tip(Container to, string name, string lines)

@@ -100,9 +100,10 @@ internal static class FocusTests
         check(off, "and never under the pointer");
         check(TipModel.Beside(At(500, 300), (2000, 2000), screen) == (0, 0), "one larger than the screen shows its beginning");
 
-        check(TipModel.Over((480, 300), 380, (200, 80), screen, 28) == (380, 220), "the card stands over the thing's head");
-        check(TipModel.Over((480, 90), 170, (200, 80), screen, 28) == (380, 170), "under its feet where there is no room above");
-        check(TipModel.Over((10, 300), 380, (200, 80), screen, 28).X == 0 && TipModel.Over((955, 300), 380, (200, 80), screen, 28).X == 760, "and whole at the sides");
-        check(TipModel.Over((480, 90), 500, (200, 80), screen, 28).Y == 28, "with no room there either, it stays under the top bar");
+        (float Left, float Top, float Right, float Bottom) Body(float x, float head) => (x - 20, head, x + 20, head + 80);
+        check(TipModel.Over(Body(480, 300), (200, 80), screen, 28) == (380, 220), "the card stands over the thing's head");
+        check(TipModel.Over(Body(480, 90), (200, 80), screen, 28) == (500, 90), "beside it where there is no room above");
+        check(TipModel.Over(Body(900, 10), (200, 80), screen, 28) == (680, 28), "on the side that has room, and under the top bar");
+        check(TipModel.Over(Body(10, 300), (200, 80), screen, 28).X == 0 && TipModel.Over(Body(955, 300), (200, 80), screen, 28).X == 760, "and whole at the sides");
     }
 }

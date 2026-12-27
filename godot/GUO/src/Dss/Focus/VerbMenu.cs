@@ -62,6 +62,9 @@ namespace GUO.Dss.Focus
         /// <summary>Whether the open list is about a thing.</summary>
         public static bool IsOf(uint serial) => Menu is { } menu && menu._serial == serial;
 
+        /// <summary>Whether a list is open that the pointer is not in: no tip comes up then, for it would lie over the list.</summary>
+        public static bool IsBesidePointer => Menu is { } menu && !menu.Bounds.HasPoint(Pointer);
+
         /// <summary>The shard said what can be done with a thing, maybe the one this list is about.</summary>
         public static void Answered(uint serial, IReadOnlyList<Deed> deeds)
         {
