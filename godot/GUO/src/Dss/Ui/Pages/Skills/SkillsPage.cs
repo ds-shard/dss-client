@@ -248,6 +248,25 @@ namespace GUO.Dss.Ui
             }
         }
 
+        /// <summary>Opens the panel on one skill of the shard's catalog, for who found it by its name (<see cref="PaletteWindow"/>).</summary>
+        public static void OpenAt(ushort id, bool byKey)
+        {
+            if (PanelBook.Of(PageId.Skills) is not SkillsPage page)
+                return;
+            page._model.Filter = new SkillFilter(Mine: SkillSheet.Book.State(id).IsMine);
+            page._model.Picked = id;
+            GamePanel.Open(PageId.Skills);
+            // The keyboard scrolls to where it stands. Both at once would scroll twice as far.
+            if (byKey)
+                GamePanel.ToThePage();
+            else
+                Callable.From(() =>
+                {
+                    if (page._skillScroll != null && page._skillRows.FirstOrDefault(row => row.Visible && row.SkillId == id) is { } line)
+                        page._skillScroll.EnsureControlVisible(line);
+                }).CallDeferred();
+        }
+
         public override void Fill()
         {
             if (_filterBar == null)
