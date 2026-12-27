@@ -58,14 +58,6 @@ file that no longer differs. Keep each change as small as a hook into our own co
 | `godot/GUO/src/Render/SpeedMode/surface_fragment.glsl.txt` | The same coverage in the lighting surface pass (#20) |
 | `godot/GUO/src/Render/DepthWorld/OrderedWorldCapture.cs` | Admits the sharp bilinear mode bit, so a scaled body does not reject the frame (#20) |
 | `godot/GUO/src/Render/DepthWorld/UltimaBatcher2D.OrderedWorld.cs` | Carries the page's texel size in a scaled body's unused normal (#20) |
-| `godot/GUO/src/Game/Managers/ShipFrame.cs` | Synced from `UltimateProtocol` `766195a620` (helm instruments, sail settings, and telemetry) |
-| `godot/GUO/src/Game/Physics/GableFill.cs` | Synced from `UltimateProtocol` `766195a620` (open roof-end gable fill) |
-| `godot/GUO/src/Game/Physics/SpherePhysics.cs` | Synced from `UltimateProtocol` `766195a620` (gift shapes, roof support sampling, ceiling bounce, spin damping) |
-| `godot/GUO/src/Game/Physics/WorldPhysicsCollider.cs` | Synced from `UltimateProtocol` `766195a620` (`staticOnly` sweep flag and roof-end gable fills) |
-| `godot/GUO/src/Game/WorldModels/ArtPlacement.cs` | Synced from `UltimateProtocol` `766195a620` (ore and stemless flower scatter as low decorations) |
-| `godot/GUO/src/Game/WorldModels/Roofs/WorldModelLogCabin.cs` | Synced from `UltimateProtocol` `766195a620` (L-corner log arm termination inside upright post) |
-| `godot/GUO/src/Game/WorldModels/Roofs/WorldModelRoofSupport.cs` | Synced from `UltimateProtocol` `766195a620` (log corner rebuild/crown fill, `RoofEnd` gables, dead-code removal) |
-| `godot/GUO/src/Render/Uohd/WorldView.Geometry.cs` | Calls `WorldModelRoofSupport.FitToRoof`/`SupportFor` for roofs too, drawing roof-end gables without `JoinRoof` (`UltimateProtocol` `766195a620`) |
 | `.gitignore` | Ignores GUO's publishing workflows, which are removed from the fork (#9) |
 | `.github/workflows/pages.yml` | Removed and ignored: it publishes GUO's site (#9) |
 | `.github/workflows/release.yml` | Removed and ignored: it publishes GUO's releases (#9) |
@@ -75,3 +67,14 @@ file that no longer differs. Keep each change as small as a hook into our own co
 | `tools/android/run.py` | Marks the unpacked `gradlew` executable, so the export runs on Linux and macOS |
 | `tools/android/test_source_template.py` | A test for that |
 | `launchers/_shared/config.local.sh.example` | The sample `UO_CLIENT_DATA` points at `~/dev/UO-Data/`, the client data folder name that dss's `uo-server.example.toml` uses too |
+| `LICENSE` | PR #214’s UltimateProtocol BSD-2-Clause notice (`a17fdf92`), not yet on `ultimate-dream/main` `f8c61c3c` |
+| `docs/upstream/UOHD_WORLD.md` | PR #214’s code/asset provenance section (`a17fdf92`), not yet on `ultimate-dream/main` `f8c61c3c` |
+| `godot/GUO/addons/guo_editor/EditorSmokeAiToggle.cs` | PR #214’s platform-specific stage read-lease test (`03cdfc4e`), not yet on `ultimate-dream/main` `f8c61c3c` |
+| `godot/GUO/addons/guo_editor/EditorSmokePathfinder.cs` | PR #214’s pathfinder workspace ownership test (`03cdfc4e`), not yet on `ultimate-dream/main` `f8c61c3c` |
+| `tools/editor_smoke/README.md` | PR #214’s stage read-lease test wording (`03cdfc4e`), not yet on `ultimate-dream/main` `f8c61c3c` |
+| `godot/GUO/src/Game/Constants.cs` | PR #214’s port-deviation comment on UOHD publication radii (`aa03c502`), not yet on `ultimate-dream/main` `f8c61c3c` |
+| `godot/GUO/src/Game/Data/ChairTable.cs` | PR #214’s port-deviation comment on UOHD seat facing (`aa03c502`), not yet on `ultimate-dream/main` `f8c61c3c` |
+| `godot/GUO/src/Game/Data/Mounts.cs` | PR #214’s port-deviation comment on UOHD mount clips (`aa03c502`), not yet on `ultimate-dream/main` `f8c61c3c` |
+| `godot/GUO/src/Game/Data/MovementSpeed.cs` | PR #214’s port-deviation comment on shared movement timing (`aa03c502`), not yet on `ultimate-dream/main` `f8c61c3c` |
+| `godot/GUO/src/Game/GameObjects/MobileAnimation.cs` | PR #214’s port-deviation comment on UOHD stride animation (`aa03c502`), not yet on `ultimate-dream/main` `f8c61c3c` |
+| `godot/GUO/src/Game/GameObjects/PlayerMobile.cs` | PR #214’s port-deviation comment on negotiated UOHD movement (`aa03c502`), not yet on `ultimate-dream/main` `f8c61c3c` |
