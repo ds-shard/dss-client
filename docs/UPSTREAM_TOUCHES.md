@@ -55,6 +55,14 @@ file that no longer differs. Keep each change as small as a hook into our own co
 | `godot/GUO/src/Render/SpeedMode/surface_fragment.glsl.txt` | The same coverage in the lighting surface pass (#20) |
 | `godot/GUO/src/Render/DepthWorld/OrderedWorldCapture.cs` | Admits the sharp bilinear mode bit, so a scaled body does not reject the frame (#20) |
 | `godot/GUO/src/Render/DepthWorld/UltimaBatcher2D.OrderedWorld.cs` | Carries the page's texel size in a scaled body's unused normal (#20) |
+| `godot/GUO/src/Game/Managers/ShipFrame.cs` | Synced from `UltimateProtocol` `766195a620` (helm instruments, sail settings, and telemetry) |
+| `godot/GUO/src/Game/Physics/GableFill.cs` | Synced from `UltimateProtocol` `766195a620` (open roof-end gable fill) |
+| `godot/GUO/src/Game/Physics/SpherePhysics.cs` | Synced from `UltimateProtocol` `766195a620` (gift shapes, roof support sampling, ceiling bounce, spin damping) |
+| `godot/GUO/src/Game/Physics/WorldPhysicsCollider.cs` | Synced from `UltimateProtocol` `766195a620` (`staticOnly` sweep flag and roof-end gable fills) |
+| `godot/GUO/src/Game/WorldModels/ArtPlacement.cs` | Synced from `UltimateProtocol` `766195a620` (ore and stemless flower scatter as low decorations) |
+| `godot/GUO/src/Game/WorldModels/Roofs/WorldModelLogCabin.cs` | Synced from `UltimateProtocol` `766195a620` (L-corner log arm termination inside upright post) |
+| `godot/GUO/src/Game/WorldModels/Roofs/WorldModelRoofSupport.cs` | Synced from `UltimateProtocol` `766195a620` (log corner rebuild/crown fill, `RoofEnd` gables, dead-code removal) |
+| `godot/GUO/src/Render/Uohd/WorldView.Geometry.cs` | Calls `WorldModelRoofSupport.FitToRoof`/`SupportFor` for roofs too, drawing roof-end gables without `JoinRoof` (`UltimateProtocol` `766195a620`) |
 | `.gitignore` | Ignores GUO's publishing workflows, which are removed from the fork (#9) |
 | `.github/workflows/pages.yml` | Removed and ignored: it publishes GUO's site (#9) |
 | `.github/workflows/release.yml` | Removed and ignored: it publishes GUO's releases (#9) |
