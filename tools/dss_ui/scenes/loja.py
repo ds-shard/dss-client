@@ -140,7 +140,7 @@ def play(ui):
     ui.find("Você vende")
     if _carried(ui) != 364:
         raise AssertionError(f"{_carried(ui)} gold after paying 136 of 500")
-    ui.wait(20)
+    ui.find("verde | 1 de ouro")  # the shard writes "Ma?? verde" here: its sell list (0x9E) has no accents
     ui.shot("vender")
     for name in ("Right", "Right", "Enter"):  # past the minus, which is off: the number, the plus
         ui.key(name)

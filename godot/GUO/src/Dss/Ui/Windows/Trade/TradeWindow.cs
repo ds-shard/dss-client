@@ -49,7 +49,8 @@ namespace GUO.Dss.Ui
 
     internal sealed partial class TradePane : ShardPane
     {
-        private const int Wide = 900, High = 520, Margin = 16, OffersHigh = 214;
+        // As high as a screen of 1080 lines lets it be at a scale of 2, and two whole rows of the backpack.
+        private const int Wide = 900, High = 524, Margin = 16, OffersHigh = 214;
         private const double ReadEvery = 0.25;
         private const ulong OpenRetryMs = 2000, OnceMs = 500;
         private const int MaxDepth = 16;
@@ -209,7 +210,7 @@ namespace GUO.Dss.Ui
         public void Build()
         {
             var card = new PanelContainer { Theme = UoTheme.Theme, MouseFilter = Control.MouseFilterEnum.Ignore };
-            VBoxContainer all = Parts.Column(6);
+            VBoxContainer all = Parts.Column(5);
 
             HBoxContainer head = Parts.Row(8);
             Label title = GameFont.Name("Troca");
