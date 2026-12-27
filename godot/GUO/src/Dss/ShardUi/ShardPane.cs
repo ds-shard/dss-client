@@ -189,7 +189,8 @@ namespace GUO.Dss.ShardUi
             _layer.AddChild(_picture);
             _at = at;
             Resize(size);
-            Panes.Add(this);
+            // What is part of the screen lies under the windows from the start.
+            Panes.Insert(Stays ? 0 : Panes.Count, this);
             Restack();
         }
 
@@ -351,9 +352,18 @@ namespace GUO.Dss.ShardUi
             Restack();
         }
 
+        /// <summary>Puts it under the others, where a part of the screen has its place (<see cref="Stays"/>).</summary>
+        protected void Lower()
+        {
+            Panes.Remove(this);
+            Panes.Insert(0, this);
+            Restack();
+        }
+
         private void Press(InputEventMouseButton press)
         {
-            Raise();
+            if (!Stays)
+                Raise();
             if (press.ButtonIndex == MouseButton.Right)
                 return;
             // Dropping an item picked up earlier (such as from AmountPane) happens on release: do not drag the window or press what lies underneath.

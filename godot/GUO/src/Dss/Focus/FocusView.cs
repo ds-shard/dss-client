@@ -8,6 +8,7 @@ using GUO.Game.Data;
 using GUO.Game.GameObjects;
 using GUO.Input.Gamepad;
 using GUO.Input.Touch;
+using GUO.Dss.Hud;
 using GUO.Dss.Keys;
 
 namespace GUO.Dss.Focus
@@ -208,6 +209,7 @@ namespace GUO.Dss.Focus
             float top = 28 * GUO.Client.Game.DpiScale;
             _card.Position = new Vector2(Math.Clamp(at.X, 0, Math.Max(0, screen.X - size.X)),
                 Math.Clamp(at.Y, top, Math.Max(top, screen.Y - size.Y))).Round();
+            _card.Position -= new Vector2(0, HotbarView.Over(new Rect2(_card.Position, size))); // the bar of keys is drawn over this layer
             // The client draws its windows with the world, under this layer: what they cover stays covered.
             _card.Visible = !WindowKeys.Covers(new Rect2(_card.Position, size));
         }
