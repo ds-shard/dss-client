@@ -20,7 +20,6 @@ file that no longer differs. Keep each change as small as a hook into our own co
 | `godot/GUO/src/Render/RenderTarget2D.cs` | A target can hold more pixels than what is drawn to it measures: a letter of ours is sharp at a scale of 2, and art looks as it did |
 | `godot/GUO/src/Render/RenderTargets.cs` | Makes the interface's target so, at the density `Dss/Text/ClassicLetters` picks for the scale |
 | `godot/GUO/src/Game/GameObjects/RenderedText.cs` | Our letters are painted in their hue, which the shader would give to their soft edges too strongly |
-| `godot/GUO/src/Game/UI/Gumps/OptionsGump.cs` | The second section of the first page stands under the first, not over it |
 | `godot/GUO/src/Game/UI/Gumps/WorldMapGump.cs` | The world map's picture is named by .NET's MD5 and shown before it is written, so it comes in a quarter of the time (`Dss/LiveMap/MapPicture`) |
 | `godot/GUO/src/Game/Managers/WorldMapEntityManager.cs` | Keeps party and guild map positions active while the panel's Map page is shown (`Dss/Ui/Pages/Map/`, #76) |
 | `godot/GUO/src/Game/UltimaLive.cs` | A block the shard sends reloads also when it lost its last static or its chunk is not loaded, and `Dss/LiveMap/` gives each running client a copy of the maps of its own; the agent's path planner forgets the block (#42) |
@@ -28,7 +27,7 @@ file that no longer differs. Keep each change as small as a hook into our own co
 | `godot/GUO/src/Input/Touch/JournalReader.cs` | Knows the lines of the system by their name in Portuguese too (`Dss/Text/Portuguese`) |
 | `godot/GUO/src/Input/GodotInput.cs` | `ToKeycode` is internal: the keyboard layer asks whether the player has a macro on a key (`Dss/Keys/GameKeys`) |
 | `godot/GUO/src/Input/Gamepad/GamepadInput.cs` | A pad's click reaches the shard's windows before the game (`Dss/ShardUi/ShardPane`) |
-| `godot/GUO/src/Game/Scenes/GameScene.cs` | A step by key runs while Shift is down (`Dss/Keys/GameKeys`) |
+| `godot/GUO/src/Game/Scenes/GameScene.Camera.cs` | A step by key runs while Shift is down (`Dss/Keys/GameKeys`) |
 | `godot/GUO/src/Game/GameCursor.cs` | No classic tooltip over the thing in focus: its card says it (`Dss/Focus/FocusView`) |
 | `godot/GUO/src/Game/GameActions.cs` | A click that asks for a thing's context menu lists what can be done with it (`Dss/Focus/WorldFocus`), and what opens the skills opens the shard's own (`Dss/Skills/SkillsWindow`, #52) |
 | `godot/GUO/src/Game/Managers/MacroManager.cs` | `Close` and `Minimize` macros for `MacroSubType.Skills` also close the shard's `SkillsWindow` or the panel when showing `PageId.Skills` (`Dss/Skills/SkillsWindow`, `Dss/Ui/Pages/Skills/`, #90) |
