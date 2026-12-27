@@ -64,6 +64,7 @@ namespace GUO.Dss.Skills
                 return;
             _changed = false;
             SkillsWindow.Refresh();
+            Ui.SkillsPage.RefreshIfShown();
         }
 
         /// <summary>

@@ -40,8 +40,22 @@ namespace GUO.Dss.Skills
         private Label _count, _nothing;
         private uint _catalog;
 
-        /// <summary>Opens it, in the place of the client's own. False when the shard has only the classic skills.</summary>
+        /// <summary>Opens the skills page in the panel when on, else the standalone shard skills window. False when the shard has only classic skills.</summary>
         public static bool Open()
+        {
+            if (!SkillSheet.On)
+                return false;
+            if (Ui.GamePanel.On)
+            {
+                Shut();
+                Ui.GamePanel.Open(Ui.PageId.Skills);
+                return true;
+            }
+            return OpenStandalone();
+        }
+
+        /// <summary>Opens the standalone shard skills window directly, bypassing the panel.</summary>
+        public static bool OpenStandalone()
         {
             if (!SkillSheet.On)
                 return false;
