@@ -36,6 +36,7 @@ file that no longer differs. Keep each change as small as a hook into our own co
 | `godot/GUO/src/Game/Managers/UIManager.cs` | One hook in `Add` that opens a window of ours in the place of the client's (`Dss/Ui/Shell/ClassicWindows`, #69) |
 | `godot/GUO/src/Game/UI/Gumps/TopBarGump.cs` | A button "Painel" that opens our panel (`Dss/Ui/Shell/GamePanel`, #69) |
 | `godot/GUO/src/Game/UI/Gumps/TradingGump.cs` | Exposes the other trader's name to the agent (#4) |
+| `godot/GUO/src/Game/UI/Gumps/ShopGump.cs` | Exposes the wares it was given to our shop window (`Dss/Ui/Windows/Shop/`, #78) |
 | `godot/GUO/src/Game/UI/Gumps/SystemChatControl.cs` | `/loot` tells the shard, as the party window does (#41); messages start to the right of the life orb (`Dss/Hud/OrbHud`, #35) |
 | `godot/GUO/src/UI/Authoring/AuthoredGumpView.cs` | A `resizepic`'s nine pieces in the order the client data has them; GUO tiled the bottom right corner over the middle (#33) |
 | `godot/GUO/src/Game/World.cs` | A logout switches the party's loot choice off, as the shard does (#41) |

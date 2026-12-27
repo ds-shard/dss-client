@@ -29,7 +29,9 @@ A `play` starts one client per scale, each on a throwaway shard of its own.
 
 `scenes/<page>.py` has a `play(ui)`, called with the page open. `ui.py` says what `ui` can do: `key`,
 `click`, `drag`, `type`, `find`, `sees`, `gone`, `shot`. Things are found by what the player reads on
-them. `SHARD = """..."""` in it goes into the shard's configuration.
+them. `SHARD = """..."""` in it goes into the shard's configuration. `PARTNER = "Pedro"`
+brings a second player into the same world: a headless client, driven by the agent's commands through
+`ui.partner` (a `Client` of `cli/uo`).
 
 ```python
 def play(ui):
