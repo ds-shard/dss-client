@@ -559,7 +559,7 @@ namespace GUO.Dss.Ui
             }
         }
 
-        private sealed partial class SkillLine : Button, IReadOut
+        private sealed partial class SkillLine : Button, IReadOut, IHasThing
         {
             private const int RowHeight = 24, TallHeight = 38, Pad = 6, BarWidth = 40, LockWidth = 13, ValueWidth = 40, Small = 13;
             private readonly Action<ushort> _onPick;
@@ -585,8 +585,10 @@ namespace GUO.Dss.Ui
             public override void _GuiInput(InputEvent e)
             {
                 if (_drag.Begins(e))
-                    Hand.Carry(new Hand.Thing(Hand.Skill, _item.Id, _item.Name));
+                    Hand.Carry(Thing);
             }
+
+            public Hand.Thing Thing => new(Hand.Skill, _item.Id, _item.Name);
 
             public void Fill(SkillRowItem item)
             {

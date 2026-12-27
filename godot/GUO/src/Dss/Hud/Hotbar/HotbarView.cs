@@ -16,6 +16,7 @@ using GUO.Game.Managers;
 using GUO.Input;
 using GUO.Input.Touch;
 using GUO.Network;
+using GUO.Utility;
 
 namespace GUO.Dss.Hud
 {
@@ -60,6 +61,7 @@ namespace GUO.Dss.Hud
         private uint _player;
         private float _dpi;
         private int _focused;
+        private PlaceCell _under;
         private bool _over;
         private ulong _read, _shownUntil;
 
@@ -101,11 +103,11 @@ namespace GUO.Dss.Hud
                 return true;
             if (HotbarModel.At(key) is not int at || GameKeys.Map.ActionOf(key, shift) != KeyAction.None)
                 return false;
-            // Shift is what the player runs with, so it fills a place only while the keyboard is in a window.
-            if (shift && KeyboardIsInAWindow())
+            // Shift is what the player runs with, so it fills a place only from a window.
+            if (shift && IsInAWindow())
             {
                 if (!echo)
-                    bar.PutUnderTheRing(at);
+                    bar.PutPointedAt(at);
                 return true;
             }
             if (bar._model[at].Kind == PlaceKind.Empty)
@@ -234,6 +236,14 @@ namespace GUO.Dss.Hud
         {
             ulong now = Godot.Time.GetTicksMsec();
             ComeOver(Hand.Full || now < _shownUntil || WindowKeys.IsIn(this));
+            // A pane is not told that the pointer went away, so its buttons do not know it.
+            var under = Hovered as PlaceCell;
+            if (under != _under)
+            {
+                _under?.Light(false);
+                under?.Light(true);
+                _under = under;
+            }
             if (now - _read < ReadEvery)
                 return;
             Read(Client.Game.UO.World);
@@ -293,8 +303,9 @@ namespace GUO.Dss.Hud
 
         private void Fill()
         {
+            bool quiet = PlaceMenu.IsOpen;
             foreach (PlaceCell cell in _cells)
-                cell.Fill(_model[cell.At], _model.State(cell.At), _model.Amount(cell.At), _taken[cell.At]);
+                cell.Fill(_model[cell.At], _model.State(cell.At), _model.Amount(cell.At), _taken[cell.At], quiet);
         }
 
         private void Save()
@@ -512,6 +523,7 @@ namespace GUO.Dss.Hud
             PlaceMenu.OpenFor(at, place, HotbarModel.Why(place, _model.State(at), _model.Amount(at)), macros,
                 new Vector2(cell.GetCenter().X, Bounds.Position.Y) / Math.Max(0.01f, Client.Game.DpiScale),
                 () => Use(at), () => Empty(at), name => Give(at, new Hand.Thing(Hand.Macro, 0, name)));
+            Fill();
         }
 
         /// <summary>The keys that work while the keyboard is in the bar itself.</summary>
@@ -531,21 +543,28 @@ namespace GUO.Dss.Hud
             }
         }
 
-        private static bool KeyboardIsInAWindow()
+        /// <summary>Whether the keyboard is in a window of ours, or the pointer over one.</summary>
+        private static bool IsInAWindow()
         {
+            if (PointerIsOver)
+                return true;
             foreach (ShardPane pane in Open)
                 if (WindowKeys.IsIn(pane))
                     return true;
             return false;
         }
 
-        /// <summary>Puts what the ring of the keyboard is on in a place: an item in any window of ours, or what another place has.</summary>
-        private void PutUnderTheRing(int at)
+        /// <summary>Puts what the ring of the keyboard or the pointer is on in a place: an item or a skill in any window of ours, or what another place has.</summary>
+        private void PutPointedAt(int at)
         {
             if (WindowKeys.IsIn(this))
                 Move(_focused, at);
+            else if (Hovered is PlaceCell place)
+                Move(place.At, at);
             else if (Hovered is ItemCell { Serial: not 0 } cell)
                 PutItem(at, cell.Serial);
+            else if (Hovered is IHasThing { Thing: { } thing })
+                Give(at, thing);
             else
                 Tell($"Para pôr algo no lugar {HotbarModel.Cap(at)}, pare em cima de um item ou de uma skill.");
         }
@@ -589,7 +608,7 @@ namespace GUO.Dss.Hud
                 return;
             }
             string said = item == null ? "" : SaidOf(world, item) ?? "";
-            string name = item == null ? held.ItemData.Name : ItemArt.NameOf(item);
+            string name = item == null ? StringHelper.GetPluralAdjustedString(held.ItemData.Name, held.Amount > 1) : ItemArt.NameOf(item);
             Set(at, holds
                 ? new Place(PlaceKind.Item, serial, name, held.Graphic, held.Hue, held.IsPartialHue, held.IsStackable, said, held.DisplayedGraphic)
                 : new Place(PlaceKind.Item, serial, name, item.Graphic, item.Hue, item.ItemData.IsPartialHue, item.ItemData.IsStackable, said, item.DisplayedGraphic));

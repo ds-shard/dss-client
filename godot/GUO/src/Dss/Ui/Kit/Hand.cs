@@ -138,6 +138,12 @@ namespace GUO.Dss.Ui.Kit
         public static void Empty() => Carried = null;
     }
 
+    /// <summary>A control that stands for something of a window that is no item, as the line of a skill does.</summary>
+    internal interface IHasThing
+    {
+        Hand.Thing Thing { get; }
+    }
+
     /// <summary>
     /// Draws what is held over the panes. Over its own part of the screen the client draws an item itself.
     /// </summary>

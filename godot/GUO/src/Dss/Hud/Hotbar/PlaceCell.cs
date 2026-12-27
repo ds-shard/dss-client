@@ -23,7 +23,7 @@ namespace GUO.Dss.Hud
         private Place _place = Place.None;
         private PlaceState _state;
         private int _amount;
-        private bool _taken, _filled;
+        private bool _taken, _filled, _lit, _quiet;
         private Texture2D _picture;
         private string _letters = "", _name = "";
 
@@ -65,6 +65,13 @@ namespace GUO.Dss.Hud
             }
         }
 
+        /// <summary>Whether the pointer is on it.</summary>
+        public void Light(bool lit)
+        {
+            _lit = lit;
+            QueueRedraw();
+        }
+
         /// <summary>Gives it a size, in art pixels.</summary>
         public void SetSide(int side)
         {
@@ -72,17 +79,17 @@ namespace GUO.Dss.Hud
             _filled = false; // as much of a name fits as there is room for
         }
 
-        /// <summary>Shows a place. It costs nothing when that is what it showed.</summary>
-        public void Fill(Place place, PlaceState state, int amount, bool taken)
+        /// <summary>Shows a place. It costs nothing when that is what it showed. <paramref name="quiet"/>: with no tip, which would lie over the place's menu.</summary>
+        public void Fill(Place place, PlaceState state, int amount, bool taken, bool quiet)
         {
-            if (_filled && ReferenceEquals(place, _place) && state == _state && amount == _amount && taken == _taken)
+            if (_filled && ReferenceEquals(place, _place) && state == _state && amount == _amount && taken == _taken && quiet == _quiet)
                 return;
             if (place.Picture != _place.Picture || place.Hue != _place.Hue)
                 _picture = null;
-            (_place, _state, _amount, _taken, _filled) = (place, state, amount, taken, true);
+            (_place, _state, _amount, _taken, _quiet, _filled) = (place, state, amount, taken, quiet, true);
             _letters = place.Kind is PlaceKind.Skill or PlaceKind.Macro ? HotbarModel.Letters(place.Name) : "";
             _name = _letters.Length > 0 ? Short(place.Name) : "";
-            Parts.Tip(this, HotbarModel.Tip(At, place, state, amount, taken));
+            Parts.Tip(this, quiet ? "" : HotbarModel.Tip(At, place, state, amount, taken));
             QueueRedraw();
         }
 
@@ -117,7 +124,7 @@ namespace GUO.Dss.Hud
             var whole = new Rect2(Vector2.Zero, Size);
             bool empty = _place.Kind == PlaceKind.Empty, idle = _state is not (PlaceState.Ready or PlaceState.Empty);
             DrawRect(whole, empty ? EmptyBed : Bed);
-            if (GetDrawMode() != DrawMode.Normal)
+            if (_lit)
                 DrawRect(whole, Lit);
             DrawRect(new Rect2(0.5f, 0.5f, Size.X - 1, Size.Y - 1), Edge, filled: false, width: 1);
 
@@ -136,7 +143,7 @@ namespace GUO.Dss.Hud
             else if (_letters.Length > 0)
             {
                 Font title = PlayerFont.Classic ? font : GameFont.Title.Open();
-                DrawString(title, new Vector2(0, MathF.Round(Size.Y / 2f) + 6), _letters, HorizontalAlignment.Center, Size.X, 20, new Color(UoTheme.Gold, faint));
+                DrawString(title, new Vector2(0, Size.Y - 14), _letters, HorizontalAlignment.Center, Size.X, 18, new Color(UoTheme.Gold, faint));
                 if (!idle)
                     DrawString(font, new Vector2(0, Size.Y - 4), _name, HorizontalAlignment.Center, Size.X, Small, UoTheme.Cream);
             }

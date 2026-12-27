@@ -217,9 +217,14 @@ namespace GUO.Dss.ShardUi
 
         private static void Restack()
         {
-            // Layers of the same index are drawn in tree order.
-            foreach (ShardPane pane in Panes)
+            // Of layers with the same index Godot goes by the place each has under its own parent, which is the
+            // same for all panes, so it has to be told which is over which.
+            for (int i = 0; i < Panes.Count; i++)
+            {
+                ShardPane pane = Panes[i];
                 pane.GetParent()?.MoveChild(pane, -1);
+                RenderingServer.ViewportSetCanvasStacking(pane.GetViewport().GetViewportRid(), pane._layer.GetCanvas(), LayerIndex, i);
+            }
         }
 
         public override void _Process(double delta)

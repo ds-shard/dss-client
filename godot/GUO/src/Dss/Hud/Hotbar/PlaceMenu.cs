@@ -24,6 +24,8 @@ namespace GUO.Dss.Hud
         /// <summary>A macro as the list has it.</summary>
         internal readonly record struct MacroLine(string Name, bool Speaks);
 
+        public static bool IsOpen => Front<PlaceMenu>(_ => true) != null;
+
         public static void Shut() => Front<PlaceMenu>(_ => true)?.Remove();
 
         /// <summary>Opens over the bar. <paramref name="above"/> is the middle of the place and the top of the bar, in client pixels.</summary>
@@ -50,6 +52,14 @@ namespace GUO.Dss.Hud
             return control;
         }
 
+        /// <summary>Words that go on in the next line. How wide they are has to be said: the window is as high as they need.</summary>
+        private static Label Told(string text)
+        {
+            Label label = Parts.Prose(text);
+            label.CustomMinimumSize = label.Size = new Vector2(Wide - 36, 0);
+            return label;
+        }
+
         private Action Then(Action does) => () =>
         {
             Remove();
@@ -69,15 +79,16 @@ namespace GUO.Dss.Hud
             if (filled)
             {
                 if (why.Length > 0)
-                    body.AddChild(Parts.Prose(why));
+                    body.AddChild(Told(why));
                 HBoxContainer row = Parts.Row(6);
                 row.AddChild(Own(Parts.Press("Usar", Then(use), 90)));
                 row.AddChild(Own(Parts.Press("Esvaziar", Then(empty), 90)));
                 body.AddChild(row);
+                body.AddChild(Told("Para mudar de lugar, arraste. Para esvaziar, arraste para fora da barra."));
             }
             else
             {
-                body.AddChild(Parts.Prose("Arraste para cá um item da Bolsa ou uma skill da página Skills. Pelo teclado, pare em cima dele e aperte "
+                body.AddChild(Told("Arraste para cá um item da Bolsa ou uma skill da página Skills. Pelo teclado, pare em cima dele e aperte "
                     + $"Shift+{HotbarModel.Cap(at)}."));
             }
 
@@ -86,7 +97,7 @@ namespace GUO.Dss.Hud
             body.AddChild(title);
             if (macros.Count == 0)
             {
-                body.AddChild(Parts.Prose("Você ainda não tem macros. Eles são feitos na janela de opções de sempre."));
+                body.AddChild(Told("Você ainda não tem macros. Eles são feitos na janela de opções de sempre."));
             }
             else
             {

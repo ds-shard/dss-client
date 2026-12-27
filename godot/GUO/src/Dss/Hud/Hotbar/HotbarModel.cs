@@ -187,7 +187,7 @@ namespace GUO.Dss.Hud
             return string.Join('\n', new[]
             {
                 kind + place.Name, Why(place, state, amount), key,
-                "Arraste para outro lugar, ou para fora da barra para esvaziar. O botão direito mostra mais.",
+                "Botão direito: trocar ou esvaziar.",
             }.Where(line => line.Length > 0));
         }
 
