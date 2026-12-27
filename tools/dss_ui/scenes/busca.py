@@ -182,7 +182,9 @@ def play(ui):
     ui.type("te")
     ui.wait(10)
     ui.shot("volta-a-conversa")
-    ui.key("Escape")
+    # A line shut with words in it keeps them, unseen, and nobody walks until it is opened again and shut empty.
+    for key in ("Escape", "Y", "Escape"):
+        ui.key(key)
     ui.wait(30)
     if any("oi gen" in line for line in ui.state()["journal"]):
         raise Failure("the search made the character speak")
@@ -240,17 +242,26 @@ def play(ui):
     _shut(ui)
     ui.wait(20)
     ui.shot("skill-por-clique")
-    _open(ui, "postura def")
+    # The shard asks which animal to tame: that is how the use is seen.
+    _open(ui, "doma de mont")
     ui.find("Usar")
     ui.shot("skill-de-usar")
     ui.key("Enter")
     _shut(ui)
-    ui.wait(30)
+    ui.wait(40)
+    if not ui.state()["targeting"]:
+        raise Failure("the skill was not used")
     ui.expect("Skills")
 
     # With a target cursor an item is what is aimed at; Escape closes the search and leaves the cursor.
     while ui.page() is not None:
         ui.key("Escape")
+        ui.wait(10)
+    if ui.state()["targeting"]:
+        ui.key("Escape")
+        ui.wait(20)
+    if ui.state()["targeting"]:
+        raise Failure("the target cursor of the skill did not go away")
     _open(ui, "bandage")
     ui.key("Enter")
     ui.wait(40)

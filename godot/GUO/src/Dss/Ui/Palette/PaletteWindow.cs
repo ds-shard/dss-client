@@ -392,7 +392,9 @@ namespace GUO.Dss.Ui
                     SkillSheet.Use((ushort) thing.Id);
                     break;
                 case PaletteKind.Skill:
-                    SkillsPage.OpenAt((ushort) thing.Id, byKey);
+                    SkillsPage.OpenAt((ushort) thing.Id);
+                    if (byKey)
+                        GamePanel.ToThePage();
                     break;
             }
             return true;
