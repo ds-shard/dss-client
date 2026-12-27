@@ -189,7 +189,8 @@ namespace GUO.Dss.ShardUi
             _layer.AddChild(_picture);
             _at = at;
             Resize(size);
-            Panes.Add(this);
+            // What is part of the screen lies under the windows from the start.
+            Panes.Insert(Stays ? 0 : Panes.Count, this);
             Restack();
         }
 
@@ -216,9 +217,14 @@ namespace GUO.Dss.ShardUi
 
         private static void Restack()
         {
-            // Layers of the same index are drawn in tree order.
-            foreach (ShardPane pane in Panes)
+            // Of layers with the same index Godot goes by the place each has under its own parent, which is the
+            // same for all panes, so it has to be told which is over which.
+            for (int i = 0; i < Panes.Count; i++)
+            {
+                ShardPane pane = Panes[i];
                 pane.GetParent()?.MoveChild(pane, -1);
+                RenderingServer.ViewportSetCanvasStacking(pane.GetViewport().GetViewportRid(), pane._layer.GetCanvas(), LayerIndex, i);
+            }
         }
 
         public override void _Process(double delta)
@@ -351,9 +357,18 @@ namespace GUO.Dss.ShardUi
             Restack();
         }
 
+        /// <summary>Puts it under the others, where a part of the screen has its place (<see cref="Stays"/>).</summary>
+        protected void Lower()
+        {
+            Panes.Remove(this);
+            Panes.Insert(0, this);
+            Restack();
+        }
+
         private void Press(InputEventMouseButton press)
         {
-            Raise();
+            if (!Stays)
+                Raise();
             if (press.ButtonIndex == MouseButton.Right)
                 return;
             // Dropping an item picked up earlier (such as from AmountPane) happens on release: do not drag the window or press what lies underneath.

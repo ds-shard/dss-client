@@ -7,6 +7,7 @@ using GUO.Dss.ShardUi;
 using GUO.Game;
 using GUO.Game.GameObjects;
 using GUO.Input;
+using GUO.Input.Touch;
 
 namespace GUO.Dss.Ui.Kit
 {
@@ -137,12 +138,19 @@ namespace GUO.Dss.Ui.Kit
         public static void Empty() => Carried = null;
     }
 
+    /// <summary>A control that stands for something of a window that is no item, as the line of a skill does.</summary>
+    internal interface IHasThing
+    {
+        Hand.Thing Thing { get; }
+    }
+
     /// <summary>
     /// Draws what is held over the panes. Over its own part of the screen the client draws an item itself.
     /// </summary>
     internal sealed partial class HandView : Control
     {
         private Texture2D _picture;
+        private string _name;
         private Vector2 _at;
 
         public HandView() => MouseFilter = MouseFilterEnum.Ignore;
@@ -151,17 +159,30 @@ namespace GUO.Dss.Ui.Kit
         {
             Texture2D picture = Hand.Carried is { } thing ? thing.Icon
                 : Hand.Item != 0 && ShardPane.PointerIsOver ? ItemArt.Of(Hand.Look) : null;
-            if (picture == _picture && (picture == null || _at == ShardPane.Pointer))
+            // A skill and a macro have no picture: their name is what one sees go.
+            string name = picture == null ? Hand.Carried?.Name : null;
+            if (picture == _picture && name == _name && (picture == null && name == null || _at == ShardPane.Pointer))
                 return;
-            (_picture, _at) = (picture, ShardPane.Pointer);
+            (_picture, _name, _at) = (picture, name, ShardPane.Pointer);
             QueueRedraw();
         }
 
         public override void _Draw()
         {
+            float scale = Math.Max(1f, MathF.Round(Client.Game.DpiScale));
+            if (_name != null)
+            {
+                Font font = UoTheme.Font;
+                int letters = (int) (UoTheme.FontSize * scale);
+                Vector2 wide = font.GetStringSize(_name, HorizontalAlignment.Left, -1, letters) + new Vector2(12, 4) * scale;
+                var plate = new Rect2((_at - wide / 2f).Round(), wide.Round());
+                DrawRect(plate, new Color("14100bF0"));
+                DrawRect(plate, new Color("8a6a2c"), filled: false, width: scale);
+                DrawString(font, plate.Position + new Vector2(6 * scale, 2 * scale + font.GetAscent(letters)), _name, HorizontalAlignment.Left, -1, letters, UoTheme.Gold);
+            }
             if (_picture == null)
                 return;
-            Vector2 size = _picture.GetSize() * Math.Max(1f, MathF.Round(Client.Game.DpiScale));
+            Vector2 size = _picture.GetSize() * scale;
             DrawTextureRect(_picture, new Rect2((_at - size / 2f).Round(), size), false);
         }
     }

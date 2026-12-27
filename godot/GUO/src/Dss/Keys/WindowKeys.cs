@@ -174,6 +174,10 @@ namespace GUO.Dss.Keys
             for (LinkedListNode<Gump> node = UIManager.Gumps.First; node != null; node = node.Next)
                 if (IsWindow(node.Value) && (node.Value is WorldMapGump || Spots(node.Value).Any()))
                     yield return node.Value;
+            // What is part of the screen, as the bar of keys, comes after every window.
+            foreach (ShardPane pane in ShardPane.Open)
+                if (pane.Stays)
+                    yield return pane;
         }
 
         private static bool IsWindow(Gump gump) => gump is { IsDisposed: false, IsVisible: true, IsEnabled: true }

@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using GUO.Dss.Hud;
 using GUO.Dss.Keys;
 using GUO.Dss.Skills;
 using GUO.Dss.Text;
@@ -136,8 +137,18 @@ namespace GUO.Dss.Ui
                 }
                 yield return ("Enter", "Escolher");
                 yield return ("← →", "Trocar coluna");
+                if (Usable() != null)
+                    yield return ("Shift+1 a 0", "Pôr na barra");
             }
         }
+
+        /// <summary>Shift and a number put the picked skill on the bar of keys.</summary>
+        public override bool Key(string key, bool shift, bool echo) =>
+            shift && Usable() is { } skill && HotbarModel.At(key) != null && (echo || HotbarView.Put(key, new Hand.Thing(Hand.Skill, skill.Id, skill.Name)));
+
+        /// <summary>The picked skill, when it is one that is used by asking; else null.</summary>
+        private SkillDef Usable() =>
+            _model.Picked is ushort id && _model.Book.Skill(id) is { } skill && _model.Book.CanUse(skill) ? skill : null;
 
         public override Control Head()
         {
@@ -567,10 +578,11 @@ namespace GUO.Dss.Ui
             }
         }
 
-        private sealed partial class SkillLine : Button, IReadOut
+        private sealed partial class SkillLine : Button, IReadOut, IHasThing
         {
             private const int RowHeight = 24, TallHeight = 38, Pad = 6, BarWidth = 40, LockWidth = 13, ValueWidth = 40, Small = 13;
             private readonly Action<ushort> _onPick;
+            private readonly DragStart _drag = new();
             private SkillRowItem _item;
             private bool _has;
 
@@ -587,6 +599,15 @@ namespace GUO.Dss.Ui
                     AddThemeStyleboxOverride(state, new StyleBoxEmpty());
                 Pressed += () => _onPick(_item.Id);
             }
+
+            /// <summary>A drag takes the skill to the bar of keys, which says so when it is none to be used.</summary>
+            public override void _GuiInput(InputEvent e)
+            {
+                if (_drag.Begins(e))
+                    Hand.Carry(Thing);
+            }
+
+            public Hand.Thing Thing => new(Hand.Skill, _item.Id, _item.Name);
 
             public void Fill(SkillRowItem item)
             {
