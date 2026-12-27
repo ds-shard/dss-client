@@ -41,6 +41,8 @@ namespace GUO.Dss.Keys
         /// <summary>Takes the key the player gives to the action they picked.</summary>
         public static bool Take(string key, bool shift, bool echo)
         {
+            if (GUO.Dss.Ui.OptionsPage.TakeKey(key, shift, echo))
+                return true;
             if (Window is not { _asks: not KeyAction.None } open)
                 return false;
             // A press on its way to Shift+something is not the answer yet, nor is the one that asked.
