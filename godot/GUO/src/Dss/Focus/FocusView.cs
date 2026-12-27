@@ -10,6 +10,7 @@ using GUO.Input.Gamepad;
 using GUO.Input.Touch;
 using GUO.Dss.Hud;
 using GUO.Dss.Keys;
+using GUO.Dss.Ui.Kit;
 
 namespace GUO.Dss.Focus
 {
@@ -23,18 +24,11 @@ namespace GUO.Dss.Focus
         /// <summary>Over the orbs, under the shard's windows.</summary>
         private const int LayerIndex = 61;
 
-        /// <summary>The width a line of the card is broken at, in art pixels.</summary>
-        private const int TextWidth = 240;
-
         private CanvasLayer _layer;
         private TileMark _mark;
-        private PanelContainer _card;
-        private Label _name, _lines;
-        private ProgressBar _hits;
-        private HBoxContainer _hints;
-        private string _hinted;
-        private ulong _hintedAt;
-        private uint _hintedOf;
+        private FocusCard _card;
+        private ulong _filledAt;
+        private uint _filledOf;
         private bool _drawnInArt;
 
         public void Hide()
@@ -55,36 +49,49 @@ namespace GUO.Dss.Focus
                 Build();
             _layer.Visible = true;
 
-            bool chosen = WorldFocus.Chosen, targets = world.TargetManager.IsTargeting;
-            Color colour = Colour(thing);
-            _mark.Show(thing, colour, chosen);
+            _mark.Show(thing, Colour(thing), WorldFocus.Chosen);
             _mark.Visible = !WindowKeys.Covers(TileMark.Bounds(thing));
 
-            world.OPL.TryGetNameAndData(thing.Serial, out string name, out string said);
-            _name.Text = string.IsNullOrWhiteSpace(name) ? NameOf(thing) : name;
-            _name.AddThemeColorOverride("font_color", colour);
-            _lines.Visible = chosen && !string.IsNullOrWhiteSpace(said);
-            if (_lines.Visible && _lines.Text != said)
+            // The list of what can be done with it has its name too, and needs the room.
+            if (VerbMenu.IsOf(thing.Serial))
             {
-                _lines.Text = said;
-                bool longer = UoTheme.Font.GetMultilineStringSize(said, fontSize: UoTheme.FontSize).X > TextWidth;
-                _lines.AutowrapMode = longer ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off;
-                _lines.CustomMinimumSize = new Vector2(longer ? TextWidth : 0, 0);
+                _card.Visible = false;
+                return;
             }
-            _hits.Visible = thing.HitsMax > 0 && thing.Hits < thing.HitsMax && thing is Mobile;
-            _hits.MaxValue = Math.Max((ushort) 1, thing.HitsMax);
-            _hits.Value = thing.Hits;
-            Hint(thing, targets);
+            ulong now = Godot.Time.GetTicksMsec();
+            if (_filledOf != thing.Serial || now - _filledAt >= 100)
+            {
+                (_filledOf, _filledAt) = (thing.Serial, now);
+                _card.Fill(Read(world, thing));
+            }
             Place(thing);
         }
 
-        private static string NameOf(Entity thing)
+        /// <summary>What there is to say of the thing in focus.</summary>
+        private static FocusText Read(World world, Entity thing)
         {
-            string name = string.IsNullOrWhiteSpace(thing.Name) && thing is Item item ? item.ItemData.Name : thing.Name;
+            world.OPL.TryGetNameAndData(thing.Serial, out string name, out string said);
+            var mobile = thing as Mobile;
+            return new FocusText(
+                TipModel.Plain(name) is { Length: > 0 } told ? told : NameOf(thing),
+                mobile == null ? Standing.Unknown : (Standing) mobile.NotorietyFlag,
+                WorldFocus.Chosen ? TipModel.Plain(said) : "",
+                mobile == null ? null : FocusModel.Life(thing.Hits, thing.HitsMax),
+                GameKeys.On ? FocusModel.Hints(WorldFocus.DeedsOf(thing), thing.Distance, world.TargetManager.IsTargeting, Keys) : new List<KeyHint>());
+        }
+
+        /// <summary>The names of the keys the card and the list speak of, as the player has them now.</summary>
+        public static FocusKeys Keys => new(GameKeys.Map.Cap(KeyAction.Interact), GameKeys.Map.Cap(KeyAction.Actions),
+            GameKeys.Map.Cap(KeyAction.Examine), GameKeys.Map.Cap(KeyAction.Windows), GameKeys.Map.Cap(KeyAction.Close));
+
+        /// <summary>What a thing is called where the shard has no list of its properties.</summary>
+        public static string NameOf(Entity thing)
+        {
+            string name = thing is Item item ? ItemArt.NameOf(item) : thing?.Name;
             return string.IsNullOrWhiteSpace(name) ? "..." : name.Trim();
         }
 
-        /// <summary>Red for who may attack the player, gold for a thing, and the rest as the world has them.</summary>
+        /// <summary>The colour of the mark on the ground: red for who may attack the player, gold for a thing. The card says it in words.</summary>
         private static Color Colour(Entity thing) => thing is not Mobile mobile ? UoTheme.Gold : mobile.NotorietyFlag switch
         {
             NotorietyFlag.Murderer or NotorietyFlag.Enemy => new Color("ff6a55"),
@@ -100,83 +107,8 @@ namespace GUO.Dss.Focus
             _layer = new CanvasLayer { Layer = LayerIndex };
             AddChild(_layer);
             _layer.AddChild(_mark = new TileMark());
-            _card = new PanelContainer { Theme = UoTheme.Theme, MouseFilter = Control.MouseFilterEnum.Ignore };
-            _card.AddThemeStyleboxOverride("panel", new StyleBoxFlat
-            {
-                BgColor = new Color("14100bE0"), BorderColor = new Color("8a6a2c"), AntiAliasing = false,
-                BorderWidthLeft = 1, BorderWidthRight = 1, BorderWidthTop = 1, BorderWidthBottom = 1,
-                ContentMarginLeft = 8, ContentMarginRight = 8, ContentMarginTop = 4, ContentMarginBottom = 5,
-            });
-            var body = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-            body.AddThemeConstantOverride("separation", 2);
-            body.AddChild(_name = Centred(UoTheme.Gold));
-            body.AddChild(_hits = new ProgressBar
-            {
-                ShowPercentage = false, CustomMinimumSize = new Vector2(96, 5), SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter,
-                MouseFilter = Control.MouseFilterEnum.Ignore,
-            });
-            _hits.AddThemeStyleboxOverride("background", new StyleBoxFlat { BgColor = new Color("3a1210") });
-            _hits.AddThemeStyleboxOverride("fill", new StyleBoxFlat { BgColor = new Color("c0302a") });
-            body.AddChild(_lines = Centred(UoTheme.Cream));
-            _hints = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.Center };
-            _hints.AddThemeConstantOverride("separation", 5);
-            body.AddChild(_hints);
-            _card.AddChild(body);
-            _layer.AddChild(_card);
-            _hinted = null;
-            _hintedOf = 0;
-        }
-
-        private static Label Centred(Color colour)
-        {
-            Label label = UoTheme.Label("", colour);
-            label.HorizontalAlignment = HorizontalAlignment.Center;
-            label.MouseFilter = Control.MouseFilterEnum.Ignore;
-            return label;
-        }
-
-        /// <summary>The keys of the card: what the first deed is, and that there are others.</summary>
-        private void Hint(Entity thing, bool targets)
-        {
-            ulong now = Godot.Time.GetTicksMsec();
-            if (_hintedOf == thing.Serial && now - _hintedAt < 100)
-                return;
-            (_hintedOf, _hintedAt) = (thing.Serial, now);
-            var hints = new List<(string Key, string Does)>();
-            KeyMap map = GameKeys.Map;
-            if (GameKeys.On && targets)
-            {
-                hints.Add((map.Cap(KeyAction.Interact), "Escolher"));
-                hints.Add((map.Cap(KeyAction.Windows), "Você"));
-                hints.Add((map.Cap(KeyAction.Close), "Cancelar"));
-            }
-            else if (GameKeys.On && WorldFocus.DeedsOf(thing) is { Count: > 0 } deeds)
-            {
-                if (WorldFocus.First(deeds) is not { } first)
-                    hints.Add((map.Cap(KeyAction.Interact), deeds.Count == 1 ? "1 ação" : $"{deeds.Count} ações"));
-                else
-                {
-                    hints.Add((map.Cap(KeyAction.Interact), first.Name));
-                    if (deeds.Count > 1)
-                        hints.Add((map.Cap(KeyAction.Actions), $"mais {deeds.Count - 1}"));
-                }
-            }
-
-            string all = string.Join('\n', hints);
-            if (all == _hinted)
-                return;
-            _hinted = all;
-            foreach (Node old in _hints.GetChildren())
-            {
-                _hints.RemoveChild(old);
-                old.QueueFree();
-            }
-            _hints.Visible = hints.Count > 0;
-            foreach ((string key, string does) in hints)
-            {
-                _hints.AddChild(Cap(key));
-                _hints.AddChild(UoTheme.Label(does, UoTheme.Cream));
-            }
+            _layer.AddChild(_card = new FocusCard { TextureFilter = CanvasItem.TextureFilterEnum.Nearest });
+            _filledOf = 0;
         }
 
         /// <summary>A key as a small light plate with its letter.</summary>
@@ -196,23 +128,97 @@ namespace GUO.Dss.Focus
             return cap;
         }
 
-        /// <summary>Over the thing's head, and always whole on the screen.</summary>
+        /// <summary>Over the thing's head, or beside it at the top of the screen, and always whole.</summary>
         private void Place(Entity thing)
         {
             int scale = Math.Max(1, (int) MathF.Round(GUO.Client.Game.DpiScale));
             _card.Scale = new Vector2(scale, scale);
             _card.Size = Vector2.Zero;
-            Vector2 size = _card.GetCombinedMinimumSize() * scale;
-            Vector2 screen = _card.GetViewportRect().Size;
-            Vector2 at = RadarView.Head(thing) - new Vector2(size.X / 2f, size.Y + 6 * scale);
-            // Under the client's top bar, and off the sides.
-            float top = 28 * GUO.Client.Game.DpiScale;
-            _card.Position = new Vector2(Math.Clamp(at.X, 0, Math.Max(0, screen.X - size.X)),
-                Math.Clamp(at.Y, top, Math.Max(top, screen.Y - size.Y))).Round();
-            _card.Position -= new Vector2(0, HotbarView.Over(new Rect2(_card.Position, size))); // the bar of keys is drawn over this layer
+            Vector2 size = _card.GetCombinedMinimumSize() * scale, screen = _card.GetViewportRect().Size;
+            Rect2 tile = TileMark.Bounds(thing);
+            float free = 6 * scale, top = 28 * GUO.Client.Game.DpiScale; // under the client's top bar
+            (float x, float y) = TipModel.Over((tile.Position.X - free, RadarView.Head(thing).Y - free, tile.End.X + free, tile.End.Y + free), (size.X, size.Y), (screen.X, screen.Y), top);
+            Vector2 to = new Vector2(x, y).Round();
+            to -= new Vector2(0, HotbarView.Over(new Rect2(to, size))); // the bar of keys is drawn over this layer
+            _card.Position = to;
             // The client draws its windows with the world, under this layer: what they cover stays covered.
-            _card.Visible = !WindowKeys.Covers(new Rect2(_card.Position, size));
+            _card.Visible = !WindowKeys.Covers(new Rect2(to, size));
         }
+    }
+
+    /// <summary>What the card of the thing in focus says.</summary>
+    /// <param name="Name">What it is called.</param>
+    /// <param name="Standing">What somebody is before the law; <see cref="Standing.Unknown"/> for a thing.</param>
+    /// <param name="Lines">What the shard says of it, line by line.</param>
+    /// <param name="Life">How much life is left to who is hurt, in parts of a hundred.</param>
+    /// <param name="Hints">What the keys do with it.</param>
+    internal readonly record struct FocusText(string Name, Standing Standing, string Lines, int? Life, IReadOnlyList<KeyHint> Hints);
+
+    /// <summary>The card of the thing in focus: on the same parchment as the tips in the windows.</summary>
+    internal sealed partial class FocusCard : PanelContainer
+    {
+        /// <summary>The width a line is broken at, in art pixels.</summary>
+        private const int Widest = 260;
+
+        private static readonly Color Blood = new("8c1c12"), Friend = new("2c5a1c"), Blue = new("1d4777");
+
+        private readonly Label _name, _standing, _lines;
+        private readonly Meter _life = new(new Color("a02a20"), 130) { MouseFilter = MouseFilterEnum.Ignore, SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
+        private readonly HBoxContainer _hints = Parts.Row(10);
+        private string _hinted = "";
+
+        public FocusCard()
+        {
+            Theme = UoTheme.Theme;
+            MouseFilter = MouseFilterEnum.Ignore;
+            AddThemeStyleboxOverride("panel", TipCard.Paper());
+            VBoxContainer body = Parts.Column(2);
+            body.AddChild(_name = Centred(TipCard.Head()));
+            body.AddChild(_standing = Centred(Parts.Text("")));
+            body.AddChild(_life);
+            body.AddChild(_lines = Centred(Parts.Text("")));
+            _hints.Alignment = BoxContainer.AlignmentMode.Center;
+            _hints.Visible = false;
+            body.AddChild(_hints);
+            AddChild(body);
+        }
+
+        private static Label Centred(Label label)
+        {
+            label.HorizontalAlignment = HorizontalAlignment.Center;
+            return label;
+        }
+
+        public void Fill(FocusText text)
+        {
+            if (_name.Text != text.Name)
+                TipCard.Write(_name, text.Name, Widest);
+            _standing.Text = FocusModel.Said(text.Standing);
+            _standing.Visible = _standing.Text.Length > 0;
+            _standing.AddThemeColorOverride("font_color", text.Standing switch
+            {
+                Standing.Murderer or Standing.Enemy => Blood,
+                Standing.Ally => Friend,
+                Standing.Innocent => Blue,
+                _ => UoTheme.Muted,
+            });
+            _life.Visible = text.Life != null;
+            if (text.Life is int left)
+                _life.Fill(left / 100f, $"Vida {left}%");
+            if (_lines.Text != text.Lines || _lines.Visible != text.Lines.Length > 0)
+                TipCard.Write(_lines, text.Lines, Widest);
+
+            string hinted = string.Join('\n', text.Hints);
+            if (hinted == _hinted)
+                return;
+            _hinted = hinted;
+            Parts.Clear(_hints);
+            _hints.Visible = text.Hints.Count > 0;
+            foreach (KeyHint hint in text.Hints)
+                _hints.AddChild(Parts.Hint(hint.Key, hint.Does));
+        }
+
+        public override void _Draw() => TipCard.Edge(this);
     }
 
     /// <summary>The mark on the ground under the thing in focus: its tile, as the client draws one.</summary>

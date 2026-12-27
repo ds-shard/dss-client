@@ -137,7 +137,6 @@ namespace GUO.Dss.Focus
             if (Thing != null)
                 Refresh(world, Thing);
             _view.Show(world, Thing);
-            VerbMenu.Tend(world);
         }
 
         private static void Forget()
@@ -263,6 +262,12 @@ namespace GUO.Dss.Focus
         // --- what the shard says of it --------------------------------------------------------------
 
         private static bool FromShard => CapabilityHandshake.Has(Capability.MenuText);
+
+        /// <summary>
+        /// Whether a line of a property list is the shard's own words and none of the client's: it sends them
+        /// under one number, whose text is all argument (dss RFC-0010 §3). Those are shown as they came.
+        /// </summary>
+        public static bool IsInShardWords(int cliloc) => cliloc == 1042971 && FromShard;
 
         /// <summary>Asks what can be done with a thing, at most once a second.</summary>
         public static void Ask(uint serial)

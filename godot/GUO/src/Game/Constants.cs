@@ -78,7 +78,12 @@ namespace GUO.Game
         public const int MIN_PICKUP_DRAG_DISTANCE_PIXELS = 5;
 
         public const int MIN_VIEW_RANGE = 5;
-        public const int MAX_VIEW_RANGE = 24;
+        // Provisory 2x vision range paired with dss's doubled DEFAULT_AOI_RANGE.
+        public const int MAX_VIEW_RANGE = 48;
+        // PORT DEVIATION (GUO): retain items and lights beyond mobile range until
+        // they leave the shard's UOHD publication radii (UltimateProtocol, section 5).
+        public const int ITEM_VIEW_RANGE = 64;
+        public const int LIGHT_RANGE_MARGIN = 12;
         public const int MAX_CONTAINER_OPENED_ON_GROUND_RANGE = 3;
 
         public const int OUT_RANGE_COLOR = 0x038B;

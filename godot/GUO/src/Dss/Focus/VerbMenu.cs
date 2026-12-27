@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using GUO.Game;
 using GUO.Game.GameObjects;
@@ -10,63 +11,65 @@ using GUO.Input.Gamepad;
 using GUO.Input.Touch;
 using GUO.Dss.Keys;
 using GUO.Dss.ShardUi;
+using GUO.Dss.Ui.Kit;
 
 namespace GUO.Dss.Focus
 {
     /// <summary>
     /// Everything that can be done with a thing, beside it. A deed is done with a click, with its number,
-    /// or with the arrows and Enter. A press anywhere else, or a step, puts the list away.
+    /// or with the arrows and Enter. Escape, a press anywhere else, or a step puts the list away.
     /// </summary>
     internal sealed partial class VerbMenu : ShardPane
     {
-        private const int Width = 150;
+        /// <summary>What is left free above and below a long list, in client pixels: the top bar, and as much below.</summary>
+        private const int Free = 28;
 
         private static VerbMenu Menu => Front<VerbMenu>(_ => true);
 
-        private readonly List<Control> _buttons = new();
-        private readonly PanelContainer _card = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
-        private VBoxContainer _rows;
-        private IReadOnlyList<Deed> _deeds;
-        private uint _serial;
+        private readonly DeedList _list;
+        private readonly uint _serial;
         private bool _byKey;
+        private IReadOnlyList<Deed> _deeds;
+        private List<DeedLine> _lines = new();
+        private (float Left, float Top, float Right, float Bottom) _beside;
+        private string _name = "";
+        private bool _filled;
+        private double _since;
+
+        /// <summary>The deed the keyboard stands on, to stay on it when the shard changes the list.</summary>
+        private ushort? _stood;
+
+        private VerbMenu(uint serial, bool byKey)
+        {
+            (_serial, _byKey) = (serial, byKey);
+            _list = new DeedList(line => Choose(line, WindowKeys.Pressing));
+        }
 
         public static void Open(Entity thing, IReadOnlyList<Deed> deeds, bool byKey)
         {
             Shut();
-            new VerbMenu { Name = "DssVerbMenu", _serial = thing.Serial, _byKey = byKey }.Build(thing, deeds);
+            var menu = new VerbMenu(thing.Serial, byKey) { Name = "DssVerbMenu" };
+            menu._beside = PlaceOf(thing);
+            menu.Show(menu._list, Vector2I.One, new Compat.Point());
+            menu.Fill(deeds);
         }
+
+        /// <summary>The card, the list and the tips with things made up, for <c>tools/dss_ui</c>.</summary>
+        public static ShardPane Sample() => FocusSample.Open();
 
         public static void Shut() => Menu?.Remove();
 
-        /// <summary>Once a frame: the list goes with the thing it is about.</summary>
-        public static void Tend(World world)
-        {
-            if (Menu is { } menu && world.Get(menu._serial) is not { IsDestroyed: false })
-                menu.Remove();
-            else if (Menu is { _deeds: null } waiting)
-                WorldFocus.Ask(waiting._serial);
-        }
+        /// <summary>Whether the open list is about a thing.</summary>
+        public static bool IsOf(uint serial) => Menu is { } menu && menu._serial == serial;
+
+        /// <summary>Whether a list is open that the pointer is not in: no tip comes up then, for it would lie over the list.</summary>
+        public static bool IsBesidePointer => Menu is { } menu && !menu.Bounds.HasPoint(Pointer);
 
         /// <summary>The shard said what can be done with a thing, maybe the one this list is about.</summary>
         public static void Answered(uint serial, IReadOnlyList<Deed> deeds)
         {
-            if (Menu is not { } menu || menu._serial != serial)
-                return;
-            if (deeds.Count == 0)
-                menu.Remove();
-            // Nothing jumps under the finger while the list is as it was.
-            else if (menu._deeds == null || !Same(menu._deeds, deeds))
+            if (Menu is { } menu && menu._serial == serial)
                 menu.Fill(deeds);
-        }
-
-        private static bool Same(IReadOnlyList<Deed> a, IReadOnlyList<Deed> b)
-        {
-            if (a.Count != b.Count)
-                return false;
-            for (int i = 0; i < a.Count; i++)
-                if (a[i] != b[i])
-                    return false;
-            return true;
         }
 
         /// <summary>Takes a key for the open list.</summary>
@@ -77,8 +80,17 @@ namespace GUO.Dss.Focus
             if (key.Length == 4 && key.StartsWith("Key", StringComparison.Ordinal) && char.IsAsciiDigit(key[3]))
             {
                 int number = key[3] == '0' ? 10 : key[3] - '0';
-                if (menu._deeds != null && number <= menu._deeds.Count)
-                    menu.Choose(menu._deeds[number - 1], byKey: true);
+                if (number <= menu._lines.Count)
+                    menu.Choose(menu._lines[number - 1], byKey: true);
+                return true;
+            }
+            // Whoever opened it with the mouse may go on with the arrows.
+            if (key is "Up" or "Down" && !WindowKeys.IsIn(menu))
+            {
+                menu._byKey = true;
+                menu._filled = false;
+                menu.Fill(menu._deeds);
+                WindowKeys.Go(menu);
                 return true;
             }
             switch (GameKeys.Map.ActionOf(key, Keyboard.Shift))
@@ -86,16 +98,35 @@ namespace GUO.Dss.Focus
                 case KeyAction.Actions:
                     menu.Remove();
                     return true;
-                case KeyAction.Up when menu._byKey:
+                case KeyAction.Up when WindowKeys.IsIn(menu):
                     return WindowKeys.Take("Up", echo: false);
-                case KeyAction.Down when menu._byKey:
+                case KeyAction.Down when WindowKeys.IsIn(menu):
                     return WindowKeys.Take("Down", echo: false);
+                // In a list the keyboard is in, this key is Enter's.
+                case KeyAction.Interact when !WindowKeys.IsIn(menu):
+                    return menu.Press(line => line.Deed.IsFirst);
+                case KeyAction.Examine:
+                    return menu.Press(line => line.Deed.IsLook);
                 default:
                     return false;
             }
         }
 
-        protected override IEnumerable<Control> Controls => _buttons;
+        /// <summary>Does the deed a key stands for. The key is the list's even when there is none: it is not about what is in focus.</summary>
+        private bool Press(Predicate<DeedLine> which)
+        {
+            int at = _lines.FindIndex(which);
+            if (at >= 0)
+                Choose(_lines[at], byKey: true);
+            return true;
+        }
+
+        protected override IEnumerable<Control> Controls => _list.Controls;
+
+        public override Control Start => _list.Rows.FirstOrDefault(row => !row.Disabled && row.Line.Deed.Id == _stood)
+            ?? _list.Rows.FirstOrDefault(row => !row.Disabled);
+
+        public override void Stood(Control on) => _stood = (on as DeedRow)?.Line.Deed.Id;
 
         protected override bool CanMove => false;
 
@@ -105,57 +136,75 @@ namespace GUO.Dss.Focus
 
         protected override void Moved(Compat.Point at) { }
 
-        private void Build(Entity thing, IReadOnlyList<Deed> deeds)
+        public override void _Process(double delta)
         {
-            _card.Theme = UoTheme.Theme;
-            _rows = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-            _rows.AddThemeConstantOverride("separation", 2);
-            _card.AddChild(_rows);
+            base._Process(delta);
+            if (Gone)
+                return;
+            // The list goes with the thing it is about.
+            if (GUO.Client.Game.UO.World.Get(_serial) is not { IsDestroyed: false })
+                Remove();
+            else if (_deeds == null)
+                WorldFocus.Ask(_serial);
+            else if ((_since += delta) > 0.2)
+                Fill(_deeds); // the thing may walk off, and be too far for a deed
+        }
 
-            Vector2 at = thing is Item { OnGround: false }
-                ? new Vector2(Mouse.Position.X + 16, Mouse.Position.Y)
-                : RadarView.Foot(thing) / GUO.Client.Game.DpiScale + new Vector2(34, -20);
-            Show(_card, Vector2I.One, new Compat.Point((int) at.X, (int) at.Y));
-            Fill(deeds);
+        /// <summary>What the list stands beside, in client pixels: the thing, or the pointer for one in a window.</summary>
+        private static (float, float, float, float) PlaceOf(Entity thing)
+        {
+            if (thing is Item { OnGround: false })
+                return (Mouse.Position.X - 8, Mouse.Position.Y - 8, Mouse.Position.X + 16, Mouse.Position.Y + 16);
+            Vector2 foot = RadarView.Foot(thing) / GUO.Client.Game.DpiScale;
+            return (foot.X - 34, foot.Y - 20, foot.X + 34, foot.Y + 24);
         }
 
         private void Fill(IReadOnlyList<Deed> deeds)
         {
-            _deeds = deeds;
-            _buttons.Clear();
-            foreach (Node old in _rows.GetChildren())
+            Entity thing = GUO.Client.Game.UO.World.Get(_serial);
+            if (thing == null) { Remove(); return; }
+            int distance = thing is Item { OnGround: false } ? 0 : thing.Distance;
+            FocusKeys keys = GameKeys.On ? FocusView.Keys : default;
+            // With the keyboard in it, E does what the ring is on.
+            List<DeedLine> lines = FocusModel.Lines(deeds, distance, _byKey ? keys with { Interact = "" } : keys);
+            string name = thing == GUO.Client.Game.UO.World.Player ? "Você" : FocusView.NameOf(thing);
+            bool waited = _deeds == null;
+            (_deeds, _since) = (deeds, 0);
+            // Nothing jumps under the finger while the list is as it was.
+            if (_filled && name == _name && waited == (deeds == null) && lines.SequenceEqual(_lines))
+                return;
+            bool others = !lines.Select(line => (line.Deed.Id, line.Ready)).SequenceEqual(_lines.Select(line => (line.Deed.Id, line.Ready)));
+            (_filled, _name, _lines) = (true, name, lines);
+
+            var foot = new List<KeyHint>();
+            if (keys.Cancel is { Length: > 0 } leaves)
             {
-                _rows.RemoveChild(old);
-                old.QueueFree();
+                if (_byKey && lines.Count > 0)
+                    foot.Add(new KeyHint("Enter", "fazer"));
+                foot.Add(new KeyHint(leaves, "fechar"));
             }
-            int distance = GUO.Client.Game.UO.World.Get(_serial) is { } thing and not Item { OnGround: false } ? thing.Distance : 0;
-            if (deeds == null)
-                _rows.AddChild(UoTheme.Label("...", UoTheme.Muted));
-            for (int i = 0; i < (deeds?.Count ?? 0); i++)
-            {
-                Deed deed = deeds[i];
-                Button button = UoTheme.Button(i < 10 ? $"{(i + 1) % 10}  {deed.Name}" : deed.Name, Width);
-                button.Alignment = HorizontalAlignment.Left;
-                button.FocusMode = Control.FocusModeEnum.None;
-                if (deed.IsHostile)
-                    button.AddThemeColorOverride("font_color", UoTheme.Danger);
-                button.Disabled = !deed.CanDo(distance);
-                button.Pressed += () => Choose(deed, WindowKeys.Pressing);
-                _rows.AddChild(button);
-                _buttons.Add(button);
-            }
-            var size = (Vector2I) _card.GetCombinedMinimumSize().Ceil();
-            _card.Size = size;
+            Vector2 screen = Screen;
+            Vector2I size = _list.Fill(name, lines, deeds == null ? "Vendo o que dá para fazer..." : "Não há nada a fazer com isso.", foot,
+                (screen - new Vector2(0, 2 * Free)) * ClientToArt);
             Resize(size);
-            if (_byKey && deeds != null)
-                WindowKeys.Go(this);
+            Vector2 seen = (Vector2) size / ClientToArt;
+            (float x, float y) = TipModel.Beside(_beside, (seen.X, seen.Y), (screen.X, screen.Y - Free));
+            MoveTo(new Compat.Point((int) x, (int) Math.Max(y, Free)));
+            if (others && lines.Count > 0 && (_byKey || WindowKeys.IsIn(this)))
+                WindowKeys.GoSoon(this);
         }
 
-        private void Choose(Deed deed, bool byKey)
+        private void Choose(DeedLine line, bool byKey)
         {
+            if (!line.Ready)
+            {
+                // The list stays: there may be something else to do.
+                GameActions.Print(GUO.Client.Game.UO.World, $"{line.Deed.Name}: agora não dá para fazer isso.");
+                return;
+            }
             Remove();
             WindowKeys.Leave();
-            WorldFocus.Do(_serial, deed, byKey);
+            WorldFocus.Do(_serial, line.Deed, byKey);
         }
     }
 }
