@@ -18,7 +18,7 @@ namespace GUO.Dss.ShardUi
         /// <summary>The width a long text is broken at, in art pixels, and a long caption is cut at.</summary>
         private const int TextWidth = 320;
 
-        private const int BarWidth = 120, BarHeight = 12;
+        private const int BarWidth = 120;
 
         /// <summary>What a card keeps free of the client's window, across and down, in client pixels.</summary>
         private const int Margin = 40;
@@ -29,15 +29,10 @@ namespace GUO.Dss.ShardUi
         /// <summary>Where the player left the last window of each number.</summary>
         private static readonly Dictionary<uint, Compat.Point> Places = new();
 
-        private readonly Dictionary<ushort, Control> _controls = new();
-
-        /// <summary>The countdowns, and when each ends on the engine's clock, in milliseconds.</summary>
-        private readonly Dictionary<ushort, ulong> _ends = new();
-
         private readonly PanelContainer _card = new();
         private readonly ScrollContainer _scroll = new() { MouseFilter = Control.MouseFilterEnum.Pass };
         private readonly VBoxContainer _body = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        private readonly UiTree _tree;
+        private readonly UiTreeView _view;
         private readonly Action<byte[]> _send;
         private bool _drawnInArt;
         private int _step;
@@ -45,49 +40,26 @@ namespace GUO.Dss.ShardUi
         /// <summary>Its number on the wire.</summary>
         public uint Number { get; }
 
-        private ShardWindow(uint number, UiTree tree, Action<byte[]> send)
+        private ShardWindow(uint number, Action<byte[]> send)
         {
-            (Number, _tree, _send) = (number, tree, send);
+            Number = number;
+            _send = send;
+            _view = new UiTreeView(_body, id => _send(UiWire.PressEvent(Number, id)), TextWidth, BarWidth);
         }
 
         /// <summary>Opens a window, in the place of the open one with its number.</summary>
         public static void Open(uint number, string title, UiTree tree, Action<byte[]> send)
         {
             Find(number)?.Remove();
-            var window = new ShardWindow(number, tree, send) { Name = "DssShardWindow" };
-            window.Build(title);
+            var window = new ShardWindow(number, send) { Name = "DssShardWindow" };
+            window.Build(title, tree);
         }
 
         /// <summary>The open window with a number, or null.</summary>
         public static ShardWindow Find(uint number) => Front<ShardWindow>(w => w.Number == number);
 
         /// <summary>Applies changes in order. False once one does not fit the window.</summary>
-        public bool Apply(List<UiChange> changes)
-        {
-            foreach (UiChange change in changes)
-            {
-                if (!_tree.Apply(change))
-                    return false;
-
-                switch (change.Kind)
-                {
-                    case UiChangeKind.Replace:
-                        Control old = _controls[change.Id];
-                        Node holder = old.GetParent();
-                        int at = old.GetIndex();
-                        Drop(old);
-                        Put(holder, change.Node, at);
-                        break;
-                    case UiChangeKind.Insert:
-                        Put(_controls[change.Id], change.Node, change.At);
-                        break;
-                    case UiChangeKind.Remove:
-                        Drop(_controls[change.Id]);
-                        break;
-                }
-            }
-            return true;
-        }
+        public bool Apply(List<UiChange> changes) => _view.Apply(changes);
 
         /// <summary>Closes it and tells the shard, which then forgets it.</summary>
         public void Close()
@@ -102,9 +74,8 @@ namespace GUO.Dss.ShardUi
         {
             get
             {
-                foreach (Control control in _controls.Values)
-                    if (control is BaseButton)
-                        yield return control;
+                foreach (Control control in _view.Buttons)
+                    yield return control;
                 yield return _scroll.GetVScrollBar();
                 yield return _scroll.GetHScrollBar();
             }
@@ -127,23 +98,22 @@ namespace GUO.Dss.ShardUi
                 _card.Theme = UoTheme.Theme;
             }
 
-            foreach (ushort id in _ends.Keys)
-                ((Label) _controls[id]).Text = Clock(id);
+            _view.Tick();
             Fit();
         }
 
-        private void Build(string title)
+        private void Build(string title, UiTree tree)
         {
             _card.Theme = UoTheme.Theme;
             _card.MouseFilter = Control.MouseFilterEnum.Ignore;
             var card = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
             card.AddThemeConstantOverride("separation", 6);
-            card.AddChild(Wrapped(GameFont.Name(title)));
+            card.AddChild(UiTreeView.Wrapped(GameFont.Name(title), TextWidth));
             card.AddChild(new HSeparator { MouseFilter = Control.MouseFilterEnum.Ignore });
             card.AddChild(_scroll);
             _scroll.AddChild(_body);
             _card.AddChild(card);
-            Put(_body, _tree.Root, -1);
+            _view.Mount(tree);
 
             // Its size is known only once it is on the screen, under its theme.
             _step = Count<ShardWindow>() * Step;
@@ -191,8 +161,106 @@ namespace GUO.Dss.ShardUi
             if (!Places.ContainsKey(Number))
                 MoveTo(Middle());
         }
+    }
 
-        // --- widgets -------------------------------------------------------------------------
+    /// <summary>
+    /// Builds and updates Godot controls for a shard <see cref="UiTree"/>, including live countdown
+    /// ticks. Shared between standalone <see cref="ShardWindow"/>s and the embedded Labyrinth page.
+    /// </summary>
+    internal sealed class UiTreeView
+    {
+        private const int BarHeight = 12;
+
+        private readonly Dictionary<ushort, Control> _controls = new();
+
+        /// <summary>The countdowns, and when each ends on the engine's clock, in milliseconds.</summary>
+        private readonly Dictionary<ushort, ulong> _ends = new();
+
+        private readonly VBoxContainer _body;
+        private readonly Action<ushort> _onPress;
+        private readonly int _textWidth;
+        private readonly int _barWidth;
+        private UiTree _tree;
+
+        public UiTreeView(VBoxContainer body, Action<ushort> onPress, int textWidth = 320, int barWidth = 120)
+        {
+            _body = body;
+            _onPress = onPress;
+            _textWidth = textWidth;
+            _barWidth = barWidth;
+        }
+
+        public UiTree Tree => _tree;
+
+        /// <summary>All buttons currently in the tree, for hit-testing and keyboard navigation.</summary>
+        public IEnumerable<Control> Buttons
+        {
+            get
+            {
+                foreach (Control control in _controls.Values)
+                    if (control is BaseButton)
+                        yield return control;
+            }
+        }
+
+        /// <summary>Replaces the mounted widgets with <paramref name="tree"/>.</summary>
+        public void Mount(UiTree tree)
+        {
+            Clear();
+            _tree = tree;
+            if (tree?.Root != null)
+                Put(_body, tree.Root, -1);
+        }
+
+        /// <summary>Applies changes in order. False once one does not fit the window.</summary>
+        public bool Apply(List<UiChange> changes)
+        {
+            if (_tree == null)
+                return false;
+            foreach (UiChange change in changes)
+            {
+                if (!_tree.Apply(change))
+                    return false;
+
+                switch (change.Kind)
+                {
+                    case UiChangeKind.Replace:
+                        Control old = _controls[change.Id];
+                        Node holder = old.GetParent();
+                        int at = old.GetIndex();
+                        Drop(old);
+                        Put(holder, change.Node, at);
+                        break;
+                    case UiChangeKind.Insert:
+                        Put(_controls[change.Id], change.Node, change.At);
+                        break;
+                    case UiChangeKind.Remove:
+                        Drop(_controls[change.Id]);
+                        break;
+                }
+            }
+            return true;
+        }
+
+        /// <summary>Updates all visible countdown labels.</summary>
+        public void Tick()
+        {
+            foreach (ushort id in _ends.Keys)
+                ((Label) _controls[id]).Text = Clock(id);
+        }
+
+        /// <summary>Removes all mounted controls and forgets the tree.</summary>
+        public void Clear()
+        {
+            _controls.Clear();
+            _ends.Clear();
+            _tree = null;
+            foreach (Node old in _body.GetChildren())
+            {
+                _body.RemoveChild(old);
+                old.QueueFree();
+            }
+        }
 
         /// <summary>Puts a widget and all it holds into a container; at the end when <paramref name="at"/> is -1.</summary>
         private void Put(Node holder, UiNode node, int at)
@@ -218,7 +286,7 @@ namespace GUO.Dss.ShardUi
                     box.AddThemeConstantOverride("separation", node.Kind == UiKind.Row ? 12 : 4);
                     return box;
                 case UiKind.Text:
-                    return Wrapped(UoTheme.Label(node.Text, UoTheme.Ink));
+                    return Wrapped(UoTheme.Label(node.Text ?? "", UoTheme.Ink), _textWidth);
                 case UiKind.Countdown:
                     _ends[node.Id] = Godot.Time.GetTicksMsec() + node.Value * 1000ul;
                     Label clock = UoTheme.Label(Clock(node.Id), UoTheme.Heading);
@@ -233,24 +301,25 @@ namespace GUO.Dss.ShardUi
                         MaxValue = node.Max,
                         Value = node.Value,
                         ShowPercentage = false,
-                        CustomMinimumSize = new Vector2(BarWidth, LineHeight),
+                        CustomMinimumSize = new Vector2(_barWidth, LineHeight),
                         MouseFilter = Control.MouseFilterEnum.Ignore,
                     };
                     bar.AddThemeStyleboxOverride("background", Stripe(UoTheme.Ink));
                     bar.AddThemeStyleboxOverride("fill", Stripe(UoTheme.Gold));
                     return bar;
                 case UiKind.Button:
-                    Button button = UoTheme.Button(node.Text);
+                    string caption = node.Text ?? "";
+                    Button button = UoTheme.Button(caption);
                     button.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
-                    if (Width(node.Text) > TextWidth)
+                    if (Width(caption) > _textWidth)
                     {
                         button.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-                        button.CustomMinimumSize = new Vector2(TextWidth, UoTheme.ButtonHeight);
+                        button.CustomMinimumSize = new Vector2(_textWidth, UoTheme.ButtonHeight);
                     }
                     // Keys belong to the game, not to a button that was once clicked.
                     button.FocusMode = Control.FocusModeEnum.None;
                     ushort id = node.Id;
-                    button.Pressed += () => _send(UiWire.PressEvent(Number, id));
+                    button.Pressed += () => _onPress(id);
                     return button;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(node), node.Kind, "no such widget");
@@ -266,10 +335,10 @@ namespace GUO.Dss.ShardUi
         private static int LineHeight => Math.Max(UoTheme.ButtonHeight, Mathf.CeilToInt(UoTheme.Font.GetHeight(UoTheme.FontSize)));
 
         /// <summary>A label at least a line tall, broken into more when it is too long for one.</summary>
-        private static Label Wrapped(Label label)
+        internal static Label Wrapped(Label label, int textWidth)
         {
-            bool longer = Width(label.Text) > TextWidth || label.Text.Contains('\n');
-            label.CustomMinimumSize = new Vector2(longer ? TextWidth : 0, LineHeight);
+            bool longer = Width(label.Text) > textWidth || label.Text.Contains('\n');
+            label.CustomMinimumSize = new Vector2(longer ? textWidth : 0, LineHeight);
             if (longer)
                 label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             return label;

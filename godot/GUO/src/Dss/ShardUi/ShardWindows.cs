@@ -7,6 +7,7 @@ using GUO.IO;
 using GUO.Network;
 using GUO.Dss.Agent;
 using GUO.Dss.Capabilities;
+using GUO.Dss.Ui;
 using GUO.Utility.Logging;
 
 namespace GUO.Dss.ShardUi
@@ -47,6 +48,12 @@ namespace GUO.Dss.ShardUi
             if (world?.Player == null || about is not { } number)
             {
                 Log.Warn("Ignored a shard window: malformed, or before the world");
+                return;
+            }
+
+            if (GamePanel.On && LabyrinthPage.Handles(number))
+            {
+                LabyrinthPage.OnServerUpdate(number, update, Send);
                 return;
             }
 
