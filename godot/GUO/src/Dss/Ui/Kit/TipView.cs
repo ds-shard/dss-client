@@ -3,6 +3,7 @@
 using System;
 using Godot;
 using GUO.Dss.ShardUi;
+using GUO.Dss.Text;
 using GUO.Game;
 using GUO.Game.GameObjects;
 using GUO.Input.Touch;
@@ -17,10 +18,8 @@ namespace GUO.Dss.Ui.Kit
     internal sealed partial class TipView : Control
     {
         private const ulong After = 250;
-        private const int Widest = 260;
 
-        private PanelContainer _card;
-        private Label _name, _lines;
+        private TipCard _card;
         private Control _on;
         private ulong _since;
         private bool _inArt;
@@ -52,8 +51,8 @@ namespace GUO.Dss.Ui.Kit
 
         private bool Say(Control on)
         {
-            string given = Parts.TipOf(on), name = given, lines = "";
-            if (given.Length == 0)
+            string name = "", lines = Parts.TipOf(on);
+            if (lines.Length == 0)
             {
                 uint serial = on is ItemCell cell ? cell.Serial : ((ListRow) on).Serial;
                 World world = Client.Game?.UO?.World;
@@ -63,58 +62,115 @@ namespace GUO.Dss.Ui.Kit
                 world.OPL.Contains(serial);
                 world.OPL.TryGetNameAndData(serial, out _, out lines);
                 name = ItemArt.NameOf(item);
+                if (name.Length == 0)
+                    return false;
             }
-            if (string.IsNullOrWhiteSpace(name))
-                return false;
             if (_card == null || !_inArt && UoTheme.Ready)
-                Build();
-            Write(_name, name);
-            Write(_lines, lines?.Trim() ?? "");
+            {
+                _card?.QueueFree();
+                _inArt = UoTheme.Ready;
+                AddChild(_card = new TipCard());
+            }
+            _card.Fill(name, lines, GetViewportRect().Size.Y / Whole);
             return _card.Visible = true;
         }
 
-        private static void Write(Label label, string text)
-        {
-            label.Visible = text.Length > 0;
-            if (label.Text == text)
-                return;
-            label.Text = text;
-            bool longer = UoTheme.Font.GetMultilineStringSize(text, fontSize: UoTheme.FontSize).X > Widest;
-            label.AutowrapMode = longer ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off;
-            label.CustomMinimumSize = new Vector2(longer ? Widest : 0, 0);
-        }
+        /// <summary>Art pixels to device pixels.</summary>
+        private static int Whole => Math.Max(1, (int) MathF.Round(Client.Game.DpiScale));
 
-        private void Build()
-        {
-            _card?.QueueFree();
-            _inArt = UoTheme.Ready;
-            _card = new PanelContainer { Theme = UoTheme.Theme, MouseFilter = MouseFilterEnum.Ignore };
-            _card.AddThemeStyleboxOverride("panel", new StyleBoxFlat
-            {
-                BgColor = new Color("14100bF0"), BorderColor = new Color("8a6a2c"), AntiAliasing = false,
-                BorderWidthLeft = 1, BorderWidthRight = 1, BorderWidthTop = 1, BorderWidthBottom = 1,
-                ContentMarginLeft = 8, ContentMarginRight = 8, ContentMarginTop = 4, ContentMarginBottom = 5,
-            });
-            VBoxContainer body = Parts.Column(0);
-            body.AddChild(_name = Parts.Text("", UoTheme.Gold));
-            body.AddChild(_lines = Parts.Text("", UoTheme.Cream));
-            _card.AddChild(body);
-            AddChild(_card);
-        }
-
-        /// <summary>Beside the pointer, and always whole on the screen.</summary>
+        /// <summary>Beside the pointer, always whole on the screen and never under the pointer.</summary>
         private void Place()
         {
-            int scale = Math.Max(1, (int) MathF.Round(Client.Game.DpiScale));
+            int scale = Whole;
             _card.Scale = new Vector2(scale, scale);
             _card.Size = Vector2.Zero;
             Vector2 size = _card.GetCombinedMinimumSize() * scale, screen = GetViewportRect().Size, at = ShardPane.Pointer;
-            Vector2 to = at + new Vector2(18, 14) * scale;
-            if (to.X + size.X > screen.X)
-                to.X = at.X - size.X - 8 * scale;
-            if (to.Y + size.Y > screen.Y)
-                to.Y = at.Y - size.Y - 8 * scale;
-            _card.Position = to.Max(Vector2.Zero).Round();
+            (float x, float y) = TipModel.Beside((at.X - 8 * scale, at.Y - 8 * scale, at.X + 18 * scale, at.Y + 14 * scale), (size.X, size.Y), (screen.X, screen.Y));
+            _card.Position = new Vector2(x, y).Round();
         }
+    }
+
+    /// <summary>
+    /// A small sheet of parchment with the name of a thing and what the shard says of it, line by line. It is
+    /// what the tips in the windows and the card of the thing in focus (<c>FocusCard</c>) are written on.
+    /// </summary>
+    internal sealed partial class TipCard : PanelContainer
+    {
+        private const int Widest = 260;
+
+        private readonly Label _name, _lines;
+        private (string, string, float) _filled;
+
+        public TipCard()
+        {
+            Theme = UoTheme.Theme;
+            MouseFilter = MouseFilterEnum.Ignore;
+            AddThemeStyleboxOverride("panel", Paper());
+            VBoxContainer body = Parts.Column(1);
+            body.AddChild(_name = Head());
+            body.AddChild(_lines = Parts.Text(""));
+            AddChild(body);
+        }
+
+        /// <summary>The parchment of such a card, with room around what is written.</summary>
+        public static StyleBox Paper()
+        {
+            var paper = (StyleBox) UoTheme.Theme.GetStylebox("normal", "LineEdit").Duplicate();
+            paper.ContentMarginLeft = paper.ContentMarginRight = 11;
+            paper.ContentMarginTop = 6;
+            paper.ContentMarginBottom = 8;
+            return paper;
+        }
+
+        /// <summary>A line of ink around a card, which else is lost on another sheet or on sand.</summary>
+        public static void Edge(Control card) =>
+            card.DrawRect(new Rect2(0.5f, 0.5f, card.Size.X - 1, card.Size.Y - 1), UoTheme.Ink, filled: false, width: 1);
+
+        /// <summary>
+        /// The name at the top of such a card. In bold, and not in the letters of a heading: their capitals
+        /// are those of a manuscript, and a name one has never read must be read right.
+        /// </summary>
+        public static Label Head()
+        {
+            Label head = Parts.Text("", UoTheme.Heading);
+            if (!PlayerFont.Classic)
+                head.AddThemeFontOverride("font", GameFont.Bold.Open());
+            return head;
+        }
+
+        /// <summary>Writes a text that goes on in the next line where the card ends; nothing takes no room.</summary>
+        public static void Write(Label label, string text, float widest)
+        {
+            label.Visible = text.Length > 0;
+            if (text.Length == 0)
+                return;
+            label.Text = text;
+            label.AddThemeConstantOverride("line_spacing", 0);
+            Font font = label.GetThemeFont("font");
+            int letters = label.GetThemeFontSize("font_size");
+            bool longer = font.GetMultilineStringSize(text, fontSize: letters).X > widest;
+            label.AutowrapMode = longer ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off;
+            // A label learns how high it is only after it was laid out once, and the card is placed before that.
+            label.CustomMinimumSize = !longer ? Vector2.Zero : new Vector2(widest, MathF.Ceiling(font.GetMultilineStringSize(text, width: widest, fontSize: letters,
+                brkFlags: TextServer.LineBreakFlag.Mandatory | TextServer.LineBreakFlag.WordBound | TextServer.LineBreakFlag.Adaptive).Y));
+        }
+
+        /// <summary>Says a name and the shard's lines under it; either may be empty. It grows wider before it is higher than <paramref name="room"/>.</summary>
+        public void Fill(string name, string lines, float room)
+        {
+            if (_filled == (name, lines, room))
+                return;
+            _filled = (name, lines, room);
+            string plain = TipModel.Plain(lines);
+            for (int widest = Widest; ; widest += Widest / 2)
+            {
+                Write(_name, name, widest);
+                Write(_lines, plain, widest);
+                if (widest >= 2 * Widest || GetCombinedMinimumSize().Y <= room)
+                    break;
+            }
+        }
+
+        public override void _Draw() => Edge(this);
     }
 }

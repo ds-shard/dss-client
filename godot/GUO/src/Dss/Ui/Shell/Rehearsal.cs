@@ -34,6 +34,7 @@ namespace GUO.Dss.Ui
             ["troca"] = TradeWindow.Sample,
             ["busca"] = PaletteWindow.Sample,
             ["barra"] = HotbarView.Sample,
+            ["foco"] = Focus.VerbMenu.Sample,
         };
 
         private readonly string _to;
