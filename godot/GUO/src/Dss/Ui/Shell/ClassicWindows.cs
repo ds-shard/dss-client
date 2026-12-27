@@ -48,7 +48,7 @@ namespace GUO.Dss.Ui
                 }
                 // A character comes into the world with the windows it had, and with its paperdoll: the client
                 // asks for them, not the player. The panel waits for its key.
-                if (now - _entered > ComesWithin)
+                if (now - _entered > ComesWithin && !ContainerWindow.Suppress(gump))
                     GamePanel.Open(taker.Id);
                 return true;
             }
