@@ -84,6 +84,7 @@ class Mcp:
 class Ui:
     def __init__(self, mcp: Mcp, out: Path, who: str, scale: float, log: Callable, home: Path):
         self.mcp, self.out, self.who, self.scale, self.log, self.home = mcp, out, who, scale, log, home
+        self.partner = None  # the second player's client (cli/uo), in a scene that names one with PARTNER
         self._shots = 0
 
     # --- the player's hands ---------------------------------------------------------------------------

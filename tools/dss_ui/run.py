@@ -44,6 +44,10 @@ CACHE = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "dss-
 TURNS = {"build": 3, "play": 2}
 PASSWORD = "pw12345"
 NAMES = {"1": "Joana", "2": "Marta"}
+OTHER = "outra"  # the account of a scene's second player
+# A gamepad on this machine reaches every client that runs, on a virtual screen too: it walks the character
+# and presses buttons in the middle of a scene. SDL, which reads it for Godot, is told to know none but this.
+os.environ["SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT"] = "0x0001/0x0001"
 BAD = re.compile(r"Unhandled|Exception|SCRIPT ERROR|USER ERROR|^ERROR:|\] FAILED")
 # What the engine says of a virtual screen, whatever the client does,
 # and of a client that is ended from outside.
@@ -271,7 +275,9 @@ def one(options: argparse.Namespace, out: Path, page: str, scale: str, problems:
     home = out / who
     home.mkdir()
     account = Account(f"ui{scale.replace('.', '')}", PASSWORD, [NAMES.get(scale, "Teste")])
-    shard = TestShard(home / "shard", [account], server=server_command(options.server), data_dir=data(),
+    partner = getattr(scene(page), "PARTNER", None)
+    accounts = [account] + ([Account(OTHER, PASSWORD, [partner])] if partner else [])
+    shard = TestShard(home / "shard", accounts, server=server_command(options.server), data_dir=data(),
                       extra_config=getattr(scene(page), "SHARD", ""))
     try:
         shard.start()
@@ -301,11 +307,17 @@ def act(options: argparse.Namespace, shard: TestShard, account: str, out: Path, 
     log = home / "client.log"
     said = open(log, "wb")
     process = subprocess.Popen(command, cwd=home, env=env, stdin=subprocess.DEVNULL, stdout=said, stderr=subprocess.STDOUT, start_new_session=True)
-    ui = None
+    ui = other = None
     try:
         ui = Ui(Mcp(port, token), out, who, float(scale), lambda *what: say(who, *what), home)
         ui.enter(process)
         module = scene(page)
+        if getattr(module, "PARTNER", None):
+            other = launcher.TestClient(home / "outra", OTHER, PASSWORD, shard=("127.0.0.1", shard.port), uo_directory=data())
+            other.start()
+            other.wait_in_world()
+            ui.partner = other.uo
+            say(who, f"{module.PARTNER} is in the world too")
         if not options.classic and getattr(module, "PAGE", True):
             ui.manners(page)
         if module:
@@ -317,6 +329,9 @@ def act(options: argparse.Namespace, shard: TestShard, account: str, out: Path, 
         with contextlib.suppress(Exception):
             ui and ui.shot("falhou")
     finally:
+        if other:
+            other.stop()
+            shutil.rmtree(home / "outra" / "data", ignore_errors=True)
         end(process)
         said.close()
         problems += [f"{who}: log: {line}" for line in faults(log)[:20]]

@@ -73,7 +73,7 @@ namespace GUO.Dss.Ui
         private readonly Side _mine = new(), _theirs = new();
         private readonly List<ItemCell> _packCells = new();
 
-        private Label _partner, _packCount, _detail, _notice, _packEmptyHead;
+        private Label _partner, _packCount, _detail, _waits, _notice, _packEmptyHead;
         private LineEdit _search, _gold, _platinum;
         private Button _cancel, _offerCoins, _up, _act, _split, _look, _answer;
         private HBoxContainer _coins;
@@ -230,6 +230,8 @@ namespace GUO.Dss.Ui
             HBoxContainer foot = Parts.Row(8);
             VBoxContainer said = Parts.Column(0);
             said.AddChild(_detail = Clipped(UoTheme.Ink));
+            // A line each, so that who is waited for is read whatever else there is to say.
+            said.AddChild(_waits = Clipped(UoTheme.Ink));
             said.AddChild(_notice = Clipped(UoTheme.Ink));
             _notice.AddThemeFontOverride("font", GameFont.Bold.Open());
             foot.AddChild(said);
@@ -487,7 +489,8 @@ namespace GUO.Dss.Ui
             Texture2D sign = UoTheme.Theme.GetIcon(ready ? "checked" : "unchecked", "CheckBox");
             if (side.Sign.Texture != sign)
                 side.Sign.Texture = sign;
-            Say(side.Count, TradeModel.CountText(items));
+            // An empty side says so in its middle already.
+            Say(side.Count, items.Count == 0 ? "" : TradeModel.CountText(items));
             side.Scroll.Visible = items.Count > 0;
             side.Empty.Visible = items.Count == 0;
             Parts.Fill(side.Grid, side.Cells, items, () => Cell(side == _mine ? MinePressed : TheirsPressed, side == _theirs),
@@ -504,8 +507,9 @@ namespace GUO.Dss.Ui
             string details = (pack?.Details ?? mine?.Details ?? theirs?.Details ?? "").Replace("\n", " · ");
             string name = string.IsNullOrWhiteSpace(look.Name) ? "Item" : look.Name;
             string many = look.Amount > 1 ? $" ({Words.Number(look.Amount)})" : "";
-            Say(_detail, where.Length == 0 ? _model.Waits() : $"{where}: {name}{many}{(details.Length > 0 ? $" · {details}" : "")}");
-            Say(_notice, _model.Notice.Length > 0 ? _model.Notice : where.Length == 0 ? "" : _model.Waits());
+            Say(_detail, where.Length == 0 ? "" : $"{where}: {name}{many}{(details.Length > 0 ? $" · {details}" : "")}");
+            Say(_waits, _model.Waits());
+            Say(_notice, _model.Notice);
 
             bool container = pack?.IsContainer ?? mine?.IsContainer ?? theirs?.IsContainer ?? false;
             _look.Visible = container;
