@@ -214,11 +214,11 @@ static class ModTests
         {
             string src = Path.Combine(SourceDir(), "..", "..", "godot", "GUO", "src");
             // Read wire constants for subsystems the standalone harness doesn't link.
-            ushort WireCommand(string file)
+            ushort WireCommand(string file, string name = "Subcommand")
             {
                 string source = File.ReadAllText(Path.Combine(src, file));
-                var match = Regex.Match(source, @"public const (?:byte|ushort) Subcommand\s*=\s*0x([0-9a-fA-F]+);");
-                if (!match.Success) throw new InvalidDataException($"Missing Subcommand in {file}");
+                var match = Regex.Match(source, $@"public const (?:byte|ushort) {name}\s*=\s*0x([0-9a-fA-F]+);");
+                if (!match.Success) throw new InvalidDataException($"Missing {name} in {file}");
                 return Convert.ToUInt16(match.Groups[1].Value, 16);
             }
             string handlers = File.ReadAllText(Path.Combine(src, "Network", "PacketHandlers.cs")).Replace("\r\n", "\n");
@@ -236,6 +236,12 @@ static class ModTests
                     "FixtureWire.Subcommand" => WireCommand("Network/FixtureWire.cs"),
                     "Uohd.Dances.DanceWire.Subcommand" => Uohd.Dances.DanceWire.Subcommand,
                     "Uohd.Ships.ShipSnapshot.Command" => Uohd.Ships.ShipSnapshot.Command,
+                    "Dss.Capabilities.CapabilityHandshake.Subcommand" => WireCommand("Dss/Capabilities/CapabilityHandshake.cs"),
+                    "Dss.Body.BodyScale.Subcommand" => WireCommand("Dss/Body/BodyScale.cs"),
+                    "Dss.Miasma.MiasmaFilter.Subcommand" => WireCommand("Dss/Miasma/MiasmaFilter.cs"),
+                    "Dss.Skills.SkillWire.Subcommand" => WireCommand("Dss/Skills/SkillWire.cs"),
+                    "Dss.ShardUi.UiWire.UpdateSubcommand" => WireCommand("Dss/ShardUi/UiWire.cs", "UpdateSubcommand"),
+                    "Dss.Focus.ThingWire.Subcommand" => WireCommand("Dss/Focus/ThingWire.cs"),
                     var value when value.StartsWith("0x") => Convert.ToUInt16(value, 16),
                     var value => ushort.Parse(value)
                 })
