@@ -313,6 +313,11 @@ namespace GUO.Game.UI.Gumps
 
         public bool IsBuyGump { get; }
 
+        // PORT DEVIATION (dss-client #78): our shop window shows these, with this one out of sight.
+        /// <summary>What the shard put up for sale, or would buy.</summary>
+        public IEnumerable<(uint Serial, ushort Graphic, ushort Hue, int Amount, uint Price, string Name)> Wares =>
+            _shopItems.Values.Where(w => SerialHelper.IsValid(w.LocalSerial)).Select(w => (w.LocalSerial, w.Graphic, w.Hue, w.Amount, w.Price, w.Name));
+
         //public void SetIfNameIsFromCliloc(Item it, bool fromcliloc)
         //{
         //    if (_shopItems.TryGetValue(it, out var shopItem))
