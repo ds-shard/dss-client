@@ -28,7 +28,7 @@ namespace GUO.Dss.Focus
 
         private readonly DeedList _list;
         private readonly uint _serial;
-        private readonly bool _byKey;
+        private bool _byKey;
         private IReadOnlyList<Deed> _deeds;
         private List<DeedLine> _lines = new();
         private (float Left, float Top, float Right, float Bottom) _beside;
@@ -87,6 +87,9 @@ namespace GUO.Dss.Focus
             // Whoever opened it with the mouse may go on with the arrows.
             if (key is "Up" or "Down" && !WindowKeys.IsIn(menu))
             {
+                menu._byKey = true;
+                menu._filled = false;
+                menu.Fill(menu._deeds);
                 WindowKeys.Go(menu);
                 return true;
             }
@@ -159,7 +162,8 @@ namespace GUO.Dss.Focus
         private void Fill(IReadOnlyList<Deed> deeds)
         {
             Entity thing = GUO.Client.Game.UO.World.Get(_serial);
-            int distance = thing is null or Item { OnGround: false } ? 0 : thing.Distance;
+            if (thing == null) { Remove(); return; }
+            int distance = thing is Item { OnGround: false } ? 0 : thing.Distance;
             FocusKeys keys = GameKeys.On ? FocusView.Keys : default;
             // With the keyboard in it, E does what the ring is on.
             List<DeedLine> lines = FocusModel.Lines(deeds, distance, _byKey ? keys with { Interact = "" } : keys);

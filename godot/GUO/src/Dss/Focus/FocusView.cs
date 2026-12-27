@@ -86,7 +86,7 @@ namespace GUO.Dss.Focus
         /// <summary>What a thing is called where the shard has no list of its properties.</summary>
         public static string NameOf(Entity thing)
         {
-            string name = thing is Item item ? ItemArt.NameOf(item) : thing.Name;
+            string name = thing is Item item ? ItemArt.NameOf(item) : thing?.Name;
             return string.IsNullOrWhiteSpace(name) ? "..." : name.Trim();
         }
 
