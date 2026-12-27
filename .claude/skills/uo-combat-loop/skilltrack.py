@@ -21,14 +21,26 @@ TRACKED = ("Swordsmanship", "Tactics", "Anatomy", "Parrying", "Healing", "Resist
 SKILL_LINE = re.compile(r"\[SKILL\] (.+?)\s+([\d.]+) \(base\s+([\d.]+)\)")
 
 
-def sample(uo):
-    """`skills` is a command, not state - ask for it and parse the reply."""
+def parse_skills(lines, tracked=TRACKED):
+    """Parse `[SKILL]` lines, keeping classic TRACKED names plus any requested skill names."""
+    wanted = set(TRACKED)
+    if tracked:
+        wanted.update(tracked)
     out = {}
-    for line in uo.call("skills", timeout=15.0):
+    for line in lines:
         m = SKILL_LINE.search(line)
-        if m and m.group(1).strip() in TRACKED:
-            out[m.group(1).strip()] = float(m.group(3))
+        if not m:
+            continue
+        name = m.group(1).strip()
+        if name in wanted:
+            out[name] = float(m.group(3))
     return out
+
+
+def sample(uo, target=None):
+    """`skills` is a command, not state - ask for it and parse the reply."""
+    tracked = (target,) if target else ()
+    return parse_skills(uo.call("skills", timeout=15.0), tracked=tracked)
 
 
 @script(ap)
@@ -36,7 +48,7 @@ def main(uo, args):
     first = None
     t0 = time.time()
     for _ in uo.every(args.interval):
-        skills = sample(uo)
+        skills = sample(uo, args.skill)
         cur = skills.get(args.skill)
         if cur is None:
             continue
