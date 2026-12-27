@@ -437,7 +437,7 @@ internal static class UohdShot
         world.ClientViewRange = 18;
         world.RangeSize.Y += south;
         var items = world.Items.Values.Where(i => i.OnGround)
-            .Select(i => (Item: i, i.Serial, i.Graphic, Distance: i.Distance, Keep: i.Distance <= (i.ItemData.IsLight ? 38 : 32))).ToArray();
+            .Select(i => (Item: i, i.Serial, i.Graphic, Distance: i.Distance, Keep: i.Distance <= (i.ItemData.IsLight ? Constants.ITEM_VIEW_RANGE + Constants.LIGHT_RANGE_MARGIN : Constants.ITEM_VIEW_RANGE))).ToArray();
         int frames = 0;
         var tree = Client.Game.GetTree();
         tree.ProcessFrame += Check;
