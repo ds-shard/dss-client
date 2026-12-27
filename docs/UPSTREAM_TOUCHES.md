@@ -12,6 +12,8 @@ file that no longer differs. Keep each change as small as a hook into our own co
 | `godot/GUO/src/Network/PacketHandlers.cs` | One `0xBF` case that hands the capability answer to `Dss/Capabilities/` (#2), one that hands a body scale to `Dss/Body/` (#20), one for the miasma's grey in `Dss/Miasma/` (#21), one for the shard's windows in `Dss/ShardUi/` (#40), one for what can be done with a thing in `Dss/Focus/`, and one for the shard's skills in `Dss/Skills/` (#52); `Get(id)` so the agent's narrator can wrap a handler at run time (#4); one line in `CreateGump` and one in the `0xBF` close-gump case that let `Dss/Gumps/` draw and close shard gumps as Godot controls (#33); in `MegaCliloc`, the words the shard wrote itself are not put in capitals (`Dss/Focus/WorldFocus`, #80) |
 | `godot/GUO/src/Client/GameController.cs` | One hook before the game's own input that hands our windows and the keyboard layer the events meant for them (`Dss/Keys/GameKeys`, `Dss/ShardUi/ShardPane`, #33, #40) |
 | `godot/GUO/src/Bootstrap/Main.cs` | One line in `_Ready` that puts the interface in Portuguese (`Dss/Text/Portuguese`), one that attaches the agent node (`Dss/Agent/AgentNode`, #4), one that attaches the life and spirit orbs (`Dss/Hud/OrbHud`, #35), and three for the thing in focus (`Dss/Focus/WorldFocus`), the keyboard (`Dss/Keys/GameKeys`) and the shard's skills (`Dss/Skills/SkillSheet`, #52), and one for what our own windows share (`Dss/Ui/Shell/UiNode`, #69) |
+| `godot/GUO/src/Bootstrap/UohdShot.cs` | Uses `Constants.ITEM_VIEW_RANGE` and `Constants.LIGHT_RANGE_MARGIN` in `CheckItemRange` instead of hardcoded 32/38 |
+| `godot/GUO/src/Game/Constants.cs` | Provisory 2x vision range: `MAX_VIEW_RANGE` 24→48, `ITEM_VIEW_RANGE` 32→64, `LIGHT_RANGE_MARGIN` 6→12 |
 | `godot/GUO/GUO.csproj` | Embeds the interface's Portuguese texts (`Dss/Text/pt-BR.json`), and the fonts of `Dss/Text/fonts/` with their license |
 | `godot/GUO/src/Assets/ClilocLoader.cs` | Our Portuguese goes over the client's numbered texts, under the player's own `Clilocs.txt` (`Dss/Text/Portuguese`) |
 | `godot/GUO/src/Assets/FontsLoader.cs` | `partial`; draws the accented letters that a classic font lacks (`Dss/Text/AccentedLetters`), and at the end of `Load` writes our letters into the client's font slots; the width of a space moved to `Dss/Text/FontsLoader.Letters.cs`, as ours is narrower |
@@ -55,6 +57,14 @@ file that no longer differs. Keep each change as small as a hook into our own co
 | `godot/GUO/src/Render/SpeedMode/surface_fragment.glsl.txt` | The same coverage in the lighting surface pass (#20) |
 | `godot/GUO/src/Render/DepthWorld/OrderedWorldCapture.cs` | Admits the sharp bilinear mode bit, so a scaled body does not reject the frame (#20) |
 | `godot/GUO/src/Render/DepthWorld/UltimaBatcher2D.OrderedWorld.cs` | Carries the page's texel size in a scaled body's unused normal (#20) |
+| `godot/GUO/src/Game/Managers/ShipFrame.cs` | Synced from `UltimateProtocol` `766195a620` (helm instruments, sail settings, and telemetry) |
+| `godot/GUO/src/Game/Physics/GableFill.cs` | Synced from `UltimateProtocol` `766195a620` (open roof-end gable fill) |
+| `godot/GUO/src/Game/Physics/SpherePhysics.cs` | Synced from `UltimateProtocol` `766195a620` (gift shapes, roof support sampling, ceiling bounce, spin damping) |
+| `godot/GUO/src/Game/Physics/WorldPhysicsCollider.cs` | Synced from `UltimateProtocol` `766195a620` (`staticOnly` sweep flag and roof-end gable fills) |
+| `godot/GUO/src/Game/WorldModels/ArtPlacement.cs` | Synced from `UltimateProtocol` `766195a620` (ore and stemless flower scatter as low decorations) |
+| `godot/GUO/src/Game/WorldModels/Roofs/WorldModelLogCabin.cs` | Synced from `UltimateProtocol` `766195a620` (L-corner log arm termination inside upright post) |
+| `godot/GUO/src/Game/WorldModels/Roofs/WorldModelRoofSupport.cs` | Synced from `UltimateProtocol` `766195a620` (log corner rebuild/crown fill, `RoofEnd` gables, dead-code removal) |
+| `godot/GUO/src/Render/Uohd/WorldView.Geometry.cs` | Calls `WorldModelRoofSupport.FitToRoof`/`SupportFor` for roofs too, drawing roof-end gables without `JoinRoof` (`UltimateProtocol` `766195a620`) |
 | `.gitignore` | Ignores GUO's publishing workflows, which are removed from the fork (#9) |
 | `.github/workflows/pages.yml` | Removed and ignored: it publishes GUO's site (#9) |
 | `.github/workflows/release.yml` | Removed and ignored: it publishes GUO's releases (#9) |
