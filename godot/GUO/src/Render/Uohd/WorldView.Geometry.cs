@@ -300,11 +300,9 @@ internal sealed partial class WorldView
     {
         if (!WorldModelRenderer.TryGetLightGeometry(owner, out var model)) return false;
         WorldModel extra = null;
-        if (roof)
-        {
-            if (_mode == WorldProjection.Perspective) model = WorldModelRoofCourses.ForPerspective(model);
-        }
-        else if (batch.RegisterRoofs)
+        if (roof && _mode == WorldProjection.Perspective)
+            model = WorldModelRoofCourses.ForPerspective(model);
+        if (batch.RegisterRoofs)
         {
             model = WorldModelRoofSupport.FitToRoof(owner, model);
             extra = WorldModelRoofSupport.SupportFor(owner);
@@ -321,19 +319,19 @@ internal sealed partial class WorldView
             if (roof) _visibleRoofs++;
             if (roof && batch.RegisterRoofs && RoofRegistration.Of(owner) != 0) _registeredRoofs++;
             if (roof && RoofRegistration.PitchLift(owner) != 0) _liftedRoofs++;
-            if (!roof) _supportTriangles += WorldModelRoofSupport.SupportTriangles(owner);
+            _supportTriangles += WorldModelRoofSupport.SupportTriangles(owner);
         }
 #endif
-        Submit(model, page);
-        if (extra != null) Submit(extra, finish);
+        Submit(model, page, roof);
+        if (extra != null) Submit(extra, finish, false);
         return true;
 
-        void Submit(WorldModel part, ImageTexture texture)
+        void Submit(WorldModel part, ImageTexture texture, bool joinRoof)
         {
             if (part.Indices.Length == 0) return;
             var surface = Surface(batch.Surfaces, texture, emitter);
             WorldModels.Append(surface, part, at, hue);
-            if (roof) JoinRoof(surface, owner, part, at, hue);
+            if (joinRoof) JoinRoof(surface, owner, part, at, hue);
             surface.Finish(owner);
         }
     }
