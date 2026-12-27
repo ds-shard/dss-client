@@ -56,3 +56,6 @@ Look at it at a scale of 2 before anything else: a screen of 1920x1080 has only 
   exception: the shard takes their words (`[labirinto` and its like) before anyone hears them.
 - **Play by itself.** One press, one action.
 - **Send something new** without a capability bit the shard announced (AGENTS.md, invariant 5).
+- **Tell what the shard did not.** Nothing is drawn as moved, worn or made before the shard says so, and a
+  number, a time or a comparison is shown only when the shard sends it.
+- **Say something by motion or colour alone.**
