@@ -5068,7 +5068,7 @@ namespace GUO.Network
                     argument = p.ReadUnicodeLE(length / 2);
                 }
 
-                string str = Client.Game.UO.FileManager.Clilocs.Translate(cliloc, argument, true);
+                string str = Client.Game.UO.FileManager.Clilocs.Translate(cliloc, argument, !Dss.Focus.WorldFocus.IsInShardWords(cliloc)); // dss: its own words keep their capitals
 
                 if (str == null)
                 {
