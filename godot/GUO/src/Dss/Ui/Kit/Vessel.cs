@@ -35,7 +35,7 @@ namespace GUO.Dss.Ui.Kit
         private static readonly Shape Corpse = new(0x0009, new(144, 212), null, null, null, 16, 84, 34, (46, 32));
 
         /// <summary>The ground of a cell in it.</summary>
-        public static readonly Color Bed = new("7a5632", 0.28f);
+        public static readonly Color Bed = new("c9a97a", 0.40f);
 
         private static readonly Color Deep = new("160d06", 0.45f), Shade = new("140a04"), Warning = new("ff9a7a");
 
