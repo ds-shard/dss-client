@@ -56,6 +56,13 @@ namespace GUO.Dss.Ui
         /// <summary>Makes its controls. What it gives fills the page.</summary>
         public abstract Control Build();
 
+        /// <summary>
+        /// A thing of its own between the rail and the page's scroll, as the person beside what is said of them;
+        /// or null. It has to go into <paramref name="room"/>, in art pixels, of which each is
+        /// <paramref name="scale"/> pixels of the screen.
+        /// </summary>
+        public virtual Control Beside(Vector2 room, int scale) => null;
+
         /// <summary>What stands beside its name at the top, such as the search and the order; or null.</summary>
         public virtual Control Head() => null;
 

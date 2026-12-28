@@ -134,15 +134,19 @@ namespace GUO.Dss.Ui.Kit
             return theme;
         }
 
-        /// <summary>A button that does what cannot be undone: the plate in red, with cream letters.</summary>
-        public static void Warn(Button button)
+        /// <summary>A button that does what cannot be undone, or that says of something grave that it is on: the plate in red, with cream letters.</summary>
+        public static void Warn(Button button, bool on = true)
         {
-            button.AddThemeStyleboxOverride("normal", Plate(Blood));
-            button.AddThemeStyleboxOverride("hover", Plate(Blood, 1.18f));
-            button.AddThemeStyleboxOverride("pressed", Plate(Blood, 0.80f));
-            button.AddThemeStyleboxOverride("hover_pressed", Plate(Blood, 0.80f));
+            foreach ((string state, float shade) in new[] { ("normal", 1f), ("hover", 1.18f), ("pressed", 0.80f), ("hover_pressed", 0.80f) })
+                if (on)
+                    button.AddThemeStyleboxOverride(state, Plate(Blood, shade));
+                else
+                    button.RemoveThemeStyleboxOverride(state);
             foreach (string state in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color" })
-                button.AddThemeColorOverride(state, UoTheme.Cream);
+                if (on)
+                    button.AddThemeColorOverride(state, UoTheme.Cream);
+                else
+                    button.RemoveThemeColorOverride(state);
         }
 
         /// <summary>The marble plate with a calm middle: its stains lie right behind the letters and swallow them.</summary>

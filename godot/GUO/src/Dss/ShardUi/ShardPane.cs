@@ -114,6 +114,10 @@ namespace GUO.Dss.ShardUi
             return new Rect2(_picture.Position + own.Position, own.Size);
         }
 
+        /// <summary>Where the keyboard presses a control of it, in device pixels: the middle, or a point that is of its shape.</summary>
+        public Vector2 Pressed(Control control) =>
+            control is IShaped shaped ? _picture.Position + control.GetGlobalTransform() * shaped.Inside : Where(control).GetCenter();
+
         /// <summary>The whole of it, in device pixels.</summary>
         public Rect2 Bounds => new(_picture.Position, _picture.Size);
 
@@ -407,7 +411,8 @@ namespace GUO.Dss.ShardUi
         {
             Vector2 at = device - _picture.Position;
             return Controls.LastOrDefault(control => control.IsVisibleInTree() && control.MouseFilter != Control.MouseFilterEnum.Ignore
-                && control.GetGlobalRect().HasPoint(at) && !ScrolledAway(control, at));
+                && control.GetGlobalRect().HasPoint(at) && !ScrolledAway(control, at)
+                && (control is not IShaped shaped || shaped.Covers(control.GetGlobalTransform().AffineInverse() * at)));
         }
 
         private bool OnControl(Vector2 device) => ControlAt(device) != null;

@@ -9,7 +9,7 @@ so is [RFC-0001](../../rfcs/0001-one-panel.md); what the player sees is in
 | Path in `godot/GUO/src/Dss/` | What it is |
 | :--- | :--- |
 | `Ui/Shell/` | The panel (`GamePanel`), what a page is (`PanelPage`), which pages there are (`PanelMap`, `PanelBook`), what opens in the place of the client's windows (`ClassicWindows`), what is kept for the next time (`Remembered`) |
-| `Ui/Kit/` | The pieces: `Guise` (how it all looks), `Parts` (columns, sheets, buttons, search, tabs, empty state, tips), `ListRow`, `ItemCell`, `Meter`, `ItemArt`, `Hand` (what the player holds), `AmountPane` (how many?), `Words` |
+| `Ui/Kit/` | The pieces: `Guise` (how it all looks), `Parts` (columns, sheets, buttons, search, tabs, empty state, tips), `ListRow`, `ItemCell`, `ItemCard` (what there is to know of a thing), `Doll` (a dressed person), `Meter`, `ItemArt`, `Hand` (what the player holds), `AmountPane` (how many?), `Words` |
 | `Ui/Pages/<Name>/` | One page each: `<Name>Page.cs`, and `<Name>Model.cs` |
 | `Ui/Windows/<Name>/` | What is no page: a chest, a shop, a trade |
 | `Ui/Palette/`, `Hud/Hotbar/` | The quick search and the bar of keys |
@@ -35,6 +35,8 @@ It is a `PanelPage`. The comments there say when each member is called; the shor
 - **All of it by mouse and all of it by keyboard.** Arrows go to the nearest control; say so in `Toward`
   where that is wrong. Enter clicks, and uses an `ItemCell`. Keys of the page's own go in `Key` and are
   told in `Hints`.
+- **`Beside()` is for a thing that is no paper**, as the stone arch beside the character's scroll. What answers
+  only where it is seen, as a sword on a body, is `IShaped`.
 - **`Back()` undoes one step**: closes a detail, clears a search. The panel closes when it says false.
 - **A page takes the client's window** when `Ready` is true and `Takes(gump)` says which. A `PageToCome` is
   not ready; the page that is done is a `PanelPage` of its own.

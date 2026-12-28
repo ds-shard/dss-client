@@ -49,6 +49,9 @@ internal static class LayoutTests
 
         string[] over = LayoutModel.Faults(Window, good.Append(new("broken", Box.Of(150, 20, 60, 30), Target: true)).ToArray(), 23).ToArray();
         check(over.Length == 2 && over.All(fault => fault.Contains("it overlaps broken")), "a button over two others");
+        Placed sword = new("sword", Box.Of(200, 60, 12, 40), Target: true, Shaped: true), cloak = new("cloak", Box.Of(190, 58, 60, 50), Target: true, Shaped: true);
+        check(!LayoutModel.Faults(Window, good.Append(sword).Append(cloak).ToArray(), 23).Any(), "what answers only where it is seen may lie over another such thing, and be thin");
+        check(LayoutModel.Faults(Window, new[] { sword, new Placed("button", Box.Of(195, 60, 60, 23), Target: true) }, 23).Any(fault => fault.Contains("it overlaps")), "but not over a button");
         check(!LayoutModel.Faults(Window, good.Append(new("scrolled over", Box.Of(10, 112, 100, 24), list, Target: true)).ToArray(), 23).Any(),
             "what is scrolled away lies over nothing");
         check(!LayoutModel.Faults(Window, new Placed[] { new("words", Box.Of(10, 10, 60, 12), Words: new Written[] { new("12", 60.6f, 60) }) }, 23).Any(),

@@ -13,7 +13,7 @@ internal static class CharacterTests
         var model = new CharacterModel();
 
         // Equipment slot definitions cover all 20 wearable layers without duplicates.
-        check(CharacterModel.Slots.Count == 20, "equipment grid has 20 wearable slots");
+        check(CharacterModel.Slots.Count == 20, "there are twenty places on the body");
         check(CharacterModel.Slots.Select(s => s.Layer).Distinct().Count() == 20, "every slot layer appears once");
         check(CharacterModel.ParseLayer((byte) EquipLayer.Helmet) == EquipLayer.Helmet
             && CharacterModel.ParseLayer((byte) EquipLayer.Backpack) == EquipLayer.Backpack
@@ -23,23 +23,21 @@ internal static class CharacterTests
         check(CharacterModel.NextLock(StatLockState.Up) == StatLockState.Down
             && CharacterModel.NextLock(StatLockState.Down) == StatLockState.Locked
             && CharacterModel.NextLock(StatLockState.Locked) == StatLockState.Up, "stat locks cycle Up -> Down -> Locked -> Up");
-        check(CharacterModel.LockLabel(StatLockState.Up) == "+ Subir"
-            && CharacterModel.LockLabel(StatLockState.Down) == "- Descer"
-            && CharacterModel.LockLabel(StatLockState.Locked) == "= Travado", "stat lock labels convey state with symbol and text");
+        check(CharacterModel.LockLabel(StatLockState.Up) == "+ Sobe"
+            && CharacterModel.LockLabel(StatLockState.Down) == "- Desce"
+            && CharacterModel.LockLabel(StatLockState.Locked) == "= Parada", "a lock says what the attribute does now, in a sign and a word");
         check(CharacterModel.LockTip("Força", StatLockState.Up).Contains("Força")
-            && CharacterModel.LockTip("Força", StatLockState.Up).Contains("descer"), "stat lock tip names the attribute and next state");
+            && CharacterModel.LockTip("Força", StatLockState.Up).Contains("desce"), "stat lock tip names the attribute and next state");
 
         // Identity, sex, stat total, damage, weight, followers and resistances.
         model.Reset();
         model.Name = "Aldric";
         model.Title = "Aldric, o Bravo";
-        check(model.IdentityText() == "Aldric, o Bravo", "identity avoids repeating name when title starts with it");
+        check(model.NameText() == "Aldric" && model.TitleText() == "o Bravo", "a title does not say the name again");
         model.Title = "Ferreiro";
-        check(model.IdentityText() == "Aldric — Ferreiro", "identity joins distinct name and title");
-        model.Name = "";
-        model.Title = "";
-        check(model.IdentityText() == "Sem nome", "empty identity falls back cleanly");
-        check(CharacterModel.SexText(true) == "Feminino" && CharacterModel.SexText(false) == "Masculino", "sex text is Portuguese");
+        check(model.TitleText() == "Ferreiro", "a title without the name stays whole");
+        model.Name = model.Title = "";
+        check(model.NameText() == "Sem nome" && model.TitleText() == "", "one without a name says so");
 
         model.Strength = 100;
         model.Dexterity = 75;
@@ -81,6 +79,17 @@ internal static class CharacterTests
         model.HeldWearable = false;
         check(!model.CanWearHeld() && model.EquipBlockedReason().Contains("não pode"), "non-wearable held item is rejected");
 
+        // What is picked, and what is free.
+        model.SelectedLayer = EquipLayer.Shoes;
+        model.Settle();
+        check(model.SelectedLayer == EquipLayer.Helmet, "with nothing on where the player picked, the first thing worn is picked");
+        check(model.FreeText().StartsWith("Orelhas, pescoço, ") && model.FreeText().EndsWith("calçado.") && !model.FreeText().Contains("cabeça"), "what nothing is worn on, in one line");
+        model.Equipped.Clear();
+        model.Settle();
+        check(model.SelectedLayer == EquipLayer.Helmet && model.SelectedItem() == null, "with nothing on, nothing is picked");
+
+        Facts(check);
+
         // Buff duration and HTML text cleanup.
         check(CharacterModel.FormatDuration(-1) == "", "untimed buff has no duration text");
         check(CharacterModel.FormatDuration(0) == "0s", "expired buff shows zero seconds");
@@ -100,5 +109,18 @@ internal static class CharacterTests
         check(model.Gold >= 1_000_000, "sample includes high gold value");
         check(model.Buffs.Count >= 5 && model.Buffs.Any(b => !b.HasDuration) && model.Buffs.Any(b => b.HasDuration), "sample covers timed and untimed buffs");
         check(model.SelectedItem() != null, "sample selects an equipped item for the detail pane");
+    }
+    /// <summary>The shard's lines, taken apart for the card of a thing.</summary>
+    private static void Facts(Action<bool, string> check)
+    {
+        ItemFactsModel facts = ItemFactsModel.Read("Peso: 7 pedras\nDano: 15–21\nVelocidade de golpe +10%\nDurabilidade: 84 / 90\nAbençoada");
+        check(facts.Figures.SequenceEqual(new ItemFigure[] { new("Dano", "15–21"), new("Velocidade de golpe", "+10%"), new("Durabilidade", "84 / 90"), new("Peso", "7 pedras") }),
+            "each number with what it is of, and the weight last");
+        check(facts.Words.SequenceEqual(new[] { "Abençoada" }), "what is no number stays a word");
+
+        facts = ItemFactsModel.Read("<basefont color=#FF0000>Força 95</basefont>\nFeita por: Aldric de Valença, o Bravo\nNível 3 de 5\n-8% de custo de mana");
+        check(facts.Figures.SequenceEqual(new ItemFigure[] { new("Força", "95") }), "a line without marks of colour");
+        check(facts.Words.SequenceEqual(new[] { "Feita por: Aldric de Valença, o Bravo", "Nível 3 de 5", "-8% de custo de mana" }), "what does not end in its number stays as the shard wrote it");
+        check(ItemFactsModel.Read(null) is { Figures.Count: 0, Words.Count: 0 }, "nothing told is nothing shown");
     }
 }

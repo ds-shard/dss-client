@@ -315,7 +315,7 @@ namespace GUO.Dss.Keys
 
         // --- the pointer goes along ----------------------------------------------------------------
 
-        private static Vector2 At => Where(_window, _spot).GetCenter();
+        private static Vector2 At => _window is ShardPane pane && _spot is Godot.Control control ? pane.Pressed(control) : Where(_window, _spot).GetCenter();
 
         private static void Point()
         {

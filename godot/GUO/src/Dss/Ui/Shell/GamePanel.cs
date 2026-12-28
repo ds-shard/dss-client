@@ -22,7 +22,10 @@ namespace GUO.Dss.Ui
     /// </summary>
     internal sealed partial class GamePanel : ShardPane
     {
-        private const int Wide = 980, High = 640, RailWidth = 158, Margin = 16;
+        private const int Wide = 1120, High = 664, RailWidth = 158, Margin = 16, Apart = 6;
+
+        /// <summary>What is left of the width for a page's scroll, whatever stands beside it.</summary>
+        private const int LeastSheet = 376;
 
         /// <summary>How often a page reads the world, in seconds: the client tells nobody when something changes in it.</summary>
         private const double ReadEvery = 0.25;
@@ -44,7 +47,7 @@ namespace GUO.Dss.Ui
         public static PageId? Shown => Current?._page.Id;
 
         private readonly List<RailTab> _rail = new();
-        private readonly Dictionary<PageId, (Control Body, Control Head)> _built = new();
+        private readonly Dictionary<PageId, (Control Body, Control Head, Control Beside)> _built = new();
         private readonly Stack<PageId> _trail = new();
 
         /// <summary>The pages with things made up on them (<see cref="ShardPane.Staged"/>): once, or a step back would be undone.</summary>
@@ -53,10 +56,11 @@ namespace GUO.Dss.Ui
         private PanelPage _page;
         private Label _name;
         private Button _close;
-        private Control _bodies, _heads, _side, _sheet;
+        private Control _bodies, _heads, _side, _sheet, _all;
         private HFlowContainer _hints;
         private string _hinted;
         private double _since;
+        private Vector2 _room;
 
         // --- opening and closing ------------------------------------------------------------------------
 
@@ -166,8 +170,9 @@ namespace GUO.Dss.Ui
 
         protected override IEnumerable<Control> Controls => _page.Controls.Where(control => control != null).Concat(_rail).Append(_close);
 
-        /// <summary>The rail and the page are two things: beside and under the rail is the world.</summary>
-        protected override bool Covers(Vector2 at) => _side.GetGlobalRect().HasPoint(at) || _sheet.GetGlobalRect().HasPoint(at);
+        /// <summary>The rail, the page and what stands between them are things of their own: around them is the world.</summary>
+        protected override bool Covers(Vector2 at) =>
+            _side.GetGlobalRect().HasPoint(at) || _sheet.GetGlobalRect().HasPoint(at) || _built[_page.Id].Beside?.GetGlobalRect().HasPoint(at) == true;
 
         /// <summary>In the page, and not on the rail or on the button that closes it all.</summary>
         public override Control Start => _page.Start ?? Spots.FirstOrDefault(spot => _page.Controls.Contains(spot));
@@ -231,7 +236,8 @@ namespace GUO.Dss.Ui
         {
             // No ground of its own: the rail and the page are two things that lie over the world.
             var card = new MarginContainer { Theme = Guise.Theme, MouseFilter = Control.MouseFilterEnum.Ignore };
-            HBoxContainer all = Parts.Row(6);
+            HBoxContainer all = Parts.Row(Apart);
+            _all = all;
 
             var side = new PanelContainer
             {
@@ -269,6 +275,7 @@ namespace GUO.Dss.Ui
             Vector2 room = Screen * ClientToArt;
             var size = new Vector2I(Math.Min(Wide, (int) room.X - Margin), Math.Min(High, (int) room.Y - Margin));
             card.Size = size;
+            _room = new Vector2(size.X - RailWidth - LeastSheet - 2 * Apart, size.Y);
             Turn(id);
             Compat.Point middle = Centred(size);
             Show(card, size, new Compat.Point(Remembered.Get(XKept, middle.X), Remembered.Get(YKept, middle.Y)));
@@ -281,13 +288,22 @@ namespace GUO.Dss.Ui
             _page = PanelBook.Of(id);
             if (!_built.ContainsKey(id))
             {
-                Control body = _page.Build(), head = _page.Head() ?? Parts.Gap();
-                _built[id] = (body, head);
+                Control beside = _page.Beside(_room, Scale), body = _page.Build(), head = _page.Head() ?? Parts.Gap();
+                _built[id] = (body, head, beside);
                 _bodies.AddChild(body);
                 _heads.AddChild(head);
+                if (beside != null)
+                {
+                    _all.AddChild(beside);
+                    _all.MoveChild(beside, _sheet.GetIndex());
+                }
             }
-            foreach ((PageId other, (Control body, Control head)) in _built)
+            foreach ((PageId other, (Control body, Control head, Control beside)) in _built)
+            {
                 body.Visible = head.Visible = other == id;
+                if (beside != null)
+                    beside.Visible = other == id;
+            }
             _name.Text = PanelMap.Name(id);
             foreach (RailTab tab in _rail)
                 tab.Fill(GameKeys.Map.Cap(KeyOf(PanelBook.Of(tab.Id))), tab.Id == id);

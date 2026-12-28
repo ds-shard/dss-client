@@ -56,7 +56,7 @@ namespace GUO.Dss.Ui
                     if (answers || says)
                     {
                         Box? through = control is ScrollBar ? null : WindowKeys.Scrolls(control).Select(scroll => (Box?) Place(scroll, scale)).FirstOrDefault();
-                        all.Add(new Placed(NameOf(control), Place(control, scale), through, control is BaseButton or LineEdit, parent, Words(control)));
+                        all.Add(new Placed(NameOf(control), Place(control, scale), through, control is BaseButton or LineEdit, parent, Words(control), control is IShaped));
                         parent = all.Count - 1;
                     }
                 }
@@ -120,7 +120,9 @@ namespace GUO.Dss.Ui
             }
             int lines = label.GetLineCount(), high = label.GetLineHeight();
             int seen = label.MaxLinesVisible >= 0 ? Math.Min(lines, label.MaxLinesVisible) : lines;
-            return new Written(label.Text, lines * high, seen < lines ? seen * high : label.Size.Y, dots);
+            int between = label.GetThemeConstant("line_spacing");
+            float High(int count) => count * high + (count - 1) * between;
+            return new Written(label.Text, High(lines), seen < lines ? High(seen) : label.Size.Y, dots);
         }
 
         private static bool Dots(TextServer.OverrunBehavior cut) => cut is TextServer.OverrunBehavior.TrimEllipsis

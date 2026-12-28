@@ -15,7 +15,8 @@ namespace GUO.Dss.Ui
     /// <param name="Through">The opening it is scrolled behind, or null.</param>
     /// <param name="Target">Whether the player has to hit it.</param>
     /// <param name="Parent">The place in the list of what it is a part of, or -1.</param>
-    internal sealed record Placed(string Name, Box At, Box? Through = null, bool Target = false, int Parent = -1, IReadOnlyList<Written> Words = null);
+    /// <param name="Shaped">Whether it answers only where it is seen (<see cref="IShaped"/>): then its box may lie over another's, and says nothing of its size.</param>
+    internal sealed record Placed(string Name, Box At, Box? Through = null, bool Target = false, int Parent = -1, IReadOnlyList<Written> Words = null, bool Shaped = false);
 
     /// <summary>
     /// Tells what is wrong with a page from where things are on it. <c>tools/dss_ui/run.py cards</c> asks it of
@@ -49,7 +50,7 @@ namespace GUO.Dss.Ui
 
         private static IEnumerable<string> Small(IReadOnlyList<Placed> all, float smallest) =>
             from it in all
-            where it.Target && (it.At.Width < smallest - 0.5f || it.At.Height < smallest - 0.5f)
+            where it.Target && !it.Shaped && (it.At.Width < smallest - 0.5f || it.At.Height < smallest - 0.5f)
             select $"{it.Name}: it is {it.At.Width:0}x{it.At.Height:0}, and the least to hit is {smallest:0}";
 
         private static IEnumerable<string> Overlaps(IReadOnlyList<Placed> all)
@@ -60,7 +61,7 @@ namespace GUO.Dss.Ui
                 for (int j = i + 1; j < all.Count; j++)
                 {
                     Box both = seen[i].Common(seen[j]);
-                    if (both.Width > Slack && both.Height > Slack && !IsIn(all, i, j) && !IsIn(all, j, i))
+                    if (both.Width > Slack && both.Height > Slack && !(all[i].Shaped && all[j].Shaped) && !IsIn(all, i, j) && !IsIn(all, j, i))
                         yield return $"{all[i].Name}: it overlaps {all[j].Name} by {both.Width:0}x{both.Height:0}";
                 }
         }
