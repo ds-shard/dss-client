@@ -19,8 +19,3 @@ character = "Watcher"
 account = "other"
 password = "other"
 character = "Other"
-
-[shard]
-config = '''
-field_of_view = true
-'''

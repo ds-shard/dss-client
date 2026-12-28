@@ -386,7 +386,7 @@ does a touch screen, for now. The agent's `skills` and `useskill` follow what is
 
 ## What the character sees
 
-On a shard with a field of view (dss RFC-0066, off by default there) the ground your character
+On a shard with a field of view (dss RFC-0066, on by default there) the ground your character
 does not see is dark: what is behind its back, past the few tiles it notices all around, and what
 a wall, a closed door or a hill hides. The shard tells the client how wide one sees and sends
 nobody whom the character does not see. The client only darkens the ground (`Dss/Sight/`), fades

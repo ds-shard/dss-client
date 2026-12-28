@@ -89,13 +89,27 @@ class Explorer:
 
     # -- people ---------------------------------------------------------------------------
 
-    def go_to(self, name):
-        """Walk up to the one called `name`, on the side of the plaza's middle: they stand two
-        tiles apart, and only the nearest one answers."""
+    def look_for(self, name):
+        """The one called `name`, once in sight: who stands behind one is not on the client (dss
+        RFC-0066), so it turns until it sees them."""
         def there():
             return next((m for m in self.uo.mobiles() if m.name.startswith(name)), None)
 
-        who = self.t.wait_until(there, 10, f"{name} is not in sight")
+        def looks():
+            for way in ("north", "east", "south", "west"):
+                if who := there():
+                    return who
+                if self.uo.direction.lower() != way:
+                    self.uo.call(f"walk {way}")  # turns, for it looks elsewhere
+                    time.sleep(0.2)  # whom it sees now
+            return there()
+
+        return self.t.wait_until(looks, 20, f"{name} is not in sight")
+
+    def go_to(self, name):
+        """Walk up to the one called `name`, on the side of the plaza's middle: they stand two
+        tiles apart, and only the nearest one answers."""
+        who = self.look_for(name)
         before = (who.x, who.y + (1 if who.y < self.middle[1] else -1))
         if tuple(self.uo.xy) != before:
             self.uo.gotoexact(*before).wait(timeout=10)
