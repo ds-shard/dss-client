@@ -655,8 +655,9 @@ namespace GUO.Input.Gamepad
                 Clear();
                 Centred("Set controls", UoTheme.Heading, 2);
                 Centred("Keep Classic defaults, or press X for Layered quick-access bars.", UoTheme.Ink, 1, true);
-                Prompt(new[] { (PadAction.Confirm, "Classic setup"), (PadAction.WindowMenu, "Layered preset"), (PadAction.Cancel, "Not now") });
-                VisibleText = "Set controls\nClassic setup\nLayered preset\nNot now";
+                string leave = OS.HasFeature("mobile") ? "Not now" : "Not now (Esc)"; // dss: Dss/Keys/PadWizardExit
+                Prompt(new[] { (PadAction.Confirm, "Classic setup"), (PadAction.WindowMenu, "Layered preset"), (PadAction.Cancel, leave) });
+                VisibleText = "Set controls\nClassic setup\nLayered preset\n" + leave;
                 GlyphCount = CountGlyphs(_col);
                 Layout();
             }

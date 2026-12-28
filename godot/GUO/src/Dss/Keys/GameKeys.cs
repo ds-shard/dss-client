@@ -171,6 +171,8 @@ namespace GUO.Dss.Keys
         /// </summary>
         public static bool HandleInput(InputEvent e)
         {
+            if (PadWizardExit.HandleInput(e))
+                return true;
             // Whoever clicks has left the keyboard's place in a window: Enter is for the chat again.
             if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left or MouseButton.Right })
                 WindowKeys.Leave();
