@@ -166,7 +166,7 @@ namespace GUO.Dss.ShardUi
 
     /// <summary>
     /// Builds and updates Godot controls for a shard <see cref="UiTree"/>, including live countdown
-    /// ticks. Shared between standalone <see cref="ShardWindow"/>s and the embedded Labyrinth page.
+    /// ticks, on a <see cref="ShardWindow"/>.
     /// </summary>
     internal sealed class UiTreeView
     {

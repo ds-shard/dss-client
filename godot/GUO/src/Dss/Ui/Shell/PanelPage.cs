@@ -66,6 +66,15 @@ namespace GUO.Dss.Ui
         /// </summary>
         public virtual Control Beside(Vector2 room, int scale) => null;
 
+        /// <summary>
+        /// Whether it is written in an open <see cref="Kit.Book"/> and not on a scroll. What goes over both of its
+        /// pages, as its head and all it is made of, is then a <see cref="Spread"/>.
+        /// </summary>
+        public virtual bool InBook => false;
+
+        /// <summary>The bookmarks of its book, for the parts it has; or null.</summary>
+        public virtual PartTabs Marks() => null;
+
         /// <summary>What stands beside its name at the top, such as the search and the order; or null.</summary>
         public virtual Control Head() => null;
 

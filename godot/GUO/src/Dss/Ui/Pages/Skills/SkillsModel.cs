@@ -8,10 +8,10 @@ using GUO.Dss.Ui.Kit;
 
 namespace GUO.Dss.Ui
 {
-    /// <summary>A domain entry for the left column of the skills page.</summary>
-    internal readonly record struct SkillDomainItem(int? Domain, string Name, int Count, bool Selected)
+    /// <summary>A domain with its skills under it, as a chapter of the book: its name and how many there are stay when it is shut.</summary>
+    internal sealed record SkillChapter(int Domain, string Name, bool Open, IReadOnlyList<SkillRowItem> Rows)
     {
-        public string ReadOut => $"{Name} | {Count}";
+        public string ReadOut => $"{Name} | {Rows.Count}";
     }
 
     /// <summary>A row in the skills list: value, optional secondary base/effective note, lock state and hierarchy indent.</summary>
@@ -69,6 +69,9 @@ namespace GUO.Dss.Ui
 
         private SkillBook _book = new();
 
+        /// <summary>The chapters the player opened or shut. The character's own begin open and the catalog's shut, for that one has hundreds.</summary>
+        private readonly HashSet<(bool Mine, int Domain)> _turned = new();
+
         public SkillBook Book => _book;
 
         /// <summary>Whether the server negotiated <c>skills_ext</c> (false triggers classic fallback view).</summary>
@@ -77,50 +80,57 @@ namespace GUO.Dss.Ui
         /// <summary>Whether both the catalog and character states have arrived.</summary>
         public bool Ready => SkillsExtOn && _book.Hash != 0 && _book.HasStates;
 
-        /// <summary>Current view filter ("Minhas skills" vs full catalog, search, domain, layer, attr, difficulty).</summary>
+        /// <summary>Current view filter ("Minhas skills" vs full catalog, search, layer, attr, difficulty).</summary>
         public SkillFilter Filter { get; set; } = new(Mine: true);
 
         /// <summary>Selected skill ID, or null when nothing is selected.</summary>
         public ushort? Picked { get; set; }
 
-        /// <summary>Whether any narrowing filter (domain, layer, attribute, difficulty) is active.</summary>
-        public bool HasFilters => Filter.Domain != null || Filter.Layer != null || Filter.Attr != null || Filter.Difficulty != null;
+        /// <summary>Whether any narrowing filter (layer, attribute, difficulty) is active.</summary>
+        public bool HasFilters => Filter.Layer != null || Filter.Attr != null || Filter.Difficulty != null;
 
         /// <summary>Updates the model from the live shard skill sheet.</summary>
         public void Update(SkillBook book, bool skillsExtOn)
         {
             _book = book ?? new SkillBook();
             SkillsExtOn = skillsExtOn;
-            if (Filter.Domain >= _book.Domains.Count)
-                Filter = Filter with { Domain = null };
         }
 
         /// <summary>Clears the active search text.</summary>
         public void ClearSearch() => Filter = Filter with { Text = "" };
 
-        /// <summary>Clears domain, layer, attribute and difficulty filters.</summary>
-        public void ClearFilters() => Filter = Filter with { Domain = null, Layer = null, Attr = null, Difficulty = null };
+        /// <summary>Clears layer, attribute and difficulty filters.</summary>
+        public void ClearFilters() => Filter = Filter with { Layer = null, Attr = null, Difficulty = null };
 
-        /// <summary>Domain rows with counts for all skills matching the rest of the current filter.</summary>
-        public IReadOnlyList<SkillDomainItem> Domains()
+        /// <summary>Goes to the character's own skills or to the catalog, on the chapter of the picked one.</summary>
+        public void Show(bool mine, ushort? skill = null)
         {
-            if (!Ready)
-                return Array.Empty<SkillDomainItem>();
-
-            List<SkillDef> anywhere = _book.Find(Filter with { Domain = null });
-            var items = new List<SkillDomainItem>(_book.Domains.Count + 1)
-            {
-                new(null, "Todos os domínios", anywhere.Count, Filter.Domain == null),
-            };
-            for (int i = 0; i < _book.Domains.Count; i++)
-            {
-                int domain = i;
-                items.Add(new SkillDomainItem(domain, _book.Domains[i].Name, anywhere.Count(skill => skill.Domain == domain), Filter.Domain == domain));
-            }
-            return items;
+            Filter = Filter with { Mine = mine };
+            if (skill != null)
+                Picked = skill;
+            Rows();
+            if (Picked is ushort id && _book.Skill(id) is { } picked && !IsOpen(picked.Domain))
+                Turn(picked.Domain);
         }
 
-        /// <summary>Visible skill rows matching the current filter, keeping <see cref="Picked"/> valid.</summary>
+        /// <summary>Opens a chapter, or shuts it.</summary>
+        public void Turn(int domain)
+        {
+            if (!_turned.Remove((Filter.Mine, domain)))
+                _turned.Add((Filter.Mine, domain));
+        }
+
+        /// <summary>What one looks for is never behind a shut chapter.</summary>
+        private bool IsOpen(int domain) =>
+            Filter.Text.Length > 0 || HasFilters || Filter.Mine != _turned.Contains((Filter.Mine, domain));
+
+        /// <summary>The domains that have a skill to show, in the catalog's order.</summary>
+        public IReadOnlyList<SkillChapter> Chapters() => Rows()
+            .GroupBy(row => _book.Skill(row.Id).Domain)
+            .Select(domain => new SkillChapter(domain.Key, _book.Domains[domain.Key].Name, IsOpen(domain.Key), domain.ToList()))
+            .ToList();
+
+        /// <summary>The skills matching the current filter, domain by domain, keeping <see cref="Picked"/> valid.</summary>
         public IReadOnlyList<SkillRowItem> Rows()
         {
             if (!Ready)
@@ -129,7 +139,7 @@ namespace GUO.Dss.Ui
                 return Array.Empty<SkillRowItem>();
             }
 
-            List<SkillDef> found = _book.Find(Filter);
+            List<SkillDef> found = _book.Find(Filter).OrderBy(skill => skill.Domain).ToList();
             if (Picked is not ushort old || found.All(skill => skill.Id != old))
                 Picked = found.Count > 0 ? found[0].Id : null;
 
@@ -198,17 +208,6 @@ namespace GUO.Dss.Ui
                 Math.Max(0, allHeirs.Count - HeirsShown));
         }
 
-        /// <summary>Summary line showing domain and skill count.</summary>
-        public string SummaryText(int count)
-        {
-            if (!Ready)
-                return "";
-            string many = Words.Count(count, "skill", "skills");
-            return Filter.Domain is int domain && domain >= 0 && domain < _book.Domains.Count
-                ? $"{_book.Domains[domain].Name}: {many}"
-                : many;
-        }
-
         /// <summary>Heading and guidance shown when the list has nothing to display.</summary>
         public (string Head, string Why) EmptyText()
         {
@@ -216,10 +215,8 @@ namespace GUO.Dss.Ui
                 return ("Este servidor usa as skills clássicas.", "Abra a janela de sempre para ver e ajustar suas skills.");
             if (!Ready)
                 return ("As skills ainda estão chegando...", "Aguardando o catálogo e o seu progresso do servidor.");
-            if (Filter with { Domain = null } != new SkillFilter(Mine: true))
+            if (Filter != new SkillFilter(Mine: true))
                 return ("Nenhuma skill encontrada.", "Ajuste a busca ou os filtros para ver outras skills.");
-            if (Filter.Domain is int domain && domain >= 0 && domain < _book.Domains.Count)
-                return ($"Você ainda não praticou {_book.Domains[domain].Name}.", "O Catálogo mostra todas as skills deste domínio.");
             return ("Você ainda não praticou nenhuma skill.", "Faça algo no mundo para despertar uma skill, ou abra o Catálogo.");
         }
 
@@ -321,6 +318,7 @@ namespace GUO.Dss.Ui
             SkillsExtOn = true;
             Filter = new SkillFilter(Mine: true);
             Picked = 0;
+            _turned.Clear();
         }
     }
 }

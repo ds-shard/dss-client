@@ -44,7 +44,7 @@ namespace GUO.Dss.Ui
         public static PageId? Shown => Current?._page.Id;
 
         private readonly List<RailTab> _rail = new();
-        private readonly Dictionary<PageId, (Control Body, Control Head, Control Beside)> _built = new();
+        private readonly Dictionary<PageId, (Control Body, Control Head, Control Beside, Control Marks)> _built = new();
         private readonly Stack<PageId> _trail = new();
 
         /// <summary>The pages with things made up on them (<see cref="ShardPane.Staged"/>): once, or a step back would be undone.</summary>
@@ -53,7 +53,9 @@ namespace GUO.Dss.Ui
         private PanelPage _page;
         private Label _name;
         private Button _close;
-        private Control _bodies, _heads, _side, _sheet, _all;
+        private Control _bodies, _heads, _marks, _side, _all;
+        private PanelContainer _sheet;
+        private StyleBox _book;
         private HFlowContainer _hints;
         private VBoxContainer _always;
         private string _hinted;
@@ -168,9 +170,9 @@ namespace GUO.Dss.Ui
 
         protected override IEnumerable<Control> Controls => _page.Controls.Where(control => control != null).Concat(_rail).Append(_close);
 
-        /// <summary>The rail, the page and what stands between them are things of their own: around them is the world.</summary>
+        /// <summary>The rail, the page, its bookmarks and what stands between them are things of their own: around them is the world.</summary>
         protected override bool Covers(Vector2 at) =>
-            _side.GetGlobalRect().HasPoint(at) || _sheet.GetGlobalRect().HasPoint(at) || _built[_page.Id].Beside?.GetGlobalRect().HasPoint(at) == true;
+            new[] { _side, _sheet, _built[_page.Id].Beside, _built[_page.Id].Marks }.Any(part => part?.GetGlobalRect().HasPoint(at) == true);
 
         /// <summary>In the page, and not on the rail or on the button that closes it all.</summary>
         public override Control Start => _page.Start ?? Spots.FirstOrDefault(spot => _page.Controls.Contains(spot));
@@ -268,7 +270,14 @@ namespace GUO.Dss.Ui
             page.AddChild(_hints = Parts.Grid(12));
             var sheet = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
             sheet.AddChild(page);
-            all.AddChild(sheet);
+            // The book lies over the feet of its bookmarks.
+            VBoxContainer over = Parts.Column(-2);
+            _marks = new MarginContainer { MouseFilter = Control.MouseFilterEnum.Ignore, CustomMinimumSize = new Vector2(0, Book.MarkHeight) };
+            _marks.AddThemeConstantOverride("margin_left", 48);
+            over.AddChild(_marks);
+            sheet.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
+            over.AddChild(sheet);
+            all.AddChild(over);
             _sheet = sheet;
             card.AddChild(all);
 
@@ -288,22 +297,37 @@ namespace GUO.Dss.Ui
             _page = PanelBook.Of(id);
             if (!_built.ContainsKey(id))
             {
-                Control beside = _page.Beside(_room - new Vector2(_page.SheetWidth, 0), Scale), body = _page.Build(), head = _page.Head() ?? Parts.Gap();
-                _built[id] = (body, head, beside);
+                Control beside = _page.Beside(_room - new Vector2(_page.SheetWidth, 0), Scale), body = _page.Build(), head = _page.Head() ?? Parts.Gap(), marks = _page.Marks();
+                _built[id] = (body, head, beside, marks);
                 _bodies.AddChild(body);
                 _heads.AddChild(head);
                 if (beside != null)
                 {
                     _all.AddChild(beside);
-                    _all.MoveChild(beside, _sheet.GetIndex());
+                    _all.MoveChild(beside, _sheet.GetParent().GetIndex());
+                }
+                if (marks != null)
+                {
+                    marks.AddThemeConstantOverride("separation", 6);
+                    _marks.AddChild(marks);
                 }
             }
-            foreach ((PageId other, (Control body, Control head, Control beside)) in _built)
+            foreach ((PageId other, (Control body, Control head, Control beside, Control marks)) in _built)
             {
                 body.Visible = head.Visible = other == id;
                 if (beside != null)
                     beside.Visible = other == id;
+                if (marks != null)
+                    marks.Visible = other == id;
             }
+            _marks.Visible = _built[id].Marks != null;
+            if (_page.InBook)
+                _sheet.AddThemeStyleboxOverride("panel", _book ??= Book.Sheet(new Vector2I((int) _room.X + Apart, (int) _room.Y - Book.MarkHeight + 2)));
+            else
+                _sheet.RemoveThemeStyleboxOverride("panel");
+            // The keys of a book stand under its left page, clear of the fold.
+            _hints.SizeFlagsHorizontal = _page.InBook ? Control.SizeFlags.ShrinkBegin : Control.SizeFlags.ExpandFill;
+            _hints.CustomMinimumSize = new Vector2(_page.InBook ? (_room.X + Apart) / 2 - Book.Gutter - _book.ContentMarginLeft : 0, 0);
             _name.Text = PanelMap.Name(id);
             foreach (RailTab tab in _rail)
                 tab.Fill(GameKeys.Map.Cap(KeyOf(PanelBook.Of(tab.Id))), tab.Id == id);

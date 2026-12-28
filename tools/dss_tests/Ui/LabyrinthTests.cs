@@ -3,6 +3,7 @@
 using GUO.Dss.Keys;
 using GUO.Dss.ShardUi;
 using GUO.Dss.Ui;
+using GUO.Dss.Ui.Kit;
 
 namespace DssTests.Ui;
 
@@ -100,11 +101,41 @@ internal static class LabyrinthTests
         // Malformed updates.
         check(model.OnMalformed(5) == 5 && model.State == LabyrinthLoadState.Error && model.OpenWindow == null, "malformed update moves to error and returns window to close");
 
+        Leaves(check);
+
         // Sample trees are valid UiTrees, with epitaphs exercising the empty case.
         check(LabyrinthModel.SampleTree(LabyrinthTab.Hour) != null
             && LabyrinthModel.SampleTree(LabyrinthTab.Progress) != null
             && LabyrinthModel.SampleTree(LabyrinthTab.Bestiary) != null
             && LabyrinthModel.SampleTree(LabyrinthTab.Tales) != null
             && LabyrinthModel.SampleTree(LabyrinthTab.Epitaphs) == null, "sample trees validate and include an empty tab");
+    }
+
+    /// <summary>How a shard window lies on the two pages of the book.</summary>
+    private static void Leaves(Action<bool, string> check)
+    {
+        var leaf = new LabyrinthLeafModel();
+        leaf.Read(null);
+        check(leaf.Entries.Count == 0 && leaf.Entry == null && leaf.Notes.Count == 0, "nothing sent is nothing written");
+
+        leaf.Read(LabyrinthModel.SampleTree(LabyrinthTab.Bestiary));
+        check(leaf.Entries.Select(entry => entry.Name).SequenceEqual(new[] { "Goblin das Cinzas", "Morcego do Poço" }), "the first column of a table is the list");
+        check(leaf.Entry.Facts.Count == 6 && leaf.Entry.Facts[1] == ("Vida", new LeafCell("48")), "the other columns are said of the picked line, each under its head");
+        check(leaf.Pager?.Held[2].Id == 93 && leaf.Notes.Count == 0, "the buttons that turn the table are no note");
+        check(LabyrinthLeafModel.Line(leaf.Entry) == new RowText("Goblin das Cinzas", "Grau 3"), "a word as short as a grade stands beside the name");
+
+        leaf.Pick(1);
+        leaf.Read(LabyrinthModel.SampleTree(LabyrinthTab.Bestiary));
+        check(leaf.Entry.Name == "Morcego do Poço", "the picked line stays picked when the shard sends the table again");
+        leaf.Read(LabyrinthModel.SampleTree(LabyrinthTab.Progress));
+        check(leaf.Picked == 0 && leaf.Entry.Name == "Goblin das Cinzas", "with another table the first line is picked");
+        check(leaf.Entry.Facts[2].Cell.Far == 0.85f && LabyrinthLeafModel.Line(leaf.Entry).Far == 0.85f, "a bar in a table is how full something is");
+        check(leaf.Notes.Count == 6 && LabyrinthLeafModel.Gauge(leaf.Notes[0]) is ("Nível 7", { Far: 0.7f }), "what is no table is a note, and a bar with its words a gauge");
+        check(leaf.Notes.All(note => note.Id != 40), "buttons that go where the bookmarks go are left out");
+
+        leaf.Read(LabyrinthModel.SampleTree(LabyrinthTab.Hour));
+        check(leaf.Entries.Count == 0 && leaf.Notes.Count == 5, "a window without a table is all notes, its button too");
+        leaf.Read(LabyrinthModel.SampleTree(LabyrinthTab.Tales));
+        check(LabyrinthLeafModel.Line(leaf.Entry).Said == "", "a long second column does not stand beside the name");
     }
 }

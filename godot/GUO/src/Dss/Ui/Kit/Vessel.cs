@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using System;
-using System.Collections.Generic;
 using Godot;
 using GUO.Dss.Text;
 using GUO.Input.Touch;
@@ -58,7 +57,7 @@ namespace GUO.Dss.Ui.Kit
             if (kind == VesselKind.Corpse)
                 _skull = Skull();
             else
-                _picture = Grown(_shape, size);
+                _picture = Grown.Picture(_shape.Gump, new(_shape.Own.X, _shape.Across, Array.Empty<(int, int)>()), new(_shape.Own.Y, _shape.Down, _shape.Left), size);
 
             int wide = size.X - 2 * _shape.Side;
             Put(Lid = Parts.Row(6), _shape.Name.From, _shape.Name.High, kind == VesselKind.Corpse ? wide - 130 : wide);
@@ -121,53 +120,6 @@ namespace GUO.Dss.Ui.Kit
             // A little darker inside, for the things in it to stand out.
             if (_picture != null)
                 DrawRect(new Rect2(_shape.Side - 3, _shape.Top + 2, Size.X - 2 * _shape.Side + 6, Size.Y - _shape.Top - _shape.Foot - 4), Deep);
-        }
-
-        /// <summary>The picture with its plain parts repeated until it is as large as asked, or null without the client's art.</summary>
-        private static Texture2D Grown(Shape shape, Vector2I size)
-        {
-            if (UoTheme.GumpImage(shape.Gump) is not { } own || own.GetSize() != shape.Own || own.GetFormat() != Image.Format.Rgba8)
-                return null;
-            int[] across = Axis(shape.Own.X, shape.Across, Array.Empty<(int, int)>(), size.X), down = Axis(shape.Own.Y, shape.Down, shape.Left, size.Y);
-            byte[] from = own.GetData(), to = new byte[across.Length * down.Length * 4];
-            int at = 0;
-            foreach (int y in down)
-                foreach (int x in across)
-                {
-                    Array.Copy(from, (y * shape.Own.X + x) * 4, to, at, 4);
-                    at += 4;
-                }
-            return ImageTexture.CreateFromImage(Image.CreateFromData(across.Length, down.Length, false, Image.Format.Rgba8, to));
-        }
-
-        /// <summary>Which of its own lines is drawn at each line of the larger picture. A run is drawn there and back, so no seam is seen.</summary>
-        private static int[] Axis(int own, (int From, int To)[] runs, (int From, int To)[] without, int size)
-        {
-            var lines = new List<int>();
-            int more = size - own, next = 0;
-            foreach ((int from, int to) in without)
-                more += to - from;
-            more = Math.Max(0, more);
-            for (int run = 0; run < runs.Length; run++)
-            {
-                (int from, int to) = runs[run];
-                Own(to);
-                int share = more / runs.Length + (run < more % runs.Length ? 1 : 0), length = to - from;
-                for (int i = 0; i < share; i++)
-                {
-                    int step = i % (2 * length);
-                    lines.Add(step < length ? to - 1 - step : from + step - length);
-                }
-            }
-            Own(own);
-            return lines.ToArray();
-
-            void Own(int until)
-            {
-                for (; next < until; next++)
-                    if (!Array.Exists(without, gone => next >= gone.From && next < gone.To))
-                        lines.Add(next);
-            }
         }
 
         /// <summary>The skull and the bones of the coffin, without its wood.</summary>

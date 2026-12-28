@@ -1,12 +1,12 @@
 # Labyrinth (`Labirinto`)
 
 The Labyrinth page of [the panel](../client.md#the-panel) shows the shard's five Labyrinth windows
-as embedded sub-tabs instead of separate floating cards. With `--no-panel`, the classic standalone
+as the bookmarks of one open book instead of separate floating cards. With `--no-panel`, the classic standalone
 shard windows open instead.
 
-## Sub-tabs and keys
+## Bookmarks and keys
 
-| Sub-tab | Wire window | Request word | Key |
+| Bookmark | Wire window | Request word | Key |
 | :--- | :--- | :--- | :--- |
 | **Hora** | `1` | `[labirinto` | `L` |
 | **Progresso** | `2` | `[progresso` | `U` or `V` |
@@ -14,23 +14,27 @@ shard windows open instead.
 | **Epitáfios** | `4` | `[epitafios` | — |
 | **Boatos** | `5` | `[boatos` | `N` |
 
-Pressing the key of a different sub-tab switches to it instead of closing the panel. Pressing the
-key of the sub-tab already shown closes the panel.
+Pressing the key of a different bookmark switches to it instead of closing the panel. Pressing the
+key of the one already open closes the panel.
 
 ## What the player sees
 
-- **Live shard content** (`UiTree`): countdowns tick automatically, progress bars and multi-column
-  tables render on parchment (scrolling horizontally when a table is wider than the panel), and
-  in-tree buttons (such as pagination or links to other Labyrinth windows) talk directly to the
-  server.
+- **A table is a list and an entry.** The shard sends tables, as the bestiary's with its seven columns, and
+  they are too wide for a page. The first column is the list on the left page, with the grade beside each
+  name; the others are on the right page, a line for each, for the one that is picked. **Voltar** and
+  **Avançar** under the list turn the table when the shard has more of it.
+- **What is no table** stands over the list (level, soul power, falls), or on the right page when there is no
+  list, as the hours of the portals. The left page then says what the part is about. Countdowns tick and
+  bars have their numbers on them.
+- **Buttons** talk directly to the server. A row of them that only goes where the bookmarks go is left out.
 - **Empty state:** for a fresh explorer, the shard answers `[bestiario`, `[epitafios`, and `[boatos`
   with a system message instead of opening a window. After a brief loading state, the page shows an
   empty-state message and an **Atualizar** button so it never spins indefinitely.
 - **History and refresh:** the **←** and **→** buttons in the header step back and forward across
-  visited sub-tabs, and **Atualizar** (`F5`) requests the current sub-tab again.
+  the parts already seen, and **Atualizar** (`F5`) requests the open one again.
 
 ## Keyboard
 
-Every control works by mouse and by keyboard: arrow keys move between the header, sub-tabs, and
-embedded buttons; **Enter** clicks the focused control; **F5** refreshes; **Backspace** steps back
-to the previous sub-tab; and **Escape** steps back through sub-tab history before closing the panel.
+Every control works by mouse and by keyboard: arrow keys move between the bookmarks, the header, and the
+list, and standing on a line shows its entry; **Enter** clicks the focused control; **F5** refreshes;
+**Backspace** steps back to the part seen before; and **Escape** does that too before closing the panel.

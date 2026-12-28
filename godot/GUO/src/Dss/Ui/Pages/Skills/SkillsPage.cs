@@ -16,29 +16,29 @@ using GUO.Input.Touch;
 namespace GUO.Dss.Ui
 {
     /// <summary>
-    /// The shard's skills (dss RFC-0046) inside the panel: "Minhas skills" vs full catalog search and
-    /// filters, domain counts, trunk/specialty hierarchy, base vs effective values, lock state, and
-    /// usable-skill activation. Falls back cleanly to the classic skills gump when <c>skills_ext</c> is off.
+    /// The shard's skills (dss RFC-0046) inside the panel: an open book with "Minhas skills" and the full
+    /// catalog as its bookmarks, a chapter for each domain on the left page, and on the right what there is
+    /// to say of the picked skill and to do with it. Falls back cleanly to the classic skills gump when <c>skills_ext</c> is off.
     /// </summary>
     internal sealed partial class SkillsPage : PanelPage
     {
+        private const int FilterWidth = 106;
+
         private static readonly Color UpInk = new("245e1e"), DownInk = new("8a5a14"),
             OwnBar = new("7a4e12"), LentBar = new("a8946a"), EmptyBar = new("1c1812", 0.18f),
             PickedBg = new("e0b050", 0.55f), HoverBg = new("e0b050", 0.25f), RuleBg = new("5c554a", 0.35f);
 
         private readonly SkillsModel _model = new();
-        private readonly List<DomainLine> _domainRows = new();
-        private readonly List<SkillLine> _skillRows = new();
+        private readonly List<ChapterPart> _chapters = new();
 
         private PartTabs _tabs;
         private LineEdit _search;
         private HBoxContainer _filterBar;
         private Button _layerBtn, _attrBtn, _diffBtn, _useBtn, _learnBtn, _classicBtn;
-        private Label _countLabel, _emptyHead, _emptyWhy;
-        private ScrollContainer _domainScroll, _skillScroll, _aboutScroll;
-        private VBoxContainer _domainList, _skillList, _aboutList, _emptyBox;
-        private PanelContainer _domainSheet, _detailSheet;
-        private HBoxContainer _columns;
+        private Label _emptyHead, _emptyWhy;
+        private ScrollContainer _skillScroll, _aboutScroll;
+        private VBoxContainer _skillList, _aboutList, _emptyBox;
+        private VBoxContainer _detail;
         private string _detailKey;
 
         public SkillsPage() : base(PageId.Skills) { }
@@ -53,6 +53,13 @@ namespace GUO.Dss.Ui
                 GameActions.OpenSkills(world);
         }
 
+        /// <summary>The chapters on the page and the skills under the open ones, as one reads them.</summary>
+        private IEnumerable<Button> Lines => _chapters.Where(chapter => chapter.Visible).SelectMany(chapter => chapter.Lines);
+
+        private IEnumerable<SkillLine> SkillRows => Lines.OfType<SkillLine>();
+
+        public override bool InBook => true;
+
         public override LineEdit Search => _model.SkillsExtOn ? _search : null;
 
         public override IEnumerable<Control> Controls
@@ -66,12 +73,9 @@ namespace GUO.Dss.Ui
                 if (_layerBtn != null && _model.SkillsExtOn) yield return _layerBtn;
                 if (_attrBtn != null && _model.SkillsExtOn) yield return _attrBtn;
                 if (_diffBtn != null && _model.SkillsExtOn) yield return _diffBtn;
-                if (_domainScroll != null && _model.SkillsExtOn) yield return _domainScroll.GetVScrollBar();
-                foreach (DomainLine row in _domainRows)
-                    yield return row;
                 if (_skillScroll != null && _model.SkillsExtOn) yield return _skillScroll.GetVScrollBar();
-                foreach (SkillLine row in _skillRows)
-                    yield return row;
+                foreach (Button line in Lines)
+                    yield return line;
                 if (_aboutScroll != null && _model.SkillsExtOn) yield return _aboutScroll.GetVScrollBar();
                 if (_useBtn != null) yield return _useBtn;
                 if (_learnBtn != null) yield return _learnBtn;
@@ -82,36 +86,26 @@ namespace GUO.Dss.Ui
         public override Control Start =>
             !_model.SkillsExtOn
                 ? _classicBtn
-                : (Control) _skillRows.FirstOrDefault(row => row.Visible && row.SkillId == _model.Picked)
-                    ?? (Control) _skillRows.FirstOrDefault(row => row.Visible)
+                : (Control) PickedRow
                     ?? (Control) _tabs?.Tabs.FirstOrDefault(tab => !tab.Disabled)
                     ?? _search;
+
+        /// <summary>The line of the picked skill, or the first there is when its chapter is shut.</summary>
+        private Button PickedRow => SkillRows.FirstOrDefault(row => row.SkillId == _model.Picked) ?? Lines.FirstOrDefault();
 
         public override Control Toward(Control from, int dx, int dy)
         {
             if (!_model.SkillsExtOn)
                 return null;
-            Control picked = _skillRows.FirstOrDefault(row => row.Visible && row.SkillId == _model.Picked)
-                ?? _skillRows.FirstOrDefault(row => row.Visible);
-            if (from is SkillLine)
+            if (from is SkillLine or ChapterLine)
             {
-                if (dx < 0)
-                    return _domainRows.FirstOrDefault(row => row.Visible && row.Domain == _model.Filter.Domain)
-                        ?? _domainRows.FirstOrDefault(row => row.Visible);
                 if (dx > 0)
                     return _useBtn is { Visible: true, Disabled: false } ? _useBtn : _learnBtn is { Visible: true, Disabled: false } ? _learnBtn : from;
-                if (dy > 0 && from == _skillRows.LastOrDefault(row => row.Visible))
+                if (dy > 0 && from == Lines.LastOrDefault())
                     return from;
             }
-            if (from is DomainLine)
-            {
-                if (dx > 0 && picked != null)
-                    return picked;
-                if (dy > 0 && from == _domainRows.LastOrDefault(row => row.Visible))
-                    return from;
-            }
-            if (dx < 0 && (from == _useBtn || from == _learnBtn) && picked != null)
-                return picked;
+            if (dx < 0 && (from == _useBtn || from == _learnBtn))
+                return PickedRow;
             return null;
         }
 
@@ -135,8 +129,6 @@ namespace GUO.Dss.Ui
                     yield return ("Enter", "Abrir");
                     yield break;
                 }
-                yield return ("Enter", "Escolher");
-                yield return ("← →", "Trocar coluna");
                 if (Usable() != null)
                     yield return ("Shift+1 a 0", "Pôr na barra");
             }
@@ -150,91 +142,68 @@ namespace GUO.Dss.Ui
         private SkillDef Usable() =>
             _model.Picked is ushort id && _model.Book.Skill(id) is { } skill && _model.Book.CanUse(skill) ? skill : null;
 
-        public override Control Head()
+        public override PartTabs Marks()
         {
-            HBoxContainer head = Parts.Row(8);
-            _tabs = new PartTabs(new[] { "Minhas skills", "Catálogo" }, index => SwitchMode(index == 0));
+            _tabs = Book.Marks(new PartTabs(new[] { "Minhas skills", "Catálogo" }, index => SwitchMode(index == 0)));
             _tabs.Open(_model.Filter.Mine ? 0 : 1);
-            head.AddChild(_tabs);
-
-            _search = Parts.Search(_model.Filter.Text, OnSearch, "Procurar...");
-            head.AddChild(_search);
-            return head;
+            return _tabs;
         }
+
+        public override Control Head() =>
+            new Spread(Parts.Gap(), _search = Parts.Search(_model.Filter.Text, OnSearch, "Procurar..."));
 
         public override Control Build()
         {
-            _domainRows.Clear();
-            _skillRows.Clear();
+            _chapters.Clear();
             _detailKey = null;
 
-            VBoxContainer page = Parts.Column(6);
+            // The left page: what narrows the list, and the list.
+            VBoxContainer left = Parts.Column(6);
+            _filterBar = Parts.Row(3);
+            _layerBtn = Parts.Tip(Parts.Press("", () => UpdateFilter(_model.Filter with { Layer = SkillWords.Next(_model.Filter.Layer) }), FilterWidth), "Troncos, especialidades ou todos");
+            _attrBtn = Parts.Tip(Parts.Press("", () => UpdateFilter(_model.Filter with { Attr = SkillWords.Next(_model.Filter.Attr) }), FilterWidth), "Só as skills de um atributo");
+            _diffBtn = Parts.Tip(Parts.Press("", () => UpdateFilter(_model.Filter with { Difficulty = SkillWords.Next(_model.Filter.Difficulty) }), FilterWidth), "Só as skills de uma dificuldade");
+            foreach (Button filter in new[] { _layerBtn, _attrBtn, _diffBtn })
+            {
+                filter.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                _filterBar.AddChild(filter);
+            }
+            left.AddChild(_filterBar);
 
-            // Narrowing filters and count on the stone header strip.
-            _filterBar = Parts.Row(6);
-            _layerBtn = Parts.Press("", () => UpdateFilter(_model.Filter with { Layer = SkillWords.Next(_model.Filter.Layer) }));
-            _attrBtn = Parts.Press("", () => UpdateFilter(_model.Filter with { Attr = SkillWords.Next(_model.Filter.Attr) }));
-            _diffBtn = Parts.Press("", () => UpdateFilter(_model.Filter with { Difficulty = SkillWords.Next(_model.Filter.Difficulty) }));
-            _countLabel = Parts.Text("", UoTheme.Ink);
-            _countLabel.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            _countLabel.HorizontalAlignment = HorizontalAlignment.Right;
-            _filterBar.AddChild(_layerBtn);
-            _filterBar.AddChild(_attrBtn);
-            _filterBar.AddChild(_diffBtn);
-            _filterBar.AddChild(_countLabel);
-            page.AddChild(_filterBar);
-
-            // Three parchment sheets: domains, skill list, selected skill detail + actions.
-            _columns = Parts.Row(8);
-            _columns.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
-
-            _domainList = Parts.Column(0);
-            _domainScroll = Parts.Scroll(_domainList);
-            _domainSheet = Parts.Sheet(_domainScroll, width: 228);
-            _columns.AddChild(_domainSheet);
-
-            VBoxContainer middle = Parts.Column(4);
-            middle.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
-            _skillList = Parts.Column(0);
+            _skillList = Parts.Column(4);
             _skillScroll = Parts.Scroll(_skillList);
-            middle.AddChild(_skillScroll);
+            left.AddChild(_skillScroll);
 
             _emptyBox = Parts.Empty(" ", " ");
             _emptyBox.Visible = false;
             _emptyHead = (Label) _emptyBox.GetChild(0);
+            _emptyHead.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             _emptyWhy = (Label) _emptyBox.GetChild(1);
             _classicBtn = Parts.Press("Abrir janela de sempre", () => ClassicWindows.Open(this), 220);
             _classicBtn.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
             _classicBtn.Visible = false;
             _emptyBox.AddChild(_classicBtn);
-            middle.AddChild(_emptyBox);
-            _columns.AddChild(Parts.Sheet(middle));
+            left.AddChild(_emptyBox);
 
-            VBoxContainer right = Parts.Column(6);
-            right.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
-            var aboutPad = new MarginContainer { MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-            aboutPad.AddThemeConstantOverride("margin_left", 4);
-            aboutPad.AddThemeConstantOverride("margin_right", 8);
+            // The right page: the picked skill, and what one does with it at its foot.
+            _detail = Parts.Column(6);
             _aboutList = Parts.Column(4);
-            aboutPad.AddChild(_aboutList);
-            _aboutScroll = Parts.Scroll(aboutPad);
-            right.AddChild(_aboutScroll);
+            _aboutScroll = Parts.Scroll(_aboutList);
+            _detail.AddChild(_aboutScroll);
 
+            HBoxContainer does = Parts.Row(6);
             _useBtn = Parts.Press("Usar skill", UseSelected);
             _useBtn.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             _useBtn.Visible = false;
-            right.AddChild(_useBtn);
+            does.AddChild(_useBtn);
 
             _learnBtn = Parts.Press("", ToggleLearnSelected);
             _learnBtn.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             _learnBtn.Visible = false;
-            right.AddChild(_learnBtn);
+            does.AddChild(_learnBtn);
+            _detail.AddChild(does);
 
-            _detailSheet = Parts.Sheet(right, width: 242);
-            _columns.AddChild(_detailSheet);
-
-            page.AddChild(_columns);
-            return page;
+            return new Spread(left, _detail);
         }
 
         public override void Read(World world)
@@ -264,15 +233,16 @@ namespace GUO.Dss.Ui
         {
             if (PanelBook.Of(PageId.Skills) is not SkillsPage page)
                 return;
-            page._model.Filter = new SkillFilter(Mine: SkillSheet.Book.State(id).IsMine);
-            page._model.Picked = id;
+            page._model.Update(SkillSheet.Book, SkillSheet.On);
+            page._model.Filter = new SkillFilter();
+            page._model.Show(SkillSheet.Book.State(id).IsMine, id);
             GamePanel.Open(PageId.Skills);
             // A panel that just opened takes a few frames to find how high its list is.
             Client.Game.GetTree().CreateTimer(0.1).Timeout += () =>
             {
-                if (page._skillScroll is not { } scroll || page._skillRows.FirstOrDefault(row => row.Visible && row.SkillId == id) is not { } line)
+                if (page._skillScroll is not { } scroll || page.SkillRows.FirstOrDefault(row => row.SkillId == id) is not { } line)
                     return;
-                float top = line.Position.Y, bottom = top + line.Size.Y;
+                float top = line.GlobalPosition.Y - page._skillList.GlobalPosition.Y, bottom = top + line.Size.Y;
                 if (top < scroll.ScrollVertical || bottom > scroll.ScrollVertical + scroll.Size.Y)
                     scroll.ScrollVertical = (int) (top - (scroll.Size.Y - line.Size.Y) / 2f);
             };
@@ -287,8 +257,7 @@ namespace GUO.Dss.Ui
             _tabs.Visible = extOn;
             _search.Visible = extOn;
             _filterBar.Visible = extOn;
-            _domainSheet.Visible = extOn;
-            _detailSheet.Visible = extOn;
+            _detail.Visible = extOn;
 
             if (!extOn)
             {
@@ -304,21 +273,13 @@ namespace GUO.Dss.Ui
             _tabs.Open(_model.Filter.Mine ? 0 : 1);
             if (_search.Text != _model.Filter.Text)
                 _search.Text = _model.Filter.Text;
-            _layerBtn.Text = SkillWords.Of(_model.Filter.Layer);
-            _attrBtn.Text = SkillWords.Of(_model.Filter.Attr);
-            _diffBtn.Text = SkillWords.Of(_model.Filter.Difficulty);
+            // A filter that is off says what it is of, and one that is on what it lets through.
+            _layerBtn.Text = _model.Filter.Layer == null ? "Tipo" : SkillWords.Of(_model.Filter.Layer);
+            _attrBtn.Text = _model.Filter.Attr == null ? "Atributo" : SkillWords.Of(_model.Filter.Attr);
+            _diffBtn.Text = _model.Filter.Difficulty == null ? "Dificuldade" : SkillWords.Of(_model.Filter.Difficulty);
 
-            IReadOnlyList<SkillDomainItem> domains = _model.Domains();
-            Parts.Fill(_domainList, _domainRows, domains,
-                () => new DomainLine(SelectDomain),
-                (row, item) => row.Fill(item));
-
-            IReadOnlyList<SkillRowItem> rows = _model.Rows();
-            string countText = _model.SummaryText(rows.Count);
-            if (_countLabel.Text != countText)
-                _countLabel.Text = countText;
-
-            bool empty = rows.Count == 0;
+            IReadOnlyList<SkillChapter> chapters = _model.Chapters();
+            bool empty = chapters.Count == 0;
             _skillScroll.Visible = !empty;
             _emptyBox.Visible = empty;
             _classicBtn.Visible = false;
@@ -328,12 +289,7 @@ namespace GUO.Dss.Ui
                 _emptyHead.Text = head;
                 _emptyWhy.Text = why;
             }
-            else
-            {
-                Parts.Fill(_skillList, _skillRows, rows,
-                    () => new SkillLine(SelectSkill),
-                    (row, item) => row.Fill(item));
-            }
+            Parts.Fill(_skillList, _chapters, chapters, () => new ChapterPart(TurnChapter, SelectSkill), (part, chapter) => part.Fill(chapter));
 
             FillDetail(_model.Detail());
         }
@@ -367,7 +323,7 @@ namespace GUO.Dss.Ui
 
             Parts.Clear(_aboutList);
 
-            Label name = GameFont.Heading(detail.Skill.Name);
+            Label name = GameFont.Name(detail.Skill.Name);
             name.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             name.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             name.CustomMinimumSize = new Vector2(1, 0);
@@ -378,8 +334,8 @@ namespace GUO.Dss.Ui
             _aboutList.AddChild(new HSeparator { MouseFilter = Control.MouseFilterEnum.Ignore });
 
             HBoxContainer worthRow = Parts.Row(6);
-            Label bigWorth = GameFont.Heading(detail.WorthText);
-            bigWorth.AddThemeColorOverride("font_color", UoTheme.Heading);
+            Label bigWorth = GameFont.Name(detail.WorthText);
+            bigWorth.AddThemeColorOverride("font_color", UoTheme.Ink);
             worthRow.AddChild(bigWorth);
             worthRow.AddChild(Parts.Gap());
             Label lockBadge = Parts.Text($"{SkillsModel.LockSymbol(detail.Lock)} {detail.LockText}", LockColor(detail.Lock));
@@ -446,25 +402,22 @@ namespace GUO.Dss.Ui
 
         public override void Closed()
         {
-            _domainRows.Clear();
-            _skillRows.Clear();
+            _chapters.Clear();
             _detailKey = null;
             _tabs = null;
             _search = null;
             _filterBar = null;
             _layerBtn = _attrBtn = _diffBtn = _useBtn = _learnBtn = _classicBtn = null;
-            _countLabel = _emptyHead = _emptyWhy = null;
-            _domainScroll = _skillScroll = _aboutScroll = null;
-            _domainList = _skillList = _aboutList = _emptyBox = null;
-            _domainSheet = _detailSheet = null;
-            _columns = null;
+            _emptyHead = _emptyWhy = null;
+            _skillScroll = _aboutScroll = null;
+            _skillList = _aboutList = _emptyBox = _detail = null;
         }
 
         // --- player actions --------------------------------------------------------------------------
 
         private void SwitchMode(bool mine)
         {
-            _model.Filter = _model.Filter with { Mine = mine };
+            _model.Show(mine);
             if (_skillScroll != null)
                 _skillScroll.ScrollVertical = 0;
             Fill();
@@ -488,14 +441,10 @@ namespace GUO.Dss.Ui
             Fill();
         }
 
-        private void SelectDomain(int? domain)
+        private void TurnChapter(int domain)
         {
-            _model.Filter = _model.Filter with { Domain = domain };
-            if (_skillScroll != null)
-                _skillScroll.ScrollVertical = 0;
+            _model.Turn(domain);
             Fill();
-            if (WindowKeys.Pressing)
-                GamePanel.ToThePage();
         }
 
         private void SelectSkill(ushort id)
@@ -533,49 +482,83 @@ namespace GUO.Dss.Ui
 
         // --- custom parchment rows -------------------------------------------------------------------
 
-        private sealed partial class DomainLine : Button, IReadOut
+        /// <summary>A domain and, while it is open, its skills.</summary>
+        private sealed partial class ChapterPart : VBoxContainer
         {
-            private const int Height = 24, Pad = 5, CountWidth = 34;
-            private readonly Action<int?> _onPick;
-            private SkillDomainItem _item;
-            private bool _has;
+            private readonly Action<ushort> _onPick;
+            private readonly ChapterLine _head;
+            private readonly VBoxContainer _list = Parts.Column(0);
+            private readonly List<SkillLine> _rows = new();
 
-            public int? Domain => _item.Domain;
-            public string ReadOut => _item.ReadOut;
-
-            public DomainLine(Action<int?> onPick)
+            public ChapterPart(Action<int> onTurn, Action<ushort> onPick)
             {
                 _onPick = onPick;
+                MouseFilter = MouseFilterEnum.Ignore;
+                SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                AddThemeConstantOverride("separation", 0);
+                AddChild(_head = new ChapterLine(onTurn));
+                AddChild(_list);
+            }
+
+            public IEnumerable<Button> Lines => _list.Visible ? _rows.Where(row => row.Visible).Prepend<Button>(_head) : new Button[] { _head };
+
+            public void Fill(SkillChapter chapter)
+            {
+                _head.Fill(chapter);
+                _list.Visible = chapter.Open;
+                // The rows of a shut chapter are made when it opens.
+                if (chapter.Open)
+                    Parts.Fill(_list, _rows, chapter.Rows, () => new SkillLine(_onPick), (row, item) => row.Fill(item));
+            }
+        }
+
+        /// <summary>The name of a chapter in red, with how many skills it has. A press opens it or shuts it.</summary>
+        private sealed partial class ChapterLine : Button, IReadOut
+        {
+            private const int Height = 26, Pad = 6, Arrow = 14, Letters = 16;
+            private (int Domain, string Name, int Count, bool Open, string ReadOut) _item;
+
+            public string ReadOut => _item.ReadOut ?? "";
+
+            public ChapterLine(Action<int> onTurn)
+            {
                 CustomMinimumSize = new Vector2(0, Height);
                 SizeFlagsHorizontal = SizeFlags.ExpandFill;
                 FocusMode = FocusModeEnum.None;
                 foreach (string state in new[] { "normal", "hover", "pressed", "hover_pressed", "disabled", "focus" })
                     AddThemeStyleboxOverride(state, new StyleBoxEmpty());
-                Pressed += () => _onPick(_item.Domain);
+                Pressed += () => onTurn(_item.Domain);
             }
 
-            public void Fill(SkillDomainItem item)
+            public void Fill(SkillChapter chapter)
             {
-                if (_has && item == _item)
+                var item = (chapter.Domain, chapter.Name, chapter.Rows.Count, chapter.Open, chapter.ReadOut);
+                if (item == _item)
                     return;
-                _has = true;
                 _item = item;
                 QueueRedraw();
             }
 
             public override void _Draw()
             {
-                if (_item.Selected || GetDrawMode() != DrawMode.Normal)
-                    DrawRect(new Rect2(Vector2.Zero, Size), _item.Selected ? PickedBg : HoverBg);
-                DrawRect(new Rect2(Pad, Size.Y - 1, Size.X - 2 * Pad, 1), RuleBg);
+                if (GetDrawMode() != DrawMode.Normal)
+                    DrawRect(new Rect2(Vector2.Zero, Size), HoverBg);
+                DrawRect(new Rect2(Pad, Size.Y - 1, Size.X - 2 * Pad, 1), Guise.Rubric with { A = 0.55f });
 
-                Font font = UoTheme.Font;
-                float line = MathF.Round((Size.Y - font.GetHeight(UoTheme.FontSize)) / 2f + font.GetAscent(UoTheme.FontSize));
-                float right = Size.X - Pad;
-                this.Write(font, new Vector2(right - CountWidth, line), _item.Count.ToString(), HorizontalAlignment.Right, CountWidth, UoTheme.FontSize, UoTheme.Muted);
-                string label = ListRow.Cut(font, _item.Name, right - CountWidth - Pad - Pad, UoTheme.FontSize);
-                this.Write(font, new Vector2(Pad, line), label, HorizontalAlignment.Left, -1, UoTheme.FontSize, UoTheme.Ink);
+                float middle = MathF.Round(Size.Y / 2f), right = Size.X - Pad;
+                DrawColoredPolygon(_item.Open
+                    ? new[] { new Vector2(Pad, middle - 2), new Vector2(Pad + 8, middle - 2), new Vector2(Pad + 4, middle + 3) }
+                    : new[] { new Vector2(Pad + 2, middle - 4), new Vector2(Pad + 7, middle), new Vector2(Pad + 2, middle + 4) }, Guise.Rubric);
+
+                Font small = UoTheme.Font, font = PlayerFont.Classic ? small : GameFont.Title.Open();
+                string count = _item.Count.ToString();
+                float wide = small.GetStringSize(count, HorizontalAlignment.Left, -1, UoTheme.FontSize).X;
+                this.Write(small, new Vector2(right - wide, Line(small, UoTheme.FontSize)), count, HorizontalAlignment.Left, -1, UoTheme.FontSize, UoTheme.Muted);
+                string name = ListRow.Cut(font, _item.Name ?? "", right - wide - Pad - Pad - Arrow, Letters);
+                this.Write(font, new Vector2(Pad + Arrow, Line(font, Letters)), name, HorizontalAlignment.Left, -1, Letters, Guise.Rubric);
             }
+
+            private float Line(Font font, int size) => MathF.Round((Size.Y - font.GetHeight(size)) / 2f + font.GetAscent(size));
         }
 
         private sealed partial class SkillLine : Button, IReadOut, IHasThing
@@ -644,7 +627,7 @@ namespace GUO.Dss.Ui
                 DrawLock(new Vector2(right - LockWidth + 2, MathF.Round(middle)), _item.Lock);
                 right -= LockWidth + 4;
 
-                float left = Pad + _item.Indent;
+                float left = Pad + 8 + _item.Indent;
                 string name = ListRow.Cut(font, _item.Name, Math.Max(0, right - left), UoTheme.FontSize);
                 this.Write(font, new Vector2(left, line), name, HorizontalAlignment.Left, -1, UoTheme.FontSize, ink);
 
