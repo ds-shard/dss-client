@@ -242,6 +242,7 @@ static class ModTests
                     "Dss.Skills.SkillWire.Subcommand" => WireCommand("Dss/Skills/SkillWire.cs"),
                     "Dss.ShardUi.UiWire.UpdateSubcommand" => WireCommand("Dss/ShardUi/UiWire.cs", "UpdateSubcommand"),
                     "Dss.Focus.ThingWire.Subcommand" => WireCommand("Dss/Focus/ThingWire.cs"),
+                    "Dss.Bim.BimWire.Subcommand" => WireCommand("Dss/Bim/BimWire.cs"),
                     var value when value.StartsWith("0x") => Convert.ToUInt16(value, 16),
                     var value => ushort.Parse(value)
                 })

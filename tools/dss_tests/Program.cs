@@ -46,14 +46,14 @@ void Check(bool condition, string message) { checks++; if (!condition) throw new
 
 // The client announces what it supports, and a new announcement forgets any earlier answer.
 {
-    Check(CapabilityHandshake.Supported == (Capability.AgentSurface | Capability.BodyScale | Capability.MiasmaGrey | Capability.UiTree | Capability.MenuText | Capability.SkillsExt),
-        "the client announces the agent surface, body scale, the miasma's grey, the shard's windows, what can be done with a thing and the shard's skills");
+    Check(CapabilityHandshake.Supported == (Capability.AgentSurface | Capability.BodyScale | Capability.MiasmaGrey | Capability.UiTree | Capability.MenuText | Capability.SkillsExt | Capability.BimStructures),
+        "the client announces the agent surface, body scale, the miasma's grey, the shard's windows, what can be done with a thing, the shard's skills and BIM-lite structures");
     CapabilityHandshake.Apply(Capability.AgentSurface);
     byte[] start = CapabilityHandshake.StartAnnouncement();
-    Check(start.SequenceEqual(new byte[] { 0xBF, 0x00, 0x09, 0x4E, 0x54, 0x00, 0x00, 0x07, 0x49 }), "the announcement carries bits 0, 3, 6, 8, 9 and 10");
+    Check(start.SequenceEqual(new byte[] { 0xBF, 0x00, 0x09, 0x4E, 0x54, 0x00, 0x00, 0x0F, 0x49 }), "the announcement carries bits 0, 3, 6, 8, 9, 10 and 11");
     Check(!CapabilityHandshake.Answered, "a new announcement forgets the last answer");
     start = CapabilityHandshake.StartAnnouncement(Capability.UiTree);
-    Check(start.SequenceEqual(new byte[] { 0xBF, 0x00, 0x09, 0x4E, 0x54, 0x00, 0x00, 0x07, 0x48 }), "what the player switched off is not announced");
+    Check(start.SequenceEqual(new byte[] { 0xBF, 0x00, 0x09, 0x4E, 0x54, 0x00, 0x00, 0x0F, 0x48 }), "what the player switched off is not announced");
     CapabilityHandshake.Apply(CapabilityHandshake.Supported);
     Check(!CapabilityHandshake.Has(Capability.UiTree) && CapabilityHandshake.Has(Capability.BodyScale), "nor accepted, whatever the shard answers");
     CapabilityHandshake.StartAnnouncement();
@@ -109,7 +109,7 @@ foreach (int payloadLength in new[] { 0, 3, 5 })
     Check(CapabilityHandshake.Describe(Capability.None) == "none", "describe none");
     Check(CapabilityHandshake.Describe(Capability.BodyScale) == "body_scale", "describe body_scale");
     Check(CapabilityHandshake.Describe(Capability.MiasmaGrey) == "miasma_grey", "describe miasma_grey");
-    Check(CapabilityHandshake.Describe(Capability.UiTree | Capability.AgentSurface | Capability.MenuText | (Capability) (1u << 11)) == "ui_tree,agent_surface,menu_text,bit11",
+    Check(CapabilityHandshake.Describe(Capability.UiTree | Capability.AgentSurface | Capability.MenuText | Capability.BimStructures | (Capability) (1u << 12)) == "ui_tree,agent_surface,menu_text,bim_structures,bit12",
         "describe names bits and falls back to bitN");
 }
 
@@ -752,5 +752,76 @@ foreach (byte sent in new byte[] { 0, 1 })
 foreach (Type tests in typeof(DssTests.Ui.PanelTests).Assembly.GetTypes()
     .Where(type => type.Namespace == "DssTests.Ui" && type.Name.EndsWith("Tests")).OrderBy(type => type.Name))
     tests.GetMethod("Run").Invoke(null, new object[] { (Action<bool, string>) Check });
+
+// BIM-lite 0xBF 0x4E5B wire codec, projection table and authoritative cutaway store (RFC-0065 §5).
+{
+    Check(GUO.Dss.Bim.BimProjectionTable.TryGet(1, out var stone) && stone.Name == "ext_stone_wall" && !stone.IsRoof, "projection.toml assembly 1 is ext_stone_wall");
+    Check(GUO.Dss.Bim.BimProjectionTable.TryGet(2, out var timber) && timber.Name == "int_timber_partition", "projection.toml assembly 2 is int_timber_partition");
+    Check(GUO.Dss.Bim.BimProjectionTable.TryGet(3, out var roof) && roof.IsRoof, "projection.toml assembly 3 is timber_roof");
+    Check(GUO.Dss.Bim.BimProjectionTable.ClassifyJunction(0b0101) == GUO.Dss.Bim.BimJunctionKind.I, "N+S is an I junction");
+    Check(GUO.Dss.Bim.BimProjectionTable.ClassifyJunction(0b0011) == GUO.Dss.Bim.BimJunctionKind.L, "N+E is an L junction");
+    Check(GUO.Dss.Bim.BimProjectionTable.ClassifyJunction(0b0111) == GUO.Dss.Bim.BimJunctionKind.T, "N+E+S is a T junction");
+    Check(GUO.Dss.Bim.BimProjectionTable.ClassifyJunction(0b1111) == GUO.Dss.Bim.BimJunctionKind.X, "N+E+S+W is an X junction");
+
+    // Golden PortalState payload matching uo-protocol bim_structures_0xbf_4e5b_all_variants_roundtrip.
+    byte[] portalPayload = new byte[] { 0x02, 0x80, 0x00, 0x00, 0x01, 0x80, 0x00, 0x00, 0x0A, 0x00 };
+    var pr = new GUO.IO.StackDataReader(portalPayload);
+    Check(GUO.Dss.Bim.BimWire.TryRead(ref pr, out var portalMsg)
+        && portalMsg.Kind == GUO.Dss.Bim.BimMessageKind.PortalState
+        && portalMsg.StructureSerial == 0x80000001u
+        && portalMsg.PortalSerial == 0x8000000Au
+        && portalMsg.PortalState == GUO.Dss.Bim.BimPortalState.Open,
+        "decodes golden 0xBF 0x4E5B PortalState vector");
+
+    var store = new GUO.Dss.Bim.BimStructureStore();
+    var snap = new GUO.Dss.Bim.BimWireMessage
+    {
+        Kind = GUO.Dss.Bim.BimMessageKind.Snapshot,
+        StructureSerial = 0x80000001u,
+        Facet = 1,
+        OriginX = 1000,
+        OriginY = 1000,
+        OriginZ = 0,
+        Rotation = 0,
+        Cells = new List<GUO.Dss.Bim.BimCell>
+        {
+            new GUO.Dss.Bim.BimCell(0x80000002u, 0, 4000, 4000, 4020, 4016, 0, GUO.Dss.Bim.BimEnclosure.Indoor, true, 7)
+        },
+        Walls = new List<GUO.Dss.Bim.BimWall>
+        {
+            new GUO.Dss.Bim.BimWall(0x80000004u, 0, 4000, 4000, 4020, 4000, 250, 3000, 1, 2400, 2400)
+        },
+        Portals = new List<GUO.Dss.Bim.BimPortal>
+        {
+            new GUO.Dss.Bim.BimPortal(0x8000000Au, 0x80000004u, 4, 4, 0, 2100, GUO.Dss.Bim.BimPortalKind.Door, GUO.Dss.Bim.BimPortalState.Closed)
+        }
+    };
+    Check(store.Apply(snap) && store.Count == 1, "stores BIM snapshot");
+    Check(store.TryGetCutawayGroupAt(1, 1001, 1001, out uint sid, out ushort cg) && sid == 0x80000001u && cg == 7, "resolves authoritative cutaway_group");
+    Check(store.Apply(portalMsg), "applies PortalState delta");
+    Check(store.TryGet(0x80000001u, out var st), "portal delta lookup by structure serial");
+    Check(st.Portals[0x8000000Au].State == GUO.Dss.Bim.BimPortalState.Open, "PortalState delta updates portal state");
+    Check(store.Apply(new GUO.Dss.Bim.BimWireMessage
+    {
+        Kind = GUO.Dss.Bim.BimMessageKind.WallBreach,
+        StructureSerial = 0x80000001u,
+        WallSerial = 0x80000004u,
+        WallHp = 0,
+        Breach = new GUO.Dss.Bim.BimPortal(0x8000000Fu, 0x80000004u, 10, 6, 0, 2000, GUO.Dss.Bim.BimPortalKind.Breach, GUO.Dss.Bim.BimPortalState.Open)
+    }) && st.Walls[0x80000004u].Hp == 0 && st.Portals.ContainsKey(0x8000000Fu), "applies WallBreach delta");
+    Check(store.Apply(new GUO.Dss.Bim.BimWireMessage
+    {
+        Kind = GUO.Dss.Bim.BimMessageKind.WallRepaired,
+        StructureSerial = 0x80000001u,
+        WallSerial = 0x80000004u,
+        WallHp = 2400,
+        RemovedBreaches = new List<uint> { 0x8000000Fu }
+    }) && st.Walls[0x80000004u].Hp == 2400 && !st.Portals.ContainsKey(0x8000000Fu), "applies WallRepaired delta");
+    Check(store.Apply(new GUO.Dss.Bim.BimWireMessage
+    {
+        Kind = GUO.Dss.Bim.BimMessageKind.StructureRemoved,
+        StructureSerial = 0x80000001u
+    }) && store.Count == 0, "applies StructureRemoved delta");
+}
 
 Console.WriteLine($"dss_tests: {checks} checks passed");

@@ -5045,6 +5045,11 @@ namespace GUO.Network
 
                     break;
 
+                case Dss.Bim.BimWire.Subcommand: // dss RFC-0065 BIM-lite structures
+                    Dss.Bim.BimWire.OnPacket(ref p);
+
+                    break;
+
                 case Dss.ShardUi.UiWire.UpdateSubcommand: // dss-client #40
                     Dss.ShardUi.ShardWindows.OnUpdate(world, ref p);
 

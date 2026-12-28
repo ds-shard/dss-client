@@ -34,7 +34,8 @@ namespace GUO.Dss.Capabilities
         /// be done with a thing in `Dss/Focus/` and the shard's skills in `Dss/Skills/` (#52).
         /// </summary>
         public const Capability Supported = Capability.AgentSurface | Capability.BodyScale
-            | Capability.MiasmaGrey | Capability.UiTree | Capability.MenuText | Capability.SkillsExt;
+            | Capability.MiasmaGrey | Capability.UiTree | Capability.MenuText | Capability.SkillsExt
+            | Capability.BimStructures;
 
         /// <summary>Bits announced on this connection: the supported ones the player did not switch off.</summary>
         public static Capability Announced { get; private set; } = Supported;
@@ -147,6 +148,7 @@ namespace GUO.Dss.Capabilities
                 Capability.BodyScale => "body_scale",
                 Capability.MiasmaGrey => "miasma_grey",
                 Capability.MenuText => "menu_text",
+                Capability.BimStructures => "bim_structures",
                 _ => null
             };
     }
