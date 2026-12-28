@@ -3,6 +3,7 @@
 
 using System.Collections.Generic;
 using GUO.Dss.Bim;
+using GUO.Dss.Map;
 using GUO.Compat;
 using GUO.Renderer;
 
@@ -12,6 +13,66 @@ internal partial class GameScene
 {
     private readonly List<BimDrawCommand> _bimDrawCommands = new();
     private readonly List<BimAtmosphereOverlay> _bimAtmosphereOverlays = new();
+    private Godot.CanvasLayer _dssMapLayer;
+    private DssMapControl _dssMapControl;
+
+    private void EnsureDssMapMounted()
+    {
+        if (_dssMapControl != null && Godot.GodotObject.IsInstanceValid(_dssMapControl))
+        {
+            return;
+        }
+        if (Godot.Engine.GetMainLoop() is not Godot.SceneTree tree || tree.Root == null)
+        {
+            return;
+        }
+        _dssMapLayer = new Godot.CanvasLayer
+        {
+            Name = "DssMapLayer",
+            Layer = 20
+        };
+        _dssMapControl = new DssMapControl();
+        _dssMapLayer.AddChild(_dssMapControl);
+        tree.Root.AddChild(_dssMapLayer);
+    }
+
+    private void UpdateDssMapOverlay()
+    {
+        if (!_world.InGame || _world.Player == null)
+        {
+            return;
+        }
+        EnsureDssMapMounted();
+        if (_dssMapControl != null && Godot.GodotObject.IsInstanceValid(_dssMapControl))
+        {
+            _dssMapControl.SyncFromGame(
+                (byte) _world.MapIndex,
+                _world.Player.X,
+                _world.Player.Y,
+                _world.Player.Z,
+                (byte) ((byte) _world.Player.Direction & 0x07),
+                BimStructureStore.Shared);
+        }
+    }
+
+    private void ToggleDssMap()
+    {
+        EnsureDssMapMounted();
+        if (_dssMapControl != null && Godot.GodotObject.IsInstanceValid(_dssMapControl))
+        {
+            _dssMapControl.ToggleFullscreen();
+        }
+    }
+
+    private void DisposeDssMap()
+    {
+        if (_dssMapLayer != null && Godot.GodotObject.IsInstanceValid(_dssMapLayer))
+        {
+            _dssMapLayer.QueueFree();
+        }
+        _dssMapLayer = null;
+        _dssMapControl = null;
+    }
 
     private void DrawBimStructures(UltimaBatcher2D batcher)
     {

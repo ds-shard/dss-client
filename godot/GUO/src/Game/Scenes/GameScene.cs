@@ -129,6 +129,8 @@ namespace GUO.Game.Scenes
             _world.CommandManager.Register("translate", args => Localization.JournalTranslationCommand.Run(_world, args));
             // PORT DEVIATION (GUO): the -water command opens the live Water panel (owner request 2026-11-21).
             _world.CommandManager.Register("water", _ => GUO.Game.UI.Gumps.WaterQuickGump.Toggle(_world));
+            // PORT DEVIATION (GUO): native Godot dss map toggle (-map / M key).
+            _world.CommandManager.Register("map", _ => ToggleDssMap());
 
             WorldViewportGump viewport = new WorldViewportGump(_world, this);
             UIManager.Add(viewport, false);
@@ -312,6 +314,7 @@ namespace GUO.Game.Scenes
             ReleaseSpeedWeather(); // PORT DEVIATION (GUO): ADR-0048 lifetime.
             _overview?.Dispose(); _overview = null; _wasOverview = false; // PORT DEVIATION (GUO): ADR-0045
             ReleaseWorldView();
+            DisposeDssMap(); // PORT DEVIATION (GUO): release native DssMapControl layer
             CameraPadGump.Reset();
             ResetAmbientParticles(); // PORT DEVIATION (GUO): ADR-0042 resource lifetime
             ReleaseSpeedClouds(); // PORT DEVIATION (GUO): free above-cloud material and canvas item
@@ -1028,6 +1031,7 @@ namespace GUO.Game.Scenes
             }
 
             _useItemQueue.Update();
+            UpdateDssMapOverlay(); // PORT DEVIATION (GUO): sync native DssMapControl minimap/overlay
 
             if (!UIManager.IsMouseOverWorld)
             {
