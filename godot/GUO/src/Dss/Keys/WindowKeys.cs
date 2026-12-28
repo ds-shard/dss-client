@@ -251,10 +251,19 @@ namespace GUO.Dss.Keys
         }
 
         /// <summary>The things in the window as one reads them: by lines, from left to right.</summary>
-        private static List<object> InOrder() => Spots(_window)
-            .OrderBy(s => MathF.Round(Where(_window, s).GetCenter().Y / (12 * Scale)))
-            .ThenBy(s => Where(_window, s).Position.X)
-            .ToList();
+        private static List<object> InOrder()
+        {
+            List<object> spots = Spots(_window).ToList();
+            return WalkModel.InOrder(Boxes(spots), spots.ConvertAll(s => Opening(_window as ShardPane, s as Godot.Control)), Scale).ConvertAll(i => spots[i]);
+        }
+
+        /// <summary>Where what a control is scrolled in is, in device pixels; null for one that does not scroll.</summary>
+        internal static Box? Opening(ShardPane pane, Godot.Control spot) =>
+            spot != null && Scrolls(spot).LastOrDefault() is { } scroll ? Box(pane.Where(scroll)) : null;
+
+        private static List<Box> Boxes(List<object> spots) => spots.ConvertAll(s => Box(Where(_window, s)));
+
+        internal static Box Box(Rect2 place) => new(place.Position.X, place.Position.Y, place.End.X, place.End.Y);
 
         private static bool Along(int by)
         {
@@ -273,21 +282,13 @@ namespace GUO.Dss.Keys
                 Stand(told);
                 return true;
             }
-            Vector2 from = Where(_window, _spot).GetCenter();
-            object best = null;
-            float least = float.MaxValue;
-            foreach (object spot in Spots(_window))
-            {
-                Vector2 way = Where(_window, spot).GetCenter() - from;
-                float along = way.X * dx + way.Y * dy, aside = Math.Abs(way.X * dy) + Math.Abs(way.Y * dx);
-                if (spot == _spot || along < 1f)
-                    continue;
-                float far = along + aside * 2.5f;
-                if (far < least)
-                    (best, least) = (spot, far);
-            }
-            if (best != null)
-                Stand(best);
+            List<object> spots = Spots(_window).ToList();
+            int from = spots.IndexOf(_spot);
+            if (from < 0)
+                return Along(1); // what it stood on is gone since the last frame
+            int best = WalkModel.Nearest(Boxes(spots), from, dx, dy);
+            if (best >= 0)
+                Stand(spots[best]);
             else
                 Wheel(dy > 0 ? MouseButton.WheelDown : dy < 0 ? MouseButton.WheelUp : MouseButton.None);
             return true;
@@ -297,12 +298,19 @@ namespace GUO.Dss.Keys
         {
             _spot = spot;
             if (spot is Godot.Control control)
-                for (Node held = control; held != null; held = held.GetParent())
-                    if (held is ScrollContainer scroll)
-                        scroll.EnsureControlVisible(control);
+                foreach (ScrollContainer scroll in Scrolls(control))
+                    scroll.EnsureControlVisible(control);
             (_window as ShardPane)?.Stood(spot as Godot.Control);
             if (spot != null)
                 Point();
+        }
+
+        /// <summary>What a control is scrolled in, the nearest first.</summary>
+        internal static IEnumerable<ScrollContainer> Scrolls(Node control)
+        {
+            for (Node held = control.GetParent(); held != null; held = held.GetParent())
+                if (held is ScrollContainer scroll)
+                    yield return scroll;
         }
 
         // --- the pointer goes along ----------------------------------------------------------------

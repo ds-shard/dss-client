@@ -37,7 +37,7 @@ friction note at the top of the issue/PR draft:
 
 1. **Current loop:** exact click/key/drag count and mouse-to-key travel in today's client, naming
    the existing Dss page/window and files you would extend (check `docs/dss/ui/` and the open
-   issues #94–#100 first).
+   issues #95–#100 first).
 2. **Target loop:** exact target interaction in modern-retro terms (for example one-key transfer,
    hover comparison, Esc/Back order, one focusable control per action). State what the shard
    actually sends; if a new packet/capability is needed, stop and open a `ds-shard/dss` issue.
@@ -66,8 +66,8 @@ friction note at the top of the issue/PR draft:
      `--size 3840x2160`, `--size 1280x800` and `--size 1024x600` where layout is affected.
    - **Open the PNGs** (cards and play) and check: no cut/overlapping/off-frame text or controls,
      crisp whole-pixel scaling, readable contrast, visible focus/selection, untouched orbs/focus
-     card/hotbar, and `--classic` still works. Until #94 lands, these checks are manual; do not
-     build a competing checker.
+     card/hotbar, and `--classic` still works. `cards` fails by itself on the cut, overlapping and
+     off-frame ones and on what the keyboard misses; do not build a competing checker.
    - `tools/dss_ui` uses `UO_CLIENT_DATA`, `DSS_GODOT`, `DSS_XVFB_RUN` and `DSS_UI_RUNS`; it finds
      the Godot pinned by the launchers rather than assuming `godot` is on `PATH`.
 4. **Audit like a player:** walk the loop mouse-only and keyboard/gamepad-only back to walking;

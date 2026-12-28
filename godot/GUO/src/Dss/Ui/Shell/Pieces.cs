@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using System.Collections.Generic;
-using System.Linq;
 using Godot;
 using GUO.Dss.ShardUi;
 using GUO.Dss.Text;
@@ -18,7 +17,9 @@ namespace GUO.Dss.Ui
     {
         private const string Whole = "À noite, vovô Kowalsky vê o ímã cair no pé do pinguim queixoso e o vovô põe açúcar no chá de tâmaras.";
 
-        protected override IEnumerable<Control> Controls => Enumerable.Empty<Control>();
+        private readonly List<Control> _controls = new();
+
+        protected override IEnumerable<Control> Controls => _controls;
 
         protected override void CloseByPlayer() => Remove();
 
@@ -47,17 +48,18 @@ namespace GUO.Dss.Ui
             letters.AddChild(new HSeparator());
             var tabs = new PartTabs(new[] { "Tudo", "Fala", "Sistema" }, _ => { });
             tabs.Open(0);
+            _controls.AddRange(tabs.Tabs);
             letters.AddChild(tabs);
             HBoxContainer buttons = Parts.Row(6);
-            buttons.AddChild(Parts.Press("Confirmar", () => { }, 100));
-            buttons.AddChild(Parts.Press("Descartar", () => { }, 100, danger: true));
-            Button off = Parts.Press("Não dá", () => { }, 90);
+            buttons.AddChild(Own(Parts.Press("Confirmar", () => { }, 100)));
+            buttons.AddChild(Own(Parts.Press("Descartar", () => { }, 100, danger: true)));
+            Button off = Own(Parts.Press("Não dá", () => { }, 90));
             off.Disabled = true;
             buttons.AddChild(off);
             letters.AddChild(buttons);
-            letters.AddChild(Parts.Tick("Mostrar os nomes", true, _ => { }));
-            letters.AddChild(Parts.Search("", _ => { }));
-            letters.AddChild(Parts.Search("poção de cura", _ => { }));
+            letters.AddChild(Own(Parts.Tick("Mostrar os nomes", true, _ => { })));
+            letters.AddChild(Own(Parts.Search("", _ => { })));
+            letters.AddChild(Own(Parts.Search("poção de cura", _ => { })));
             all.AddChild(letters);
 
             VBoxContainer things = Parts.Column(6);
@@ -71,7 +73,7 @@ namespace GUO.Dss.Ui
             };
             foreach ((ItemLook look, bool picked, bool faint) in cells)
             {
-                var cell = new ItemCell();
+                ItemCell cell = Own(new ItemCell());
                 cell.Fill(look, picked, faint);
                 grid.AddChild(cell);
             }
@@ -86,7 +88,7 @@ namespace GUO.Dss.Ui
                 (new RowText("Duas linhas", "agora", "A segunda conta o que falta da primeira"), false, default),
             })
             {
-                var row = new ListRow();
+                ListRow row = Own(new ListRow());
                 row.Fill(text, picked, look: look);
                 list.AddChild(row);
             }
@@ -108,6 +110,12 @@ namespace GUO.Dss.Ui
             var size = new Vector2I(760, 500);
             card.Size = size;
             Show(card, size, Centred(size));
+        }
+
+        private T Own<T>(T control) where T : Control
+        {
+            _controls.Add(control);
+            return control;
         }
 
         private static Label Bold(string text)

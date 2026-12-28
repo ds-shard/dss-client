@@ -25,10 +25,13 @@ It is a `PanelPage`. The comments there say when each member is called; the shor
   `tools/dss_tests` can check it. `Read(world)` fills it four times a second, `Sample()` fills it with
   things made up, `Fill()` puts it on the page.
 - **`Sample()` holds the cases that look bad**: long names, no items, a hundred of them, big numbers.
+  [`run.py cards`](../../../tools/dss_ui/README.md) checks the page with them, and sees no other case.
 - **`Controls` names everything that answers to the mouse.** A press on anything else drags the panel, and
   the keyboard only goes to what is named.
 - **Controls are made once and then filled** (`Parts.Fill`): the one under the pointer must not go away
   while the player looks at it. A `Fill` with the same text costs nothing.
+- **A control that draws its own words** writes them with `this.Write(...)` (`Lettering`), not `DrawString`,
+  or nobody can tell that they are cut.
 - **All of it by mouse and all of it by keyboard.** Arrows go to the nearest control; say so in `Toward`
   where that is wrong. Enter clicks, and uses an `ItemCell`. Keys of the page's own go in `Key` and are
   told in `Hints`.

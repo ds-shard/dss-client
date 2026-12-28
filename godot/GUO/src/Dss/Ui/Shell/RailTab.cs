@@ -54,14 +54,14 @@ namespace GUO.Dss.Ui
             Color ink = _open ? UoTheme.Gold : UoTheme.Cream;
             Font font = _open && !PlayerFont.Classic ? GameFont.Bold.Open() : UoTheme.Font;
             float line = MathF.Round((Size.Y - font.GetHeight(UoTheme.FontSize)) / 2f + font.GetAscent(UoTheme.FontSize));
-            DrawString(font, new Vector2(12, line), _name, HorizontalAlignment.Left, -1, UoTheme.FontSize, ink);
+            this.Write(font, new Vector2(12, line), _name, HorizontalAlignment.Left, -1, UoTheme.FontSize, ink);
             if (_key.Length == 0)
                 return;
             float wide = MathF.Max(18, UoTheme.Font.GetStringSize(_key, HorizontalAlignment.Left, -1, 14).X + 8);
             var cap = new Rect2(Size.X - 8 - wide, MathF.Round(Size.Y / 2f) - 9, wide, 18);
             DrawRect(cap, Plate);
             float small = MathF.Round(cap.Position.Y + (18 - UoTheme.Font.GetHeight(14)) / 2f + UoTheme.Font.GetAscent(14));
-            DrawString(UoTheme.Font, new Vector2(cap.Position.X, small), _key, HorizontalAlignment.Center, wide, 14, new Color(UoTheme.Cream, 0.85f));
+            this.Write(UoTheme.Font, new Vector2(cap.Position.X, small), _key, HorizontalAlignment.Center, wide, 14, new Color(UoTheme.Cream, 0.85f));
         }
     }
 }

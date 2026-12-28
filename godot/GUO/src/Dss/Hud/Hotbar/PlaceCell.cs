@@ -88,20 +88,9 @@ namespace GUO.Dss.Hud
                 _picture = null;
             (_place, _state, _amount, _taken, _quiet, _filled) = (place, state, amount, taken, quiet, true);
             _letters = place.Kind is PlaceKind.Skill or PlaceKind.Macro ? HotbarModel.Letters(place.Name) : "";
-            _name = _letters.Length > 0 ? Short(place.Name) : "";
+            _name = _letters.Length > 0 ? ListRow.Cut(UoTheme.Font, place.Name, CustomMinimumSize.X - 4, Small) : "";
             Parts.Tip(this, quiet ? "" : HotbarModel.Tip(At, place, state, amount, taken));
             QueueRedraw();
-        }
-
-        /// <summary>As much of a name as fits under its letters.</summary>
-        private string Short(string name)
-        {
-            Font font = UoTheme.Font;
-            float room = CustomMinimumSize.X - 4;
-            for (int end = name.Length; end > 0; end--)
-                if (font.GetStringSize(name[..end], HorizontalAlignment.Left, -1, Small).X <= room)
-                    return name[..end].TrimEnd();
-            return "";
         }
 
         public override void _GuiInput(InputEvent e)
@@ -143,9 +132,9 @@ namespace GUO.Dss.Hud
             else if (_letters.Length > 0)
             {
                 Font title = PlayerFont.Classic ? font : GameFont.Title.Open();
-                DrawString(title, new Vector2(0, Size.Y - 14), _letters, HorizontalAlignment.Center, Size.X, 18, new Color(UoTheme.Gold, faint));
+                this.Write(title, new Vector2(0, Size.Y - 14), _letters, HorizontalAlignment.Center, Size.X, 18, new Color(UoTheme.Gold, faint));
                 if (!idle)
-                    DrawString(font, new Vector2(0, Size.Y - 4), _name, HorizontalAlignment.Center, Size.X, Small, UoTheme.Cream);
+                    this.Write(font, new Vector2(0, Size.Y - 4), _name, HorizontalAlignment.Center, Size.X, Small, UoTheme.Cream);
             }
 
             // The key, unless it does something else.
@@ -153,13 +142,13 @@ namespace GUO.Dss.Hud
             var key = new Rect2(1, 1, 11, 13);
             DrawRect(key, _taken ? Band : Plate);
             DrawRect(new Rect2(key.Position + new Vector2(0.5f, 0.5f), key.Size - Vector2.One), PlateEdge, filled: false, width: 1);
-            DrawString(font, new Vector2(key.Position.X, key.End.Y - 3), cap, HorizontalAlignment.Center, key.Size.X, Small, _taken ? UoTheme.Cream : UoTheme.Ink);
+            this.Write(font, new Vector2(key.Position.X, key.End.Y - 3), cap, HorizontalAlignment.Center, key.Size.X, Small, _taken ? UoTheme.Cream : UoTheme.Ink);
 
             string sign = HotbarModel.Sign(_state);
             if (sign.Length > 0)
             {
                 DrawRect(new Rect2(1, Size.Y - 14, Size.X - 2, 13), Band);
-                DrawString(font, new Vector2(1, Size.Y - 4), sign, HorizontalAlignment.Center, Size.X - 2, Small, UoTheme.Cream);
+                this.Write(font, new Vector2(1, Size.Y - 4), sign, HorizontalAlignment.Center, Size.X - 2, Small, UoTheme.Cream);
             }
             else if (_amount > 0)
             {
@@ -167,7 +156,7 @@ namespace GUO.Dss.Hud
                 float wide = font.GetStringSize(many, HorizontalAlignment.Left, -1, Number).X;
                 var at = new Vector2(Size.X - 3 - wide, Size.Y - 4);
                 DrawRect(new Rect2(at.X - 2, at.Y - 10, wide + 4, 12), Band);
-                DrawString(font, at, many, HorizontalAlignment.Left, -1, Number, UoTheme.Cream);
+                this.Write(font, at, many, HorizontalAlignment.Left, -1, Number, UoTheme.Cream);
             }
         }
     }

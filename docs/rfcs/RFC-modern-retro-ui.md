@@ -142,9 +142,9 @@ Every player-facing UI PR satisfies both evidence and guardrails:
    contract; a green build/headless pass never proves layout or feel. Record commit, viewport,
    scale, client data version/profile, mouse-only walk, keyboard/gamepad walk, and what was not
    tested. Player-visible surfaces use `tools/content_review` when its scope applies.
-5. **Automated layout/focus checks:** **#94** adds cut-text, overlap, out-of-window, target-size and
-   keyboard-reachability failures to `tools/dss_ui/run.py`; until it lands, inspect these manually
-   and do not add a competing checker.
+5. **Automated layout/focus checks:** `run.py cards` fails on cut text, overlap, a control out of its
+   window, a target too small, and what the keyboard cannot reach or leave
+   ([tools/dss_ui/README.md](../../tools/dss_ui/README.md)). Do not add a competing checker.
 
 ## 6. What is already on `main` (do not rebuild)
 
@@ -170,7 +170,7 @@ owners, not permission to fork a second module; final paths follow the owning do
 
 | Slice | Issue | State on 2026-12-28 | Primary target paths | Upstream touches |
 | :--- | :--- | :--- | :--- | :--- |
-| Feel harness | [#94](https://github.com/ds-shard/dss-client/issues/94) | `agent-ready` P1 — do first | `tools/dss_ui/run.py`, `tools/dss_ui/ui.py`, `Dss/Ui/Shell/Rehearsal.cs`, `Dss/Ui/**/` `Sample()`/`Back()`, `tools/dss_tests/Ui/` | 0 new GUO files |
+| Feel harness | [#94](https://github.com/ds-shard/dss-client/issues/94) | done | `Dss/Ui/Shell/LayoutCheck.cs`, `LayoutModel.cs`, `Dss/Keys/WalkModel.cs`, `tools/dss_tests/Ui/LayoutTests.cs` | 0 new GUO files |
 | Refused-action feedback | [#96](https://github.com/ds-shard/dss-client/issues/96) | `agent-ready` P1 | `Dss/Hud/` or `Dss/Ui/Kit/` notice model/view, existing journal/system-message hooks, `tools/dss_tests/Ui/`, `tools/dss_ui/scenes/` | prefer 0 new; if unavoidable, reuse an already-listed file and update its reason |
 | Target HUD frame | [#95](https://github.com/ds-shard/dss-client/issues/95) | `agent-ready` P1 | `Dss/Hud/` model/view built on `Dss/Ui/Kit/Meter.cs`, `Dss/Ui/Shell/UiNode.cs` or `OrbHud` attach point, `tools/dss_tests/Ui/`, `tools/dss_ui/` sample/capture | 0 new GUO files |
 | Journal actor actions | [#97](https://github.com/ds-shard/dss-client/issues/97) | `agent-ready` P2 | `Dss/Ui/Pages/Journal/JournalModel.cs`, `JournalPage.cs`, `JournalRow.cs`, `tools/dss_tests/Ui/JournalTests.cs`, `tools/dss_ui/scenes/diario.py` | 1 GUO file (`JournalManager.cs`) + `UPSTREAM_TOUCHES.md` |

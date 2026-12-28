@@ -572,9 +572,9 @@ namespace GUO.Dss.Ui
                 Font font = UoTheme.Font;
                 float line = MathF.Round((Size.Y - font.GetHeight(UoTheme.FontSize)) / 2f + font.GetAscent(UoTheme.FontSize));
                 float right = Size.X - Pad;
-                DrawString(font, new Vector2(right - CountWidth, line), _item.Count.ToString(), HorizontalAlignment.Right, CountWidth, UoTheme.FontSize, UoTheme.Muted);
+                this.Write(font, new Vector2(right - CountWidth, line), _item.Count.ToString(), HorizontalAlignment.Right, CountWidth, UoTheme.FontSize, UoTheme.Muted);
                 string label = ListRow.Cut(font, _item.Name, right - CountWidth - Pad - Pad, UoTheme.FontSize);
-                DrawString(font, new Vector2(Pad, line), label, HorizontalAlignment.Left, -1, UoTheme.FontSize, UoTheme.Ink);
+                this.Write(font, new Vector2(Pad, line), label, HorizontalAlignment.Left, -1, UoTheme.FontSize, UoTheme.Ink);
             }
         }
 
@@ -632,7 +632,7 @@ namespace GUO.Dss.Ui
                 Color ink = _item.Faint ? UoTheme.Muted : UoTheme.Ink;
 
                 float right = Size.X - Pad;
-                DrawString(font, new Vector2(right - ValueWidth, line), _item.WorthText, HorizontalAlignment.Right, ValueWidth, UoTheme.FontSize, ink);
+                this.Write(font, new Vector2(right - ValueWidth, line), _item.WorthText, HorizontalAlignment.Right, ValueWidth, UoTheme.FontSize, ink);
                 right -= ValueWidth + Pad;
 
                 var barRect = new Rect2(right - BarWidth, MathF.Round(middle) - 3, BarWidth, 6);
@@ -646,13 +646,13 @@ namespace GUO.Dss.Ui
 
                 float left = Pad + _item.Indent;
                 string name = ListRow.Cut(font, _item.Name, Math.Max(0, right - left), UoTheme.FontSize);
-                DrawString(font, new Vector2(left, line), name, HorizontalAlignment.Left, -1, UoTheme.FontSize, ink);
+                this.Write(font, new Vector2(left, line), name, HorizontalAlignment.Left, -1, UoTheme.FontSize, ink);
 
                 if (two)
                 {
                     float subLine = MathF.Round(Size.Y * 0.72f - font.GetHeight(Small) / 2f + font.GetAscent(Small));
                     string sub = ListRow.Cut(font, _item.SubText, Math.Max(0, Size.X - Pad - left), Small);
-                    DrawString(font, new Vector2(left, subLine), sub, HorizontalAlignment.Left, -1, Small, UoTheme.Muted);
+                    this.Write(font, new Vector2(left, subLine), sub, HorizontalAlignment.Left, -1, Small, UoTheme.Muted);
                 }
             }
 

@@ -143,6 +143,13 @@ namespace GUO.Dss.Ui
             }
         }
 
+        /// <summary>
+        /// From a marker of the player's own the arrow to the right goes to what removes it: on the way down
+        /// there the keyboard stands on other markers, and those of the cities are not to be removed.
+        /// </summary>
+        public override Control Toward(Control from, int dx, int dy) =>
+            dx > 0 && from is ListRow row && _markerRows.Contains(row) && !_removeButton.Disabled ? _removeButton : null;
+
         public override IEnumerable<(string Key, string Does)> Hints => _addingMarker
             ? new[] { ("Enter", "Salvar marcador"), ("Esc", "Cancelar") }
             : new[] { ("+/-", "Zoom"), ("Shift+Setas", "Mover"), ("Home", "Centralizar") };

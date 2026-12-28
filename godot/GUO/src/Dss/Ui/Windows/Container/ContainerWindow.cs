@@ -244,6 +244,8 @@ namespace GUO.Dss.Ui
             }
         }
 
+        public override LineEdit Finder => _search;
+
         public override Control Start =>
             (Control) _sourceCells.FirstOrDefault(c => c.Visible && c.Serial == _model.Source.Selected)
             ?? (Control) _sourceCells.FirstOrDefault(c => c.Visible)

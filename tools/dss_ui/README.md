@@ -12,7 +12,20 @@ python3 tools/dss_ui/run.py check                            # scripts/check.sh
 ```
 
 It ends with the pictures it made and `OK`, or with what went wrong: an error in the client's log counts.
-**Look at the pictures**; the tool cannot see text that is cut or a colour nobody can read.
+
+`cards` also says what is wrong with each page, by the name of the control, and fails:
+
+- words cut without "...", two controls over each other, a control that leaves its window or its list, and
+  something to press that is smaller than `Parts.Smallest`;
+- a control the mouse can press and `Controls` does not name; one the keyboard cannot reach, with Tab and with
+  the arrows; and one it cannot get away from;
+- Escape that does not empty the search first, or does not close the window in the end.
+
+It sees what `Sample()` shows, so a case that can look bad belongs there. `Ui/Shell/LayoutCheck.cs` measures and
+walks, `LayoutModel.cs` and `Keys/WalkModel.cs` judge. The page `quebrada` has one of every fault: when one is
+not found there, the check itself is broken and the run fails.
+
+**Look at the pictures** all the same; the tool cannot see a colour nobody can read, or that a page is ugly.
 
 | Setting | What it is |
 | :--- | :--- |
