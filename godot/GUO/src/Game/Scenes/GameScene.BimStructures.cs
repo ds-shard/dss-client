@@ -3,8 +3,8 @@
 
 using System.Collections.Generic;
 using GUO.Dss.Bim;
+using GUO.Compat;
 using GUO.Renderer;
-using Microsoft.Xna.Framework;
 
 namespace GUO.Game.Scenes;
 
