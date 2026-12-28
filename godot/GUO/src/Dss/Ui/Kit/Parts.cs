@@ -16,6 +16,9 @@ namespace GUO.Dss.Ui.Kit
     /// </summary>
     internal static class Parts
     {
+        /// <summary>The least that something to press measures either way, in art pixels: the height of a button's plate.</summary>
+        public const int Smallest = UoTheme.ButtonHeight;
+
         private const string TipMeta = "dss_tip";
 
         /// <summary>Things under each other.</summary>
@@ -244,8 +247,8 @@ namespace GUO.Dss.Ui.Kit
                 return;
             Font font = UoTheme.Font;
             float line = MathF.Round((Size.Y - font.GetHeight(14)) / 2f + font.GetAscent(14));
-            DrawString(font, new Vector2(1, line + 1), _said, HorizontalAlignment.Center, Size.X, 14, new Color(0, 0, 0, 0.7f));
-            DrawString(font, new Vector2(0, line), _said, HorizontalAlignment.Center, Size.X, 14, UoTheme.Cream);
+            this.Write(font, new Vector2(1, line + 1), _said, HorizontalAlignment.Center, Size.X, 14, new Color(0, 0, 0, 0.7f));
+            this.Write(font, new Vector2(0, line), _said, HorizontalAlignment.Center, Size.X, 14, UoTheme.Cream);
         }
     }
 

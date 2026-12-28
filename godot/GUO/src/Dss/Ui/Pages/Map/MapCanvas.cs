@@ -463,7 +463,7 @@ namespace GUO.Dss.Ui
             if (border)
                 DrawRect(rect, PillBorder, filled: false, width: 1f);
             float baseline = MathF.Round(rect.Position.Y + (rect.Size.Y - font.GetHeight(LabelSize)) * 0.5f + font.GetAscent(LabelSize));
-            DrawString(font, new Vector2(rect.Position.X + 5f, baseline), shown, HorizontalAlignment.Left, -1, LabelSize, ink);
+            this.Write(font, new Vector2(rect.Position.X + 5f, baseline), shown, HorizontalAlignment.Left, -1, LabelSize, ink);
         }
 
         private void DrawCompass()
@@ -487,7 +487,7 @@ namespace GUO.Dss.Ui
             Vector2 letterSize = font.GetStringSize("N", HorizontalAlignment.Left, -1, CompassSize);
             Vector2 letterPos = center - north * 4f;
             float baseline = MathF.Round(letterPos.Y - font.GetHeight(CompassSize) * 0.5f + font.GetAscent(CompassSize));
-            DrawString(font, new Vector2(MathF.Round(letterPos.X - letterSize.X * 0.5f), baseline), "N", HorizontalAlignment.Left, -1, CompassSize, UoTheme.Cream);
+            this.Write(font, new Vector2(MathF.Round(letterPos.X - letterSize.X * 0.5f), baseline), "N", HorizontalAlignment.Left, -1, CompassSize, UoTheme.Cream);
         }
 
         private void DrawHud()
@@ -518,8 +518,8 @@ namespace GUO.Dss.Ui
             float rightWidth = font.GetStringSize(right, HorizontalAlignment.Left, -1, LabelSize).X;
             string leftCut = ListRow.Cut(font, left, MathF.Max(40f, Size.X - rightWidth - 26f), LabelSize);
 
-            DrawString(font, new Vector2(8f, baseline), leftCut, HorizontalAlignment.Left, -1, LabelSize, UoTheme.Cream);
-            DrawString(font, new Vector2(Size.X - rightWidth - 8f, baseline), right, HorizontalAlignment.Left, -1, LabelSize,
+            this.Write(font, new Vector2(8f, baseline), leftCut, HorizontalAlignment.Left, -1, LabelSize, UoTheme.Cream);
+            this.Write(font, new Vector2(Size.X - rightWidth - 8f, baseline), right, HorizontalAlignment.Left, -1, LabelSize,
                 _model.Following ? UoTheme.Gold : new Color(UoTheme.Cream, 0.78f));
         }
 
@@ -533,7 +533,7 @@ namespace GUO.Dss.Ui
             DrawRect(rect, PillBg);
             DrawRect(rect, PillBorder, filled: false, width: 1f);
             float baseline = MathF.Round(rect.Position.Y + (h - font.GetHeight(UoTheme.FontSize)) * 0.5f + font.GetAscent(UoTheme.FontSize));
-            DrawString(font, new Vector2(rect.Position.X + 12f, baseline), message, HorizontalAlignment.Left, -1, UoTheme.FontSize, UoTheme.Cream);
+            this.Write(font, new Vector2(rect.Position.X + 12f, baseline), message, HorizontalAlignment.Left, -1, UoTheme.FontSize, UoTheme.Cream);
         }
     }
 }

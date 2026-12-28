@@ -121,6 +121,8 @@ namespace GUO.Dss.Ui
             }
         }
 
+        public override LineEdit Finder => _search;
+
         public override Control Start => First(_packCells) ?? First(_mine.Cells) ?? (Control) _search;
 
         public override Control Toward(Control from, int dx, int dy)

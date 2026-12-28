@@ -186,7 +186,7 @@ namespace GUO.Dss.Focus
         {
             Font font = UoTheme.Font;
             float line = MathF.Round((High - 2) / 2f - font.GetHeight(letters) / 2f + font.GetAscent(letters));
-            DrawString(font, new Vector2(x, line), text, HorizontalAlignment.Left, -1, letters, ink);
+            this.Write(font, new Vector2(x, line), text, HorizontalAlignment.Left, -1, letters, ink);
         }
 
         private static float CapOf(string key) => Math.Max(CapWide, MathF.Ceiling(Wide(key, Letters)) + 10);

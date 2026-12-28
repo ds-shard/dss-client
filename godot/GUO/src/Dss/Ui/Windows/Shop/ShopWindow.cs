@@ -136,6 +136,8 @@ namespace GUO.Dss.Ui
             }
         }
 
+        public override LineEdit Finder => _search;
+
         public override Control Start => _rows.FirstOrDefault(row => row.Visible)?.Line ?? (Control) _search;
 
         public override Control Toward(Control from, int dx, int dy)

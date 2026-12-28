@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """See and try the client's own windows (godot/GUO/src/Dss/Ui/) without a hand on the mouse.
 
-    python3 tools/dss_ui/run.py cards --page bolsa --scale 1,2     # drawn with sample data, no shard
+    python3 tools/dss_ui/run.py cards --page bolsa --scale 1,2     # drawn with sample data and checked, no shard
     python3 tools/dss_ui/run.py cards --watch                      # again after every change to the source
     python3 tools/dss_ui/run.py play --page bolsa --scale 1,2      # in the world of a throwaway shard
     python3 tools/dss_ui/run.py check                              # scripts/check.sh, when it is its turn
@@ -358,7 +358,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("what", choices=("cards", "play", "build", "check"))
     parser.add_argument("--page", default="", help="one name or several with commas: personagem, bolsa, skills, diario, grupo, mapa, "
-                        "labirinto, opcoes; for cards also pecas, recipiente, loja, troca, busca, barra")
+                        "labirinto, opcoes; for cards also pecas, recipiente, loja, troca, busca, barra, foco, quebrada")
     parser.add_argument("--scale", default="1,2", help="the interface's scales, with commas (default 1,2)")
     parser.add_argument("--size", help="the screen, in its own pixels (default 1280x720, and 1920x1080 from scale 1.5 on)")
     parser.add_argument("--out", type=Path, default=Path(os.environ.get("DSS_UI_RUNS") or CACHE / ROOT.name))

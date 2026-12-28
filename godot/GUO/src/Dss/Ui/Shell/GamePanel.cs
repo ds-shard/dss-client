@@ -46,6 +46,10 @@ namespace GUO.Dss.Ui
         private readonly List<RailTab> _rail = new();
         private readonly Dictionary<PageId, (Control Body, Control Head)> _built = new();
         private readonly Stack<PageId> _trail = new();
+
+        /// <summary>The pages with things made up on them (<see cref="ShardPane.Staged"/>): once, or a step back would be undone.</summary>
+        private readonly HashSet<PageId> _sampled = new();
+
         private PanelPage _page;
         private Label _name;
         private Button _close;
@@ -178,6 +182,8 @@ namespace GUO.Dss.Ui
             return dx > 0 ? Start : from;
         }
 
+        public override LineEdit Finder => _page.Search;
+
         public override void Stood(Control on)
         {
             if (on is not RailTab && on != _close)
@@ -303,7 +309,10 @@ namespace GUO.Dss.Ui
         {
             _since = 0;
             if (Staged != null)
-                _page.Sample();
+            {
+                if (_sampled.Add(_page.Id))
+                    _page.Sample();
+            }
             else if (Client.Game?.UO?.World is { InGame: true } world)
                 _page.Read(world);
             _page.Fill();

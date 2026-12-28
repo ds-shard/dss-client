@@ -122,7 +122,7 @@ namespace GUO.Dss.Ui.Kit
             if (_look.Graphic == 0)
             {
                 if (EmptyName.Length > 0)
-                    DrawString(font, new Vector2(2, MathF.Round(Size.Y / 2f) + 4), EmptyName, HorizontalAlignment.Center, Size.X - 4, 11, UoTheme.Muted);
+                    this.Write(font, new Vector2(2, MathF.Round(Size.Y / 2f) + 4), EmptyName, HorizontalAlignment.Center, Size.X - 4, 11, UoTheme.Muted);
                 return;
             }
             if (_picture != null)
@@ -141,7 +141,7 @@ namespace GUO.Dss.Ui.Kit
                 float wide = font.GetStringSize(many, HorizontalAlignment.Left, -1, 13).X;
                 var at = new Vector2(Size.X - 3 - wide, Size.Y - 4);
                 DrawRect(new Rect2(at.X - 2, at.Y - 10, wide + 4, 12), new Color("14100b", 0.8f));
-                DrawString(font, at, many, HorizontalAlignment.Left, -1, 13, UoTheme.Cream);
+                this.Write(font, at, many, HorizontalAlignment.Left, -1, 13, UoTheme.Cream);
             }
         }
     }

@@ -103,17 +103,15 @@ namespace GUO.Dss.Ui
             float baseY = MathF.Round(PadY + font.GetAscent(UoTheme.FontSize));
 
             if (!string.IsNullOrEmpty(_line.Time))
-                DrawString(font, new Vector2(timeX, baseY), _line.Time, HorizontalAlignment.Left, TimeWidth, Small, UoTheme.Muted);
+                this.Write(font, new Vector2(timeX, baseY), _line.Time, HorizontalAlignment.Left, TimeWidth, Small, UoTheme.Muted);
 
-            font.DrawMultilineString(GetCanvasItem(), new Vector2(textX, baseY), _body, HorizontalAlignment.Left, textWidth,
-                UoTheme.FontSize, -1, ink, WrapFlags);
+            this.WriteLines(font, new Vector2(textX, baseY), _body, textWidth, UoTheme.FontSize, ink, WrapFlags);
 
             if (_translation.Length > 0)
             {
                 float bodyHeight = font.GetMultilineStringSize(_body, HorizontalAlignment.Left, textWidth, UoTheme.FontSize, -1, WrapFlags).Y;
                 float transY = MathF.Round(PadY + MathF.Max(font.GetHeight(UoTheme.FontSize), bodyHeight) + TranslationGap + font.GetAscent(Small));
-                font.DrawMultilineString(GetCanvasItem(), new Vector2(textX + 8f, transY), _translation, HorizontalAlignment.Left,
-                    textWidth - 8f, Small, -1, UoTheme.Muted, WrapFlags);
+                this.WriteLines(font, new Vector2(textX + 8f, transY), _translation, textWidth - 8f, Small, UoTheme.Muted, WrapFlags);
             }
         }
 

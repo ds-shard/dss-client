@@ -72,6 +72,9 @@ namespace GUO.Dss.ShardUi
         /// <summary>The keyboard stands on a control of it now.</summary>
         public virtual void Stood(Control on) { }
 
+        /// <summary>The field that looks for something in it, which Escape empties before it closes the window; or null.</summary>
+        public virtual LineEdit Finder => null;
+
         /// <summary>The player asks to close it, with a right-click or Escape.</summary>
         protected abstract void CloseByPlayer();
 
@@ -158,6 +161,12 @@ namespace GUO.Dss.ShardUi
 
         /// <summary>What it looks like, for <c>tools/dss_ui</c>.</summary>
         internal Image Portrait() => _viewport.GetTexture().GetImage();
+
+        /// <summary>What it is made of, its size in art pixels and their scale, for <see cref="GUO.Dss.Ui.LayoutCheck"/>.</summary>
+        internal (Control Root, Vector2I Size, int Scale) Made => (_viewport.GetChild<Control>(0), Size, Scale);
+
+        /// <summary>All that it says answers to the mouse, for <see cref="GUO.Dss.Ui.LayoutCheck"/>.</summary>
+        internal IEnumerable<Control> Named => Controls;
 
         /// <summary>Art pixels to device pixels, a whole number so that the pixel art stays square.</summary>
         protected int Scale { get; } = Math.Max(1, (int) Math.Round(Dpi));
