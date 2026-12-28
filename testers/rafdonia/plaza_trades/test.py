@@ -33,9 +33,7 @@ def meet_everybody(t, me, middle):
     """Everybody is at their post, and says what they do when asked."""
     uo = me.uo
     for name, (dx, dy) in RESIDENTS.items():
-        who = t.wait_until(
-            lambda n=name: next((m for m in uo.mobiles() if m.name.startswith(n)), None), 10,
-            f"{name} is not on the plaza")
+        who = me.look_for(name)
         post = (middle[0] + dx, middle[1] + dy)
         t.check((who.x, who.y) == post, f"{name} stands at {who.pos}, not at {post}")
     for name in RESIDENTS:

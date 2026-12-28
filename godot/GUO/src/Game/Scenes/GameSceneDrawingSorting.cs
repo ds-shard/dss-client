@@ -1281,6 +1281,8 @@ namespace GUO.Game.Scenes
                                 continue;
                             }
 
+                            Dss.Sight.SightFades.Dim(mobile); // dss RFC-0066
+
                             if (screenY < _minPixel.Y || screenY > _maxPixel.Y)
                             {
                                 continue;

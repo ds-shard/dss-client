@@ -15,6 +15,7 @@ using GUO.Dss.LiveMap;
 using GUO.Dss.Miasma;
 using GUO.Dss.Mcp;
 using GUO.Dss.ShardUi;
+using GUO.Dss.Sight;
 using GUO.Dss.Skills;
 using GUO.Dss.Text;
 using GUO.UI.Authoring;
@@ -30,7 +31,8 @@ void Check(bool condition, string message) { checks++; if (!condition) throw new
     {
         Capability.UiTree, Capability.MapDefs, Capability.Patches, Capability.SkillsExt,
         Capability.ViewExt, Capability.UnicodeNames, Capability.AgentSurface, Capability.SlotsExt,
-        Capability.BodyScale, Capability.MiasmaGrey, Capability.MenuText
+        Capability.BodyScale, Capability.MiasmaGrey, Capability.MenuText, Capability.BimStructures,
+        Capability.FieldOfView
     };
     for (int n = 0; n < inOrder.Length; n++)
         Check((uint) inOrder[n] == 1u << n, $"{inOrder[n]} is bit {n}");
@@ -46,14 +48,14 @@ void Check(bool condition, string message) { checks++; if (!condition) throw new
 
 // The client announces what it supports, and a new announcement forgets any earlier answer.
 {
-    Check(CapabilityHandshake.Supported == (Capability.AgentSurface | Capability.BodyScale | Capability.MiasmaGrey | Capability.UiTree | Capability.MenuText | Capability.SkillsExt | Capability.BimStructures),
-        "the client announces the agent surface, body scale, the miasma's grey, the shard's windows, what can be done with a thing, the shard's skills and BIM-lite structures");
+    Check(CapabilityHandshake.Supported == (Capability.AgentSurface | Capability.BodyScale | Capability.MiasmaGrey | Capability.UiTree | Capability.MenuText | Capability.SkillsExt | Capability.BimStructures | Capability.FieldOfView),
+        "the client announces the agent surface, body scale, the miasma's grey, the shard's windows, what can be done with a thing, the shard's skills, BIM-lite structures and what the player sees");
     CapabilityHandshake.Apply(Capability.AgentSurface);
     byte[] start = CapabilityHandshake.StartAnnouncement();
-    Check(start.SequenceEqual(new byte[] { 0xBF, 0x00, 0x09, 0x4E, 0x54, 0x00, 0x00, 0x0F, 0x49 }), "the announcement carries bits 0, 3, 6, 8, 9, 10 and 11");
+    Check(start.SequenceEqual(new byte[] { 0xBF, 0x00, 0x09, 0x4E, 0x54, 0x00, 0x00, 0x1F, 0x49 }), "the announcement carries bits 0, 3, 6, 8, 9, 10, 11 and 12");
     Check(!CapabilityHandshake.Answered, "a new announcement forgets the last answer");
     start = CapabilityHandshake.StartAnnouncement(Capability.UiTree);
-    Check(start.SequenceEqual(new byte[] { 0xBF, 0x00, 0x09, 0x4E, 0x54, 0x00, 0x00, 0x0F, 0x48 }), "what the player switched off is not announced");
+    Check(start.SequenceEqual(new byte[] { 0xBF, 0x00, 0x09, 0x4E, 0x54, 0x00, 0x00, 0x1F, 0x48 }), "what the player switched off is not announced");
     CapabilityHandshake.Apply(CapabilityHandshake.Supported);
     Check(!CapabilityHandshake.Has(Capability.UiTree) && CapabilityHandshake.Has(Capability.BodyScale), "nor accepted, whatever the shard answers");
     CapabilityHandshake.StartAnnouncement();
@@ -109,7 +111,7 @@ foreach (int payloadLength in new[] { 0, 3, 5 })
     Check(CapabilityHandshake.Describe(Capability.None) == "none", "describe none");
     Check(CapabilityHandshake.Describe(Capability.BodyScale) == "body_scale", "describe body_scale");
     Check(CapabilityHandshake.Describe(Capability.MiasmaGrey) == "miasma_grey", "describe miasma_grey");
-    Check(CapabilityHandshake.Describe(Capability.UiTree | Capability.AgentSurface | Capability.MenuText | Capability.BimStructures | (Capability) (1u << 12)) == "ui_tree,agent_surface,menu_text,bim_structures,bit12",
+    Check(CapabilityHandshake.Describe(Capability.UiTree | Capability.AgentSurface | Capability.MenuText | Capability.BimStructures | Capability.FieldOfView | (Capability) (1u << 13)) == "ui_tree,agent_surface,menu_text,bim_structures,field_of_view,bit13",
         "describe names bits and falls back to bitN");
 }
 
@@ -1047,5 +1049,7 @@ foreach (Type tests in typeof(DssTests.Ui.PanelTests).Assembly.GetTypes()
 
     Check(map.RemoveNearestPin(1406, 1604, 3) && map.Pins.Count == 0, "RemoveNearestPin removes pin within radius");
 }
+
+DssTests.SightTests.Run(Check);
 
 Console.WriteLine($"dss_tests: {checks} checks passed");

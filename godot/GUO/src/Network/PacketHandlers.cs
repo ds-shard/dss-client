@@ -1171,6 +1171,8 @@ namespace GUO.Network
 
             if (entity is Mobile m)
             {
+                if (Dss.Sight.SightFades.Keep(m)) return; // dss RFC-0066: out of sight, it fades
+
                 if (world.Party.Contains(serial))
                 {
                     // m.RemoveFromTile();
@@ -3007,6 +3009,7 @@ namespace GUO.Network
             }
             else
             {
+                Dss.Sight.SightFades.Back(serial); // dss RFC-0066
                 UpdateGameObject(world, serial, graphic, 0, 0, x, y, z, direction, hue, flags, 0, 0, 1,
                     header.SubX, header.SubY, header.Facing, remoteFine: incoming && _framing.Extended, mobileIncoming: incoming);
             }
@@ -5032,6 +5035,11 @@ namespace GUO.Network
 
                 case Dss.Miasma.MiasmaFilter.Subcommand: // dss-client #21
                     Dss.Miasma.MiasmaFilter.OnUpdate(ref p);
+
+                    break;
+
+                case Dss.Sight.FieldOfView.Subcommand: // dss RFC-0066
+                    Dss.Sight.FieldOfView.OnUpdate(ref p);
 
                     break;
 
