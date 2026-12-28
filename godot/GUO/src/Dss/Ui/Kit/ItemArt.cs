@@ -64,7 +64,7 @@ namespace GUO.Dss.Ui.Kit
             return Made[key] = ImageTexture.CreateFromImage(image);
         }
 
-        private static void Dye(Image image, ushort hue, bool partial)
+        internal static void Dye(Image image, ushort hue, bool partial)
         {
             HuesLoader hues = Client.Game.UO.FileManager.Hues;
             byte[] pixels = image.GetData();
@@ -74,7 +74,8 @@ namespace GUO.Dss.Ui.Kit
                 uint alpha = all[i] & 0xFF00_0000;
                 if (alpha == 0)
                     continue;
-                ushort colour = HuesHelper.Color32To16(all[i]);
+                // Red in the high bits, as the hues are read and Color16To32 writes; Color32To16 has red and blue the other way.
+                ushort colour = (ushort) ((all[i] & 0xF8) << 7 | (all[i] & 0xF800) >> 6 | (all[i] & 0xF80000) >> 19);
                 all[i] = alpha | (partial ? hues.GetPartialHueColor(colour, hue) : hues.GetColor(colour, hue)) & 0x00FF_FFFF;
             }
             image.SetData(image.GetWidth(), image.GetHeight(), false, Image.Format.Rgba8, pixels);

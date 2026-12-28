@@ -9,6 +9,12 @@ display.ttf
 Copyright (c) 2010, j. 'mach' wust, with Reserved Font Name UnifrakturMaguntia.
 Copyright (c) 2009, Peter Wiegel.
 
+lora.ttf (as it comes, variable)
+Copyright 2011 The Lora Project Authors (https://github.com/cyrealtype/Lora-Cyrillic), with Reserved Font Name "Lora".
+
+poppins.ttf, poppins-medium.ttf (as they come)
+Copyright 2020 The Poppins Project Authors (https://github.com/itfoundry/Poppins)
+
 Each is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
 http://scripts.sil.org/OFL

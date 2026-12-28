@@ -35,6 +35,10 @@ namespace GUO.Dss.Ui
             ["busca"] = PaletteWindow.Sample,
             ["barra"] = HotbarView.Sample,
             ["foco"] = Focus.VerbMenu.Sample,
+            ["desenho-personagem"] = () => Proposal.Open(false),
+            ["desenho-grupo"] = () => Proposal.Open(true),
+            ["moldura-personagem"] = () => Proposal.Open(false, true),
+            ["moldura-grupo"] = () => Proposal.Open(true, true),
         };
 
         private readonly string _to;
