@@ -16,6 +16,8 @@ namespace GUO.Dss.Bim
         public List<BimCell> Cells { get; }
         public Dictionary<uint, BimWall> Walls { get; } = new();
         public Dictionary<uint, BimPortal> Portals { get; } = new();
+        public Dictionary<uint, BimCellAtmosphere> Atmospheres { get; } = new();
+        public Dictionary<uint, BimStair> Stairs { get; } = new();
 
         public BimStructureState(BimWireMessage snapshot)
         {
@@ -116,6 +118,36 @@ namespace GUO.Dss.Bim
                 case BimMessageKind.StructureRemoved:
                     return _structures.Remove(message.StructureSerial);
 
+                case BimMessageKind.CellAtmosphere:
+                    if (_structures.TryGetValue(message.StructureSerial, out BimStructureState atm))
+                    {
+                        atm.Atmospheres.Clear();
+                        if (message.Atmospheres != null)
+                        {
+                            foreach (BimCellAtmosphere entry in message.Atmospheres)
+                            {
+                                atm.Atmospheres[entry.Cell] = entry;
+                            }
+                        }
+                        return true;
+                    }
+                    return false;
+
+                case BimMessageKind.StairsSync:
+                    if (_structures.TryGetValue(message.StructureSerial, out BimStructureState sts))
+                    {
+                        sts.Stairs.Clear();
+                        if (message.Stairs != null)
+                        {
+                            foreach (BimStair stair in message.Stairs)
+                            {
+                                sts.Stairs[stair.Serial] = stair;
+                            }
+                        }
+                        return true;
+                    }
+                    return false;
+
                 default:
                     return false;
             }
@@ -128,8 +160,83 @@ namespace GUO.Dss.Bim
         /// </summary>
         public bool TryGetCutawayGroupAt(byte facet, int tileX, int tileY, out uint structureSerial, out ushort cutawayGroup)
         {
+            return TryGetCutawayGroupAt(facet, tileX, tileY, 0, out structureSerial, out cutawayGroup, out _);
+        }
+
+        /// <summary>
+        /// 3D elevation-aware cutaway resolution for multi-storey buildings (1 UO Z = 100 mm).
+        /// Selects the cell whose floor elevation is highest without exceeding <paramref name="tileZ"/>.
+        /// </summary>
+        public bool TryGetCutawayGroupAt(byte facet, int tileX, int tileY, int tileZ, out uint structureSerial, out ushort cutawayGroup, out short level)
+        {
+            if (TryFindCellAt(facet, tileX, tileY, tileZ, out BimStructureState structure, out BimCell cell))
+            {
+                structureSerial = structure.Serial;
+                cutawayGroup = cell.CutawayGroup;
+                level = cell.Level;
+                return true;
+            }
+            structureSerial = 0;
+            cutawayGroup = 0;
+            level = 0;
+            return false;
+        }
+
+        /// <summary>
+        /// Reads live smoke/heat values and deterministic visual overlay alpha intensities (<c>0..=255</c>)
+        /// for the room containing the given tile and elevation.
+        /// </summary>
+        public bool TryGetAtmosphereAt(byte facet, int tileX, int tileY, int tileZ, out uint smoke, out int heatMilliC, out byte smokeOverlayAlpha, out byte heatGlowAlpha)
+        {
+            if (TryFindCellAt(facet, tileX, tileY, tileZ, out BimStructureState structure, out BimCell cell)
+                && structure.Atmospheres.TryGetValue(cell.Serial, out BimCellAtmosphere entry))
+            {
+                smoke = entry.Smoke;
+                heatMilliC = entry.HeatMilliC;
+                long smokeScaled = (long) entry.Smoke * 255 / 20_000;
+                smokeOverlayAlpha = (byte) (smokeScaled < 0 ? 0 : (smokeScaled > 255 ? 255 : smokeScaled));
+                long heatDelta = (long) entry.HeatMilliC - 35_000;
+                long heatScaled = heatDelta <= 0 ? 0 : heatDelta * 255 / 215_000;
+                heatGlowAlpha = (byte) (heatScaled > 255 ? 255 : heatScaled);
+                return true;
+            }
+            smoke = 0;
+            heatMilliC = 20_000;
+            smokeOverlayAlpha = 0;
+            heatGlowAlpha = 0;
+            return false;
+        }
+
+        /// <summary>
+        /// Returns all vertical stair links connected to the cell at the given 3D tile position.
+        /// </summary>
+        public bool TryGetStairsAt(byte facet, int tileX, int tileY, int tileZ, out List<BimStair> stairs)
+        {
+            stairs = new List<BimStair>();
+            if (!TryFindCellAt(facet, tileX, tileY, tileZ, out BimStructureState structure, out BimCell cell))
+            {
+                return false;
+            }
+            foreach (BimStair stair in structure.Stairs.Values)
+            {
+                if (stair.FromCell == cell.Serial || stair.ToCell == cell.Serial)
+                {
+                    stairs.Add(stair);
+                }
+            }
+            return stairs.Count > 0;
+        }
+
+        private bool TryFindCellAt(byte facet, int tileX, int tileY, int tileZ, out BimStructureState foundStructure, out BimCell foundCell)
+        {
             int qx = tileX * TileQ + TileQ / 2;
             int qy = tileY * TileQ + TileQ / 2;
+            int zMm = tileZ * 100;
+            foundStructure = null;
+            foundCell = default;
+            bool matched = false;
+            int bestFloorZ = int.MinValue;
+
             foreach (BimStructureState structure in _structures.Values)
             {
                 if (structure.Facet != facet)
@@ -140,15 +247,21 @@ namespace GUO.Dss.Bim
                 {
                     if (cell.MinQX <= qx && qx < cell.MaxQX && cell.MinQY <= qy && qy < cell.MaxQY)
                     {
-                        structureSerial = structure.Serial;
-                        cutawayGroup = cell.CutawayGroup;
-                        return true;
+                        bool inSpan = cell.FloorZMm <= zMm;
+                        if (!matched || (inSpan && cell.FloorZMm >= bestFloorZ))
+                        {
+                            foundStructure = structure;
+                            foundCell = cell;
+                            matched = true;
+                            if (inSpan)
+                            {
+                                bestFloorZ = cell.FloorZMm;
+                            }
+                        }
                     }
                 }
             }
-            structureSerial = 0;
-            cutawayGroup = 0;
-            return false;
+            return matched;
         }
     }
 }

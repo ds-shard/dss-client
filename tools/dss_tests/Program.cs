@@ -817,6 +817,82 @@ foreach (Type tests in typeof(DssTests.Ui.PanelTests).Assembly.GetTypes()
         WallHp = 2400,
         RemovedBreaches = new List<uint> { 0x8000000Fu }
     }) && st.Walls[0x80000004u].Hp == 2400 && !st.Portals.ContainsKey(0x8000000Fu), "applies WallRepaired delta");
+    // Cycle 9: multi-storey cutaway disambiguation, CellAtmosphere (0x06), and StairsSync (0x07)
+    var twoStoreySnap = new GUO.Dss.Bim.BimWireMessage
+    {
+        Kind = GUO.Dss.Bim.BimMessageKind.Snapshot,
+        StructureSerial = 0x80000001u,
+        Facet = 1,
+        OriginX = 1000,
+        OriginY = 1000,
+        OriginZ = 0,
+        Rotation = 0,
+        Cells = new List<GUO.Dss.Bim.BimCell>
+        {
+            new GUO.Dss.Bim.BimCell(0x80000002u, 0, 4000, 4000, 4020, 4016, 0, GUO.Dss.Bim.BimEnclosure.Indoor, true, 7),
+            new GUO.Dss.Bim.BimCell(0x80000003u, 1, 4000, 4000, 4020, 4016, 3500, GUO.Dss.Bim.BimEnclosure.Indoor, true, 8)
+        },
+        Walls = new List<GUO.Dss.Bim.BimWall>(),
+        Portals = new List<GUO.Dss.Bim.BimPortal>()
+    };
+    Check(store.Apply(twoStoreySnap), "stores two-storey BIM snapshot");
+    Check(
+        store.TryGetCutawayGroupAt(1, 1001, 1001, 0, out _, out ushort cg0, out short lv0) && cg0 == 7 && lv0 == 0,
+        "resolves ground-storey cutaway_group at Z=0");
+    Check(
+        store.TryGetCutawayGroupAt(1, 1001, 1001, 35, out _, out ushort cg1, out short lv1) && cg1 == 8 && lv1 == 1,
+        "resolves upper-storey cutaway_group at Z=35");
+
+    // Golden 0xBF 0x4E5B CellAtmosphere (0x06): structure=0x80000001, count=1, cell=0x80000002, smoke=10000, heat=120000
+    byte[] atmoBytes = new byte[]
+    {
+        0x06,
+        0x80, 0x00, 0x00, 0x01,
+        0x00, 0x01,
+        0x80, 0x00, 0x00, 0x02,
+        0x00, 0x00, 0x27, 0x10,
+        0x00, 0x01, 0xD4, 0xC0
+    };
+    var atmoReader = new GUO.IO.StackDataReader(atmoBytes);
+    Check(
+        GUO.Dss.Bim.BimWire.TryRead(ref atmoReader, out var atmoMsg)
+        && atmoMsg.Kind == GUO.Dss.Bim.BimMessageKind.CellAtmosphere
+        && atmoMsg.Atmospheres.Count == 1
+        && atmoMsg.Atmospheres[0].Smoke == 10000
+        && atmoMsg.Atmospheres[0].HeatMilliC == 120000,
+        "decodes golden 0xBF 0x4E5B CellAtmosphere vector");
+    Check(
+        store.Apply(atmoMsg)
+        && store.TryGetAtmosphereAt(1, 1001, 1001, 0, out uint smoke, out int heat, out byte smokeAlpha, out byte heatAlpha)
+        && smoke == 10000 && heat == 120000 && smokeAlpha > 100 && heatAlpha > 50,
+        "applies CellAtmosphere and computes visual overlay intensities");
+
+    // Golden 0xBF 0x4E5B StairsSync (0x07): structure=0x80000001, count=1, stair=0x80000020, from=0x80000002, to=0x80000003, w=4, h=3000
+    byte[] stairBytes = new byte[]
+    {
+        0x07,
+        0x80, 0x00, 0x00, 0x01,
+        0x00, 0x01,
+        0x80, 0x00, 0x00, 0x20,
+        0x80, 0x00, 0x00, 0x02,
+        0x80, 0x00, 0x00, 0x03,
+        0x00, 0x04,
+        0x00, 0x00, 0x0B, 0xB8
+    };
+    var stairReader = new GUO.IO.StackDataReader(stairBytes);
+    Check(
+        GUO.Dss.Bim.BimWire.TryRead(ref stairReader, out var stairMsg)
+        && stairMsg.Kind == GUO.Dss.Bim.BimMessageKind.StairsSync
+        && stairMsg.Stairs.Count == 1
+        && stairMsg.Stairs[0].WidthQ == 4
+        && stairMsg.Stairs[0].ClearHeightMm == 3000,
+        "decodes golden 0xBF 0x4E5B StairsSync vector");
+    Check(
+        store.Apply(stairMsg)
+        && store.TryGetStairsAt(1, 1001, 1001, 0, out var groundStairs) && groundStairs.Count == 1
+        && store.TryGetStairsAt(1, 1001, 1001, 35, out var upperStairs) && upperStairs.Count == 1,
+        "resolves stairwell links from both ground and upper storeys");
+
     Check(store.Apply(new GUO.Dss.Bim.BimWireMessage
     {
         Kind = GUO.Dss.Bim.BimMessageKind.StructureRemoved,
