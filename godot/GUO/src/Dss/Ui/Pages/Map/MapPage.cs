@@ -334,7 +334,7 @@ namespace GUO.Dss.Ui
             {
                 int mapId = i;
                 Button button = Parts.Press(MapModel.FacetName(mapId), () => SwitchFacet(mapId), 100);
-                button.AddThemeColorOverride("font_disabled_color", UoTheme.Gold);
+                Guise.Opened(button);
                 _facetButtons.Add(button);
                 facets.AddChild(button);
             }

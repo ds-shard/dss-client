@@ -227,12 +227,11 @@ namespace GUO.Dss.Ui
 
         public void Build()
         {
-            var card = new PanelContainer { Theme = UoTheme.Theme, MouseFilter = Control.MouseFilterEnum.Ignore };
+            var card = new PanelContainer { Theme = Guise.Theme, MouseFilter = Control.MouseFilterEnum.Ignore };
             VBoxContainer all = Kit.Parts.Column(6);
 
             HBoxContainer head = Kit.Parts.Row(8);
             _title = GameFont.Name("");
-            _title.AddThemeColorOverride("font_color", UoTheme.Ink);
             // The letters of a window's name run a little past the width they report.
             head.AddChild(Padded(_title, right: 8));
             _merchant = Kit.Parts.Text("");

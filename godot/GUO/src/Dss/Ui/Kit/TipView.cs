@@ -104,7 +104,7 @@ namespace GUO.Dss.Ui.Kit
 
         public TipCard()
         {
-            Theme = UoTheme.Theme;
+            Theme = Guise.Theme;
             MouseFilter = MouseFilterEnum.Ignore;
             AddThemeStyleboxOverride("panel", Paper());
             VBoxContainer body = Parts.Column(1);
@@ -116,7 +116,7 @@ namespace GUO.Dss.Ui.Kit
         /// <summary>The parchment of such a card, with room around what is written.</summary>
         public static StyleBox Paper()
         {
-            var paper = (StyleBox) UoTheme.Theme.GetStylebox("normal", "LineEdit").Duplicate();
+            var paper = (StyleBox) Guise.Theme.GetStylebox("normal", "LineEdit").Duplicate();
             paper.ContentMarginLeft = paper.ContentMarginRight = 11;
             paper.ContentMarginTop = 6;
             paper.ContentMarginBottom = 8;

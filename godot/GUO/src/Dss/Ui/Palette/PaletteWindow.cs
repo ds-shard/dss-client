@@ -109,12 +109,11 @@ namespace GUO.Dss.Ui
 
         private void Build()
         {
-            _card = new PanelContainer { Theme = UoTheme.Theme, MouseFilter = Control.MouseFilterEnum.Stop };
+            _card = new PanelContainer { Theme = Guise.Theme, MouseFilter = Control.MouseFilterEnum.Stop };
             VBoxContainer all = Parts.Column(6);
 
             HBoxContainer head = Parts.Row(8);
             Label title = GameFont.Name("Busca");
-            title.AddThemeColorOverride("font_color", UoTheme.Ink);
             head.AddChild(Padded(title, 0, 8, 0, 0, grows: false)); // its last letter runs past the width it tells
             _field = new LineEdit
             {

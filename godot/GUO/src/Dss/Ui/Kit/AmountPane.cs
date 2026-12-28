@@ -55,10 +55,9 @@ namespace GUO.Dss.Ui.Kit
 
         private void Build(string what, string does)
         {
-            var card = new PanelContainer { Theme = UoTheme.Theme, MouseFilter = Control.MouseFilterEnum.Ignore };
+            var card = new PanelContainer { Theme = Guise.Theme, MouseFilter = Control.MouseFilterEnum.Ignore };
             VBoxContainer body = Parts.Column(8);
             Label head = GameFont.Heading(what);
-            head.AddThemeColorOverride("font_color", UoTheme.Ink);
             head.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             head.CustomMinimumSize = new Vector2(Wide - 36, 0);
             body.AddChild(head);

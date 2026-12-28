@@ -22,7 +22,7 @@ namespace GUO.Dss.Ui
     /// </summary>
     internal sealed partial class GamePanel : ShardPane
     {
-        private const int Wide = 980, High = 620, RailWidth = 142, Margin = 16;
+        private const int Wide = 980, High = 640, RailWidth = 158, Margin = 16;
 
         /// <summary>How often a page reads the world, in seconds: the client tells nobody when something changes in it.</summary>
         private const double ReadEvery = 0.25;
@@ -49,7 +49,7 @@ namespace GUO.Dss.Ui
         private PanelPage _page;
         private Label _name;
         private Button _close;
-        private Control _bodies, _heads;
+        private Control _bodies, _heads, _side, _sheet;
         private HFlowContainer _hints;
         private string _hinted;
         private double _since;
@@ -162,6 +162,9 @@ namespace GUO.Dss.Ui
 
         protected override IEnumerable<Control> Controls => _page.Controls.Where(control => control != null).Concat(_rail).Append(_close);
 
+        /// <summary>The rail and the page are two things: beside and under the rail is the world.</summary>
+        protected override bool Covers(Vector2 at) => _side.GetGlobalRect().HasPoint(at) || _sheet.GetGlobalRect().HasPoint(at);
+
         /// <summary>In the page, and not on the rail or on the button that closes it all.</summary>
         public override Control Start => _page.Start ?? Spots.FirstOrDefault(spot => _page.Controls.Contains(spot));
 
@@ -220,16 +223,15 @@ namespace GUO.Dss.Ui
 
         private void Build(PageId id)
         {
-            var card = new PanelContainer { Theme = UoTheme.Theme, MouseFilter = Control.MouseFilterEnum.Ignore };
-            HBoxContainer all = Parts.Row(10);
+            // No ground of its own: the rail and the page are two things that lie over the world.
+            var card = new MarginContainer { Theme = Guise.Theme, MouseFilter = Control.MouseFilterEnum.Ignore };
+            HBoxContainer all = Parts.Row(6);
 
-            var side = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore, CustomMinimumSize = new Vector2(RailWidth, 0) };
-            side.AddThemeStyleboxOverride("panel", new StyleBoxFlat
+            var side = new PanelContainer
             {
-                BgColor = new Color("14100b", 0.86f), BorderColor = new Color("2a2620"), AntiAliasing = false,
-                BorderWidthLeft = 1, BorderWidthRight = 1, BorderWidthTop = 1, BorderWidthBottom = 1,
-                ContentMarginLeft = 1, ContentMarginRight = 1, ContentMarginTop = 6, ContentMarginBottom = 6,
-            });
+                MouseFilter = Control.MouseFilterEnum.Ignore, CustomMinimumSize = new Vector2(RailWidth, 0), SizeFlagsVertical = Control.SizeFlags.ShrinkBegin,
+            };
+            side.AddThemeStyleboxOverride("panel", Guise.Night());
             VBoxContainer rail = Parts.Column(2);
             foreach (PanelMap.Entry entry in PanelMap.All)
             {
@@ -238,12 +240,12 @@ namespace GUO.Dss.Ui
                 rail.AddChild(tab);
             }
             side.AddChild(rail);
+            _side = side;
             all.AddChild(side);
 
             VBoxContainer page = Parts.Column(6);
             HBoxContainer head = Parts.Row(10);
             head.AddChild(_name = GameFont.Name(""));
-            _name.AddThemeColorOverride("font_color", UoTheme.Ink); // on stone, where brown is hard to read
             head.AddChild(_heads = Parts.Row(0));
             head.AddChild(_close = Parts.Press("Fechar", Remove, 70));
             page.AddChild(head);
@@ -252,7 +254,10 @@ namespace GUO.Dss.Ui
                 MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsVertical = Control.SizeFlags.ExpandFill, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             });
             page.AddChild(_hints = Parts.Grid(12));
-            all.AddChild(page);
+            var sheet = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            sheet.AddChild(page);
+            all.AddChild(sheet);
+            _sheet = sheet;
             card.AddChild(all);
 
             Vector2 room = Screen * ClientToArt;

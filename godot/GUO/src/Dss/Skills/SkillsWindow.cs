@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using GUO.Dss.Ui.Kit;
 using GUO.Input.Touch;
 using GUO.Dss.Keys;
 using GUO.Dss.ShardUi;
@@ -154,14 +155,14 @@ namespace GUO.Dss.Skills
                 SizeFlagsVertical = Control.SizeFlags.ExpandFill,
                 SizeFlagsHorizontal = wide ? Control.SizeFlags.ExpandFill : Control.SizeFlags.Fill,
             };
-            sheet.AddThemeStyleboxOverride("panel", UoTheme.Theme.GetStylebox("normal", "LineEdit"));
+            sheet.AddThemeStyleboxOverride("panel", Guise.Part());
             sheet.AddChild(held);
             return sheet;
         }
 
         private void Build()
         {
-            var card = new PanelContainer { Theme = UoTheme.Theme, MouseFilter = Control.MouseFilterEnum.Ignore };
+            var card = new PanelContainer { Theme = Guise.Theme, MouseFilter = Control.MouseFilterEnum.Ignore };
             VBoxContainer body = Box(8);
 
             HBoxContainer head = Line(8);
@@ -169,7 +170,7 @@ namespace GUO.Dss.Skills
             head.AddChild(_all = Press("Catálogo Completo", 160, () => Turn(_filter with { Mine = false })));
             // The one that is open is no button any more, and reads as the title.
             foreach (Button tab in new[] { _mine, _all })
-                tab.AddThemeColorOverride("font_disabled_color", UoTheme.Gold);
+                Guise.Opened(tab);
             _count = UoTheme.Label("", UoTheme.Ink);
             _count.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             _count.HorizontalAlignment = HorizontalAlignment.Right;

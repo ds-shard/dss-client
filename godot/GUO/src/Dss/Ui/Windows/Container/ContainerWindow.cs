@@ -395,13 +395,12 @@ namespace GUO.Dss.Ui
 
         public void BuildPane()
         {
-            var card = new PanelContainer { Theme = UoTheme.Theme, MouseFilter = Control.MouseFilterEnum.Ignore };
+            var card = new PanelContainer { Theme = Guise.Theme, MouseFilter = Control.MouseFilterEnum.Ignore };
             VBoxContainer all = Parts.Column(6);
 
             // Header: title on stone (Ink), shared search, sort order, close.
             HBoxContainer head = Parts.Row(8);
             _title = GameFont.Name(ContainerModel.ShortLabel(_kind));
-            _title.AddThemeColorOverride("font_color", UoTheme.Ink);
             _title.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
             var titlePad = new MarginContainer
             {
@@ -834,7 +833,7 @@ namespace GUO.Dss.Ui
                 Button button = Parts.Press(label, () => GoToBag(side, serial));
                 button.Disabled = current;
                 if (current)
-                    button.AddThemeColorOverride("font_disabled_color", UoTheme.Gold);
+                    Guise.Opened(button);
                 else
                     Parts.Tip(button, $"Abrir {crumb.Name} (ou solte um item aqui)");
                 buttons.Add(button);

@@ -21,7 +21,7 @@ namespace GUO.Dss.Ui
     /// </summary>
     internal sealed partial class PartyPage : PanelPage
     {
-        private static readonly Color HitsColour = new("b8483e"), StaminaColour = new("c9a23b"), ManaColour = new("3f6fc4"),
+        private static readonly Color HitsColour = new("b8483e"), StaminaColour = new("8f6a14"), ManaColour = new("3f6fc4"),
             PoisonInk = new("245e1e"), WhisperTint = new("e0b050", 0.20f);
 
         private readonly PartyModel _model = new();

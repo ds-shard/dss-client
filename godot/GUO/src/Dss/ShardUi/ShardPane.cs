@@ -57,6 +57,12 @@ namespace GUO.Dss.ShardUi
         /// <summary>Whether the player can drag it.</summary>
         protected virtual bool CanMove => true;
 
+        /// <summary>
+        /// Whether there is something of it at a point, in device pixels from its corner. A pane made of
+        /// more than one thing lets the world have what lies between them.
+        /// </summary>
+        protected virtual bool Covers(Vector2 at) => true;
+
         /// <summary>Where the keyboard begins in it; null for the first control as one reads them.</summary>
         public virtual Control Start => null;
 
@@ -311,7 +317,7 @@ namespace GUO.Dss.ShardUi
         }
 
         private static ShardPane At(Vector2 device) =>
-            Panes.FindLast(pane => new Rect2(pane._picture.Position, pane._picture.Size).HasPoint(device));
+            Panes.FindLast(pane => new Rect2(pane._picture.Position, pane._picture.Size).HasPoint(device) && pane.Covers(device - pane._picture.Position));
 
         private static bool HandleKey(InputEventKey key)
         {

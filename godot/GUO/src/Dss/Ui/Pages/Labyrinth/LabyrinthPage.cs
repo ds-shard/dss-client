@@ -120,11 +120,9 @@ namespace GUO.Dss.Ui
             head.AddChild(Parts.Gap());
 
             _back = Parts.Tip(Parts.Press("←", () => ApplySwitch(_model.GoBack(NowMs())), 34), "Voltar para a aba anterior (Esc ou Apagar)");
-            _back.AddThemeColorOverride("font_disabled_color", new Color(UoTheme.Cream, 0.75f));
             head.AddChild(_back);
 
             _forward = Parts.Tip(Parts.Press("→", () => ApplySwitch(_model.GoForward(NowMs())), 34), "Avançar para a próxima aba");
-            _forward.AddThemeColorOverride("font_disabled_color", new Color(UoTheme.Cream, 0.75f));
             head.AddChild(_forward);
 
             _refresh = Parts.Tip(Parts.Press("Atualizar", () => ApplySwitch(_model.Refresh(NowMs())), 90), "Pedir novamente os dados desta aba (F5)");

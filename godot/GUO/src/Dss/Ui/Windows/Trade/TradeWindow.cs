@@ -209,12 +209,11 @@ namespace GUO.Dss.Ui
 
         public void Build()
         {
-            var card = new PanelContainer { Theme = UoTheme.Theme, MouseFilter = Control.MouseFilterEnum.Ignore };
+            var card = new PanelContainer { Theme = Guise.Theme, MouseFilter = Control.MouseFilterEnum.Ignore };
             VBoxContainer all = Parts.Column(5);
 
             HBoxContainer head = Parts.Row(8);
             Label title = GameFont.Name("Troca");
-            title.AddThemeColorOverride("font_color", UoTheme.Ink);
             title.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
             head.AddChild(Padded(title, 0, 8, 0, 0));
             head.AddChild(_partner = Clipped(UoTheme.Ink));
@@ -487,7 +486,7 @@ namespace GUO.Dss.Ui
         private void FillSide(Side side, IReadOnlyList<TradeItem> items, bool ready)
         {
             Say(side.Ready, TradeModel.ReadyText(ready));
-            Texture2D sign = UoTheme.Theme.GetIcon(ready ? "checked" : "unchecked", "CheckBox");
+            Texture2D sign = Guise.Theme.GetIcon(ready ? "checked" : "unchecked", "CheckBox");
             if (side.Sign.Texture != sign)
                 side.Sign.Texture = sign;
             // An empty side says so in its middle already.

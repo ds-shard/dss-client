@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using GUO.Dss.Ui.Kit;
 using GUO.Game.Managers;
 using GUO.Input.Touch;
 using GUO.Dss.ShardUi;
@@ -31,7 +32,7 @@ namespace GUO.Dss.Gumps
         {
             Dismiss(sender, gumpId);
             var window = new ShardGumpWindow(sender, gumpId, gump, reply) { Name = "DssShardGump" };
-            var root = new Control { Theme = UoTheme.Theme, MouseFilter = Control.MouseFilterEnum.Ignore };
+            var root = new Control { Theme = Guise.Theme, MouseFilter = Control.MouseFilterEnum.Ignore };
             window.Show(root, new Vector2I(gump.Document.Width, gump.Document.Height), new Compat.Point(x, y));
             root.AddChild(window._view);
             window._view.Build(gump.Document, art);

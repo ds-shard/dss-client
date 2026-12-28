@@ -29,7 +29,7 @@ namespace GUO.Dss.Ui
         private const ushort LockLockedGump = 0x082C;
 
         private static readonly Color HitsColour = new("b8483e");
-        private static readonly Color StaminaColour = new("c9a23b");
+        private static readonly Color StaminaColour = new("8f6a14");
         private static readonly Color ManaColour = new("3f6fc4");
 
         private readonly CharacterModel _model = new();

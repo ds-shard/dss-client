@@ -440,7 +440,7 @@ namespace GUO.Dss.Ui
                 Button button = Parts.Press(crumb.Name, () => GoToBag(serial));
                 button.Disabled = current;
                 if (current)
-                    button.AddThemeColorOverride("font_disabled_color", UoTheme.Gold);
+                    Guise.Opened(button);
                 else
                     Parts.Tip(button, $"Abrir {crumb.Name} (ou solte um item aqui)");
                 _crumbs.Add(button);

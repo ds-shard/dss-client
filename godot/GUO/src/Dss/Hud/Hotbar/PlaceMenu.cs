@@ -69,10 +69,10 @@ namespace GUO.Dss.Hud
         private void Build(int at, Place place, string why, IReadOnlyList<MacroLine> macros, Vector2 above, Action use, Action empty, Action<string> give)
         {
             bool filled = place.Kind != PlaceKind.Empty;
-            var card = new PanelContainer { Theme = UoTheme.Theme, MouseFilter = Control.MouseFilterEnum.Ignore };
+            var card = new PanelContainer { Theme = Guise.Theme, MouseFilter = Control.MouseFilterEnum.Ignore };
+            card.AddThemeStyleboxOverride("panel", Guise.Slip(12));
             VBoxContainer body = Parts.Column(6);
             Label head = GameFont.Heading($"Lugar {HotbarModel.Cap(at)}: {(filled ? place.Name : "vazio")}");
-            head.AddThemeColorOverride("font_color", UoTheme.Ink);
             head.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             head.CustomMinimumSize = new Vector2(Wide - 36, 0);
             body.AddChild(head);
@@ -93,7 +93,6 @@ namespace GUO.Dss.Hud
             }
 
             Label title = Parts.Heading(filled ? "Trocar por um macro seu" : "Um macro seu");
-            title.AddThemeColorOverride("font_color", UoTheme.Ink);
             body.AddChild(title);
             if (macros.Count == 0)
             {

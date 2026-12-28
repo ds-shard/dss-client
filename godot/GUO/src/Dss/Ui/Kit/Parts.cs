@@ -70,7 +70,7 @@ namespace GUO.Dss.Ui.Kit
                 SizeFlagsVertical = Control.SizeFlags.ExpandFill,
                 SizeFlagsHorizontal = width > 0 ? Control.SizeFlags.Fill : Control.SizeFlags.ExpandFill,
             };
-            sheet.AddThemeStyleboxOverride("panel", UoTheme.Theme.GetStylebox("normal", "LineEdit"));
+            sheet.AddThemeStyleboxOverride("panel", Guise.Part());
             sheet.AddChild(held);
             return sheet;
         }
@@ -102,7 +102,7 @@ namespace GUO.Dss.Ui.Kit
             Button button = UoTheme.Button(text, width);
             button.FocusMode = Control.FocusModeEnum.None;
             if (danger)
-                button.AddThemeColorOverride("font_color", UoTheme.Danger);
+                Guise.Warn(button);
             button.Pressed += does;
             return button;
         }
@@ -263,7 +263,7 @@ namespace GUO.Dss.Ui.Kit
                 int at = _tabs.Count;
                 Button tab = Parts.Press(name, () => turn(at));
                 // The open one is no button any more, and reads as the title of what is under it.
-                tab.AddThemeColorOverride("font_disabled_color", UoTheme.Gold);
+                Guise.Opened(tab);
                 _tabs.Add(tab);
                 AddChild(tab);
             }

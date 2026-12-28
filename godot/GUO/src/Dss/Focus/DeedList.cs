@@ -28,10 +28,10 @@ namespace GUO.Dss.Focus
         public DeedList(Action<DeedLine> does)
         {
             _does = does;
-            Theme = UoTheme.Theme;
+            Theme = Guise.Theme;
             MouseFilter = MouseFilterEnum.Ignore;
+            AddThemeStyleboxOverride("panel", Guise.Slip(10));
             VBoxContainer body = Parts.Column(4);
-            _name.AddThemeColorOverride("font_color", UoTheme.Ink);
             body.AddChild(_name);
             _scroll = Parts.Scroll(_column);
             VBoxContainer held = Parts.Column(0);

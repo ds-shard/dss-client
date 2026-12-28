@@ -33,7 +33,7 @@ namespace GUO.Dss.Ui
 
         private void Build()
         {
-            var card = new PanelContainer { Theme = UoTheme.Theme, MouseFilter = Control.MouseFilterEnum.Ignore };
+            var card = new PanelContainer { Theme = Guise.Theme, MouseFilter = Control.MouseFilterEnum.Ignore };
             HBoxContainer all = Parts.Row(10);
 
             VBoxContainer letters = Parts.Column(4);
@@ -91,7 +91,7 @@ namespace GUO.Dss.Ui
                 list.AddChild(row);
             }
             things.AddChild(Parts.Sheet(list));
-            foreach ((string colour, long now) in new[] { ("b8483e", 87L), ("3f6fc4", 40L), ("c9a23b", 100L) })
+            foreach ((string colour, long now) in new[] { ("b8483e", 87L), ("3f6fc4", 40L), ("8f6a14", 100L) })
             {
                 var bar = new Meter(new Color(colour));
                 bar.Fill(now, 100);
@@ -105,7 +105,7 @@ namespace GUO.Dss.Ui
             all.AddChild(things);
 
             card.AddChild(all);
-            var size = new Vector2I(760, 500);
+            var size = new Vector2I(800, 530);
             card.Size = size;
             Show(card, size, Centred(size));
         }
