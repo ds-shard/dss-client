@@ -108,6 +108,18 @@ namespace ClassicUO.Game.Occlusion
         internal static bool Hides(GameObject obj)
         {
             if (obj is Land || ReferenceEquals(obj, obj.World?.Player)) return false;
+#if GODOT
+            if (_world != null && ReferenceEquals(obj.World, _world) && GUO.Dss.Bim.BimStructureStore.Shared.Count > 0)
+            {
+                ushort g = obj is Item it ? it.DisplayedGraphic : obj.Graphic;
+                bool isRoof = obj is not Mobile && Client.Game.UO.FileManager.TileData.StaticData[g].IsRoof;
+                if (GUO.Dss.Bim.BimStructureStore.Shared.ShouldCutObject(
+                    (byte) _world.MapIndex, _playerX, _playerY, _playerZ, obj.X, obj.Y, obj.Z, isRoof))
+                {
+                    return true;
+                }
+            }
+#endif
             bool perspective = Perspective;
             // Perspective, underground: what stands on the ground floor over the cellar opens with it.
             if (perspective && _underground && ReferenceEquals(obj.World, _world) && obj is not Mobile

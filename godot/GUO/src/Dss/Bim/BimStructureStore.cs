@@ -59,7 +59,19 @@ namespace GUO.Dss.Bim
 
         public int Count => _structures.Count;
 
-        public void Clear() => _structures.Clear();
+        /// <summary>Monotonically incremented on every store mutation so render/cutaway caches stay in sync.</summary>
+        public int Revision { get; private set; }
+
+        public IEnumerable<BimStructureState> Structures => _structures.Values;
+
+        public void Clear()
+        {
+            if (_structures.Count > 0)
+            {
+                _structures.Clear();
+                Revision++;
+            }
+        }
 
         public bool TryGet(uint serial, out BimStructureState structure) =>
             _structures.TryGetValue(serial, out structure);
@@ -71,6 +83,16 @@ namespace GUO.Dss.Bim
                 return false;
             }
 
+            bool applied = ApplyInternal(message);
+            if (applied)
+            {
+                Revision++;
+            }
+            return applied;
+        }
+
+        private bool ApplyInternal(BimWireMessage message)
+        {
             switch (message.Kind)
             {
                 case BimMessageKind.Snapshot:
@@ -205,6 +227,88 @@ namespace GUO.Dss.Bim
             smokeOverlayAlpha = 0;
             heatGlowAlpha = 0;
             return false;
+        }
+
+        /// <summary>
+        /// Authoritative 3D cutaway check for <c>RoofCutaway</c> and <c>RoomPeeling</c>.
+        /// Returns <c>true</c> when the player stands inside a BIM-lite room and the candidate
+        /// world object belongs to an upper storey or roof over that active building/group.
+        /// Returns <c>false</c> when the player is outside any BIM-lite building (preserving classic heuristics).
+        /// </summary>
+        public bool ShouldCutObject(
+            byte facet,
+            int playerX,
+            int playerY,
+            int playerZ,
+            int objX,
+            int objY,
+            int objZ,
+            bool isRoof)
+        {
+            if (_structures.Count == 0
+                || !TryFindCellAt(facet, playerX, playerY, playerZ, out BimStructureState active, out BimCell playerCell))
+            {
+                return false;
+            }
+
+            if (!TileWithinBuildingFootprint(active, objX, objY, marginTiles: 1))
+            {
+                return false;
+            }
+
+            int floorZ = active.OriginZ + playerCell.FloorZMm / 100;
+            int ceilingCutZ = floorZ + 24;
+            if (objZ >= ceilingCutZ)
+            {
+                return true;
+            }
+
+            if (isRoof && objZ > floorZ)
+            {
+                if (!TryFindCellAt(facet, objX, objY, objZ, out BimStructureState objStruct, out BimCell objCell))
+                {
+                    return true;
+                }
+                return objStruct.Serial == active.Serial
+                    && (objCell.CutawayGroup == playerCell.CutawayGroup || objCell.Level >= playerCell.Level);
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Returns <c>true</c> when a BIM wall on <paramref name="wallLevel"/> of
+        /// <paramref name="structureSerial"/> should be hidden because the player is inside that
+        /// building on a lower storey (<paramref name="activeLevel"/>).
+        /// </summary>
+        public static bool IsWallCutAtLevel(uint structureSerial, short wallLevel, uint activeStructure, short activeLevel) =>
+            activeStructure != 0 && activeStructure == structureSerial && wallLevel > activeLevel;
+
+        private static bool TileWithinBuildingFootprint(BimStructureState structure, int tileX, int tileY, int marginTiles)
+        {
+            int minX = int.MaxValue;
+            int minY = int.MaxValue;
+            int maxX = int.MinValue;
+            int maxY = int.MinValue;
+            foreach (BimCell cell in structure.Cells)
+            {
+                int cx0 = cell.MinQX / TileQ;
+                int cy0 = cell.MinQY / TileQ;
+                int cx1 = (cell.MaxQX - 1) / TileQ;
+                int cy1 = (cell.MaxQY - 1) / TileQ;
+                if (cx0 < minX) minX = cx0;
+                if (cy0 < minY) minY = cy0;
+                if (cx1 > maxX) maxX = cx1;
+                if (cy1 > maxY) maxY = cy1;
+            }
+            if (minX > maxX)
+            {
+                return false;
+            }
+            return tileX >= minX - marginTiles
+                && tileX <= maxX + marginTiles
+                && tileY >= minY - marginTiles
+                && tileY <= maxY + marginTiles;
         }
 
         /// <summary>

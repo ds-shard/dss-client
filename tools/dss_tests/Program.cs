@@ -832,8 +832,14 @@ foreach (Type tests in typeof(DssTests.Ui.PanelTests).Assembly.GetTypes()
             new GUO.Dss.Bim.BimCell(0x80000002u, 0, 4000, 4000, 4020, 4016, 0, GUO.Dss.Bim.BimEnclosure.Indoor, true, 7),
             new GUO.Dss.Bim.BimCell(0x80000003u, 1, 4000, 4000, 4020, 4016, 3500, GUO.Dss.Bim.BimEnclosure.Indoor, true, 8)
         },
-        Walls = new List<GUO.Dss.Bim.BimWall>(),
-        Portals = new List<GUO.Dss.Bim.BimPortal>()
+        Walls = new List<GUO.Dss.Bim.BimWall>
+        {
+            new GUO.Dss.Bim.BimWall(0x80000004u, 0, 4000, 4000, 4020, 4000, 250, 3000, 1, 2400, 2400)
+        },
+        Portals = new List<GUO.Dss.Bim.BimPortal>
+        {
+            new GUO.Dss.Bim.BimPortal(0x8000000Au, 0x80000004u, 4, 4, 0, 2100, GUO.Dss.Bim.BimPortalKind.Door, GUO.Dss.Bim.BimPortalState.Closed)
+        }
     };
     Check(store.Apply(twoStoreySnap), "stores two-storey BIM snapshot");
     Check(
@@ -892,6 +898,25 @@ foreach (Type tests in typeof(DssTests.Ui.PanelTests).Assembly.GetTypes()
         && store.TryGetStairsAt(1, 1001, 1001, 0, out var groundStairs) && groundStairs.Count == 1
         && store.TryGetStairsAt(1, 1001, 1001, 35, out var upperStairs) && upperStairs.Count == 1,
         "resolves stairwell links from both ground and upper storeys");
+
+    // Cycle 13: authoritative 3D cutaway + BimRenderPlanner walls/portals/atmosphere overlays.
+    Check(
+        store.ShouldCutObject(1, 1001, 1001, 0, 1001, 1001, 35, isRoof: false),
+        "ground-floor player cuts upper-storey BIM objects");
+    Check(
+        !store.ShouldCutObject(1, 1001, 1001, 35, 1001, 1001, 35, isRoof: false),
+        "upper-storey player reveals upper-storey BIM objects");
+    Check(
+        !store.ShouldCutObject(1, 1001, 1001, 0, 1200, 1200, 35, isRoof: true),
+        "BIM cutaway never leaks into distant buildings");
+
+    var draws = new System.Collections.Generic.List<GUO.Dss.Bim.BimDrawCommand>();
+    var overlays = new System.Collections.Generic.List<GUO.Dss.Bim.BimAtmosphereOverlay>();
+    GUO.Dss.Bim.BimRenderPlanner.BuildFrame(
+        store, 1, 1001, 1001, 0, 990, 990, 1020, 1020, draws, overlays);
+    Check(draws.Count > 0, "BimRenderPlanner emits wall/portal draw commands in viewport");
+    Check(overlays.Count > 0 && overlays[0].SmokeAlpha > 0 && overlays[0].HeatGlowAlpha > 0,
+        "BimRenderPlanner emits smoke/heat atmosphere overlays for burning cells");
 
     Check(store.Apply(new GUO.Dss.Bim.BimWireMessage
     {

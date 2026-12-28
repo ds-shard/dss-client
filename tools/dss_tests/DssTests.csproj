@@ -17,6 +17,7 @@
     <Compile Include="../../godot/GUO/src/Dss/Bim/BimProjectionTable.cs" Link="Dss/BimProjectionTable.cs" />
     <Compile Include="../../godot/GUO/src/Dss/Bim/BimWire.cs" Link="Dss/BimWire.cs" />
     <Compile Include="../../godot/GUO/src/Dss/Bim/BimStructureStore.cs" Link="Dss/BimStructureStore.cs" />
+    <Compile Include="../../godot/GUO/src/Dss/Bim/BimRenderPlanner.cs" Link="Dss/BimRenderPlanner.cs" />
     <Compile Include="../../godot/GUO/src/Dss/Miasma/MiasmaFilter.cs" Link="Dss/MiasmaFilter.cs" />
     <Compile Include="../../godot/GUO/src/Dss/LiveMap/OwnCopy.cs" Link="Dss/OwnCopy.cs" />
     <Compile Include="../../godot/GUO/src/Dss/LiveMap/MapPicture.cs" Link="Dss/MapPicture.cs" />

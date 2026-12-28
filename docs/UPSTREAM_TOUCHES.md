@@ -82,3 +82,6 @@ file that no longer differs. Keep each change as small as a hook into our own co
 | `godot/GUO/src/Game/Data/MovementSpeed.cs` | PR #214’s port-deviation comment on shared movement timing (`aa03c502`), not yet on `ultimate-dream/main` `f8c61c3c` |
 | `godot/GUO/src/Game/GameObjects/MobileAnimation.cs` | PR #214’s port-deviation comment on UOHD stride animation (`aa03c502`), not yet on `ultimate-dream/main` `f8c61c3c` |
 | `godot/GUO/src/Game/GameObjects/PlayerMobile.cs` | PR #214’s port-deviation comment on negotiated UOHD movement (`aa03c502`), not yet on `ultimate-dream/main` `f8c61c3c` |
+| `godot/GUO/src/Game/Occlusion/RoofCutaway.cs` | Asks `BimStructureStore.ShouldCutObject` for authoritative 3D BIM cutaway before classic roof heuristics (`Dss/Bim/BimRenderPlanner`, #127 cycle 13) |
+| `godot/GUO/src/Game/Occlusion/RoomPeeling.cs` | Asks `BimStructureStore.ShouldCutObject` for authoritative 3D BIM room cutaway before classic heuristics (`Dss/Bim/BimRenderPlanner`, #127 cycle 13) |
+| `godot/GUO/src/Game/Scenes/GameScene.cs` | Initializes and renders the BIM-lite pass via `GameScene.BimStructures.cs` (`Dss/Bim/BimRenderPlanner`, #127 cycle 13) |
