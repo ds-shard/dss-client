@@ -11,7 +11,7 @@ namespace GUO.Dss.Ui.Kit
     /// the item in the hand. The page is told of a right-click and of what is let go over it
     /// (<see cref="PanelPage"/>). With the keyboard Enter uses it and the key of the actions lists them.
     /// </summary>
-    internal sealed partial class ItemCell : Button, IReadOut
+    internal partial class ItemCell : Button, IReadOut
     {
         public const int Side = 46;
 
@@ -55,7 +55,16 @@ namespace GUO.Dss.Ui.Kit
             Pressed += Click;
         }
 
+        /// <summary>Its ground, where it lies on something else than paper.</summary>
+        public Color Ground { get; init; } = Bed;
+
+        /// <summary>Whether a small picture is drawn twice as large where it goes in, for a cell with little beside it.</summary>
+        public bool Large { get; init; }
+
         public ItemLook Look => _look;
+
+        /// <summary>Whether it is the one that was picked.</summary>
+        protected bool Picked => _picked;
 
         public string ReadOut => _look.Graphic == 0 ? EmptyName : _look.Amount > 1 ? $"{_look.Name} | {_look.Amount}" : _look.Name;
 
@@ -113,7 +122,7 @@ namespace GUO.Dss.Ui.Kit
         public override void _Draw()
         {
             var whole = new Rect2(Vector2.Zero, Size);
-            DrawRect(whole, Bed);
+            DrawRect(whole, Ground);
             if (_picked || GetDrawMode() != DrawMode.Normal)
                 DrawRect(whole, _picked ? Chosen : Lit);
             DrawRect(new Rect2(0.5f, 0.5f, Size.X - 1, Size.Y - 1), _picked ? ChosenEdge : Edge, filled: false, width: 1);
@@ -122,17 +131,17 @@ namespace GUO.Dss.Ui.Kit
             if (_look.Graphic == 0)
             {
                 if (EmptyName.Length > 0)
-                    DrawString(font, new Vector2(2, MathF.Round(Size.Y / 2f) + 4), EmptyName, HorizontalAlignment.Center, Size.X - 4, 11, UoTheme.Muted);
+                    this.Write(font, new Vector2(2, MathF.Round(Size.Y / 2f) + 4), EmptyName, HorizontalAlignment.Center, Size.X - 4, 11, UoTheme.Muted);
                 return;
             }
             if (_picture != null)
             {
                 // Whole pixels: a picture larger than the cell is halved until it goes in.
                 Vector2 size = _picture.GetSize();
-                float shrink = 1f;
-                while (size.X * shrink > Size.X - 4 || size.Y * shrink > Size.Y - 4)
-                    shrink /= 2f;
-                size = (size * shrink).Round();
+                float times = Large ? 2f : 1f;
+                while (size.X * times > Size.X - 4 || size.Y * times > Size.Y - 4)
+                    times /= 2f;
+                size = (size * times).Round();
                 DrawTextureRect(_picture, new Rect2(((Size - size) / 2f).Round(), size), false, new Color(1, 1, 1, _faint ? 0.3f : 1f));
             }
             if (_look.Amount > 1)
@@ -141,7 +150,7 @@ namespace GUO.Dss.Ui.Kit
                 float wide = font.GetStringSize(many, HorizontalAlignment.Left, -1, 13).X;
                 var at = new Vector2(Size.X - 3 - wide, Size.Y - 4);
                 DrawRect(new Rect2(at.X - 2, at.Y - 10, wide + 4, 12), new Color("14100b", 0.8f));
-                DrawString(font, at, many, HorizontalAlignment.Left, -1, 13, UoTheme.Cream);
+                this.Write(font, at, many, HorizontalAlignment.Left, -1, 13, UoTheme.Cream);
             }
         }
     }

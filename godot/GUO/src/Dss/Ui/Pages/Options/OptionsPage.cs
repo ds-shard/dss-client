@@ -42,8 +42,6 @@ namespace GUO.Dss.Ui
         private VBoxContainer _keysLeft, _keysRight;
         private Label _feedback;
 
-        private bool _sampled;
-
         private sealed record OptionRow(
             VBoxContainer Root,
             CheckBox Toggle,
@@ -88,7 +86,7 @@ namespace GUO.Dss.Ui
 
         public override LineEdit Search => _search;
 
-        public override IEnumerable<Control> Controls => _controls;
+        public override IEnumerable<Control> Controls => _controls.Concat(new Control[] { _search, _classicBtn }.Where(control => control != null));
 
         public override Control Start
         {
@@ -148,12 +146,6 @@ namespace GUO.Dss.Ui
             _optionSections.Clear();
             _keyRows.Clear();
             _keySections.Clear();
-            _sampled = false;
-
-            if (_search != null)
-                _controls.Add(_search);
-            if (_classicBtn != null)
-                _controls.Add(_classicBtn);
 
             VBoxContainer page = Parts.Column(6);
 
@@ -415,13 +407,7 @@ namespace GUO.Dss.Ui
             _model.Keys = GameKeys.Map;
         }
 
-        public override void Sample()
-        {
-            if (_sampled)
-                return;
-            _sampled = true;
-            _model.Sample();
-        }
+        public override void Sample() => _model.Sample();
 
         public override void Fill()
         {
@@ -747,7 +733,6 @@ namespace GUO.Dss.Ui
             _fixedSection = null;
             _emptyBox = null;
             _feedback = null;
-            _sampled = false;
         }
     }
 }

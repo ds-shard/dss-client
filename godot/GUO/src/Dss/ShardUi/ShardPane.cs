@@ -57,6 +57,12 @@ namespace GUO.Dss.ShardUi
         /// <summary>Whether the player can drag it.</summary>
         protected virtual bool CanMove => true;
 
+        /// <summary>
+        /// Whether there is something of it at a point, in device pixels from its corner. A pane made of
+        /// more than one thing lets the world have what lies between them.
+        /// </summary>
+        protected virtual bool Covers(Vector2 at) => true;
+
         /// <summary>Where the keyboard begins in it; null for the first control as one reads them.</summary>
         public virtual Control Start => null;
 
@@ -65,6 +71,9 @@ namespace GUO.Dss.ShardUi
 
         /// <summary>The keyboard stands on a control of it now.</summary>
         public virtual void Stood(Control on) { }
+
+        /// <summary>The field that looks for something in it, which Escape empties before it closes the window; or null.</summary>
+        public virtual LineEdit Finder => null;
 
         /// <summary>The player asks to close it, with a right-click or Escape.</summary>
         protected abstract void CloseByPlayer();
@@ -104,6 +113,10 @@ namespace GUO.Dss.ShardUi
             Rect2 own = control.GetGlobalRect();
             return new Rect2(_picture.Position + own.Position, own.Size);
         }
+
+        /// <summary>Where the keyboard presses a control of it, in device pixels: the middle, or a point that is of its shape.</summary>
+        public Vector2 Pressed(Control control) =>
+            control is IShaped shaped ? _picture.Position + control.GetGlobalTransform() * shaped.Inside : Where(control).GetCenter();
 
         /// <summary>The whole of it, in device pixels.</summary>
         public Rect2 Bounds => new(_picture.Position, _picture.Size);
@@ -152,6 +165,12 @@ namespace GUO.Dss.ShardUi
 
         /// <summary>What it looks like, for <c>tools/dss_ui</c>.</summary>
         internal Image Portrait() => _viewport.GetTexture().GetImage();
+
+        /// <summary>What it is made of, its size in art pixels and their scale, for <see cref="GUO.Dss.Ui.LayoutCheck"/>.</summary>
+        internal (Control Root, Vector2I Size, int Scale) Made => (_viewport.GetChild<Control>(0), Size, Scale);
+
+        /// <summary>All that it says answers to the mouse, for <see cref="GUO.Dss.Ui.LayoutCheck"/>.</summary>
+        internal IEnumerable<Control> Named => Controls;
 
         /// <summary>Art pixels to device pixels, a whole number so that the pixel art stays square.</summary>
         protected int Scale { get; } = Math.Max(1, (int) Math.Round(Dpi));
@@ -311,7 +330,7 @@ namespace GUO.Dss.ShardUi
         }
 
         private static ShardPane At(Vector2 device) =>
-            Panes.FindLast(pane => new Rect2(pane._picture.Position, pane._picture.Size).HasPoint(device));
+            Panes.FindLast(pane => new Rect2(pane._picture.Position, pane._picture.Size).HasPoint(device) && pane.Covers(device - pane._picture.Position));
 
         private static bool HandleKey(InputEventKey key)
         {
@@ -392,7 +411,8 @@ namespace GUO.Dss.ShardUi
         {
             Vector2 at = device - _picture.Position;
             return Controls.LastOrDefault(control => control.IsVisibleInTree() && control.MouseFilter != Control.MouseFilterEnum.Ignore
-                && control.GetGlobalRect().HasPoint(at) && !ScrolledAway(control, at));
+                && control.GetGlobalRect().HasPoint(at) && !ScrolledAway(control, at)
+                && (control is not IShaped shaped || shaped.Covers(control.GetGlobalTransform().AffineInverse() * at)));
         }
 
         private bool OnControl(Vector2 device) => ControlAt(device) != null;

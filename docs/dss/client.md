@@ -316,7 +316,7 @@ What is your character's own is in one window with a page for each thing: Person
 Diário, Grupo, Mapa, Labirinto and Opções. "Painel" in the bar at the top opens it where you left it,
 and so does Ctrl+Tab. The names at its left go from page to page, Ctrl+Tab goes to the next and
 Ctrl+Shift+Tab to the one before, and each page has the key that stands beside its name. Esc goes back
-a step and in the end shuts it; the foot of the panel says which keys do something where you are. All
+a step and in the end shuts it; the foot of a page says which keys do something where you are. All
 of it works with the mouse alone and with the keyboard alone. Ctrl+F goes to the search of a page that
 has one.
 
@@ -370,15 +370,15 @@ are off until you ask with `--orbs`.
 
 `K` (or the paperdoll's button) opens the shard's own skills, 262 of them in twelve domains
 (dss RFC-0046), in place of the classic scroll. "Minhas Skills" has what the character
-practised, the best first; "Catálogo Completo" has all there are, each trunk with its specialties
+practised, the best first; "Catálogo" has all there are, each trunk with its specialties
 under it. A search that does not mind accents and three filters (trunk or specialty, attribute,
-difficulty) narrow both down, and each domain says how many of its skills are left.
+difficulty) narrow both down, and each domain is a chapter that says how many of its skills are left.
 
-The right side tells of the skill that is picked: what it is for, what it is worth and why (the
+The right page tells of the skill that is picked: what it is for, what it is worth and why (the
 character's own practice, or a part of what they know of another), what it was at its best and what it
 falls to without use, and which skills it helps. There one stops or resumes learning it, and uses the
-few that are used by asking. The keyboard does all of it: up and down choose, left and right go from
-the domains to the skills to the buttons. The chat says when practice wakes a skill or raises it, as the
+few that are used by asking. The keyboard does all of it: up and down choose, Enter opens a chapter
+or shuts it, left and right go from page to page. The chat says when practice wakes a skill or raises it, as the
 client's option for skill messages has it.
 
 `--no-skills` after `--` (or `DSS_SKILLS=0`) goes back to the classic scroll with its 58 skills; so

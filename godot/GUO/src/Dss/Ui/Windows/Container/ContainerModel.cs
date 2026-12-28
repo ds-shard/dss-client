@@ -30,7 +30,7 @@ namespace GUO.Dss.Ui
     internal sealed partial class ContainerModel
     {
         private string _search = "";
-        private BagOrder _order = BagOrder.Default;
+        private BagOrder _order = BagOrder.Type;
         private uint _held;
         private string _heldName = "";
 
@@ -126,6 +126,14 @@ namespace GUO.Dss.Ui
         /// <summary>The container serial on the opposite side that receives a transferred item.</summary>
         public uint TargetBag(ContainerSide from) => Side(Other(from)).CurrentBag;
 
+        /// <summary>What it is drawn as.</summary>
+        public static VesselKind VesselOf(ContainerKind kind) => kind switch
+        {
+            ContainerKind.Bank => VesselKind.Strongbox,
+            ContainerKind.Corpse => VesselKind.Corpse,
+            _ => VesselKind.Chest,
+        };
+
         public static string ShortLabel(ContainerKind kind) => kind switch
         {
             ContainerKind.Bank => "Banco",
@@ -159,12 +167,6 @@ namespace GUO.Dss.Ui
             ContainerKind.Corpse => "No Corpo",
             _ => "No Baú",
         };
-
-        public static string SummaryText(BagModel model, int shown, int total, string weightText = "")
-        {
-            string count = model.SummaryText(shown, total);
-            return string.IsNullOrWhiteSpace(weightText) ? count : $"{count} · {weightText}";
-        }
 
         /// <summary>Extracts container weight from shard OPL lines, formatted in Portuguese, or empty if unknown.</summary>
         public static string ParseWeight(string oplData)
@@ -240,7 +242,7 @@ namespace GUO.Dss.Ui
                 playerGold: 12_450,
                 held: 0,
                 heldName: "");
-            Order = BagOrder.Default;
+            Order = BagOrder.Type;
             Search = "";
             Source.OpenBag = 500;
             Backpack.OpenBag = 1;
@@ -289,6 +291,8 @@ namespace GUO.Dss.Ui
             }
             Backpack.All.Add(new BagItem(new ItemLook(200, 0x0E21, 0, false, 50, "Bandagens"), 100, false, true, 0, false, "Peso: 5 pedras", "Bolsa de cura"));
             Backpack.All.Add(new BagItem(new ItemLook(201, 0x0F0C, 0, false, 5, "Poção de cura"), 100, false, true, 0, false, "Peso: 5 pedras", "Bolsa de cura"));
+            Source.SortSample();
+            Backpack.SortSample();
         }
 
         private static string Capitalize(string text)

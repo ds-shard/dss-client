@@ -109,12 +109,11 @@ namespace GUO.Dss.Ui
 
         private void Build()
         {
-            _card = new PanelContainer { Theme = UoTheme.Theme, MouseFilter = Control.MouseFilterEnum.Stop };
+            _card = new PanelContainer { Theme = Guise.Theme, MouseFilter = Control.MouseFilterEnum.Stop };
             VBoxContainer all = Parts.Column(6);
 
             HBoxContainer head = Parts.Row(8);
             Label title = GameFont.Name("Busca");
-            title.AddThemeColorOverride("font_color", UoTheme.Ink);
             head.AddChild(Padded(title, 0, 8, 0, 0, grows: false)); // its last letter runs past the width it tells
             _field = new LineEdit
             {
@@ -529,7 +528,7 @@ namespace GUO.Dss.Ui
                 var cap = new Rect2(left, half - CapHeight / 2f, wide, CapHeight);
                 DrawRect(cap, Plate);
                 DrawRect(new Rect2(cap.Position + new Vector2(0.5f, 0.5f), cap.Size - Vector2.One), PlateEdge, filled: false, width: 1);
-                DrawString(font, new Vector2(left, Line(font, half, Small)), _thing.Key, HorizontalAlignment.Center, wide, Small, UoTheme.Ink);
+                this.Write(font, new Vector2(left, Line(font, half, Small)), _thing.Key, HorizontalAlignment.Center, wide, Small, UoTheme.Ink);
                 left += MathF.Max(0, wide + 6 - Lead);
             }
             else if (_picture != null)
@@ -546,15 +545,15 @@ namespace GUO.Dss.Ui
 
             string kind = PaletteModel.KindName(_thing.Kind);
             float right = Size.X - Pad - Wide(font, kind);
-            DrawString(font, new Vector2(right, Line(font, half, Small)), kind, HorizontalAlignment.Left, -1, Small, UoTheme.Muted);
+            this.Write(font, new Vector2(right, Line(font, half, Small)), kind, HorizontalAlignment.Left, -1, Small, UoTheme.Muted);
             right -= 2 * Pad;
 
             bool two = _below.Length > 0;
             Color ink = _thing.Gone ? UoTheme.Muted : UoTheme.Ink;
-            DrawString(font, new Vector2(left, Line(font, two ? Size.Y * 0.32f : half, UoTheme.FontSize)),
+            this.Write(font, new Vector2(left, Line(font, two ? Size.Y * 0.32f : half, UoTheme.FontSize)),
                 ListRow.Cut(font, _thing.Name, right - left, UoTheme.FontSize), HorizontalAlignment.Left, -1, UoTheme.FontSize, ink);
             if (two)
-                DrawString(font, new Vector2(left, Line(font, Size.Y * 0.72f, Small)), ListRow.Cut(font, _below, right - left, Small),
+                this.Write(font, new Vector2(left, Line(font, Size.Y * 0.72f, Small)), ListRow.Cut(font, _below, right - left, Small),
                     HorizontalAlignment.Left, -1, Small, UoTheme.Muted);
         }
 

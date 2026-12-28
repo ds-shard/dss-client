@@ -15,22 +15,19 @@ using GUO.Utility.Logging;
 namespace GUO.Dss.Ui
 {
     /// <summary>
-    /// Embedded sub-tabs for the five shard windows of the Labyrinth (windows 1..5 in <c>dss</c>
-    /// <c>windows.rs</c>). When <see cref="GamePanel.On"/> is false, <see cref="ShardWindows"/>
+    /// The five shard windows of the Labyrinth (windows 1..5 in <c>dss</c> <c>windows.rs</c>) as the
+    /// bookmarks of one open book (<see cref="LabyrinthLeaf"/>). When <see cref="GamePanel.On"/> is false, <see cref="ShardWindows"/>
     /// continues opening those windows as standalone <see cref="ShardWindow"/>s.
     /// </summary>
     internal sealed class LabyrinthPage : PanelPage
     {
-        private const int EmbeddedTextWidth = 660, EmbeddedBarWidth = 110;
-
         private readonly LabyrinthModel _model = new();
 
         private Button _back, _forward, _refresh, _emptyRefresh;
         private PartTabs _tabs;
-        private Label _hint, _loadingHead, _loadingDetail, _emptyHead, _emptyDetail;
-        private VBoxContainer _loadingView, _emptyView, _treeBody;
-        private ScrollContainer _scroll;
-        private UiTreeView _view;
+        private Label _loadingDetail, _emptyHead, _emptyDetail;
+        private VBoxContainer _loadingView, _emptyView;
+        private LabyrinthLeaf _leaf;
         private Action<byte[]> _send = packet => NetClient.Socket.Send(packet);
         private int _mountedTreeVersion = -1;
         private int _drawnVersion = -1;
@@ -69,6 +66,8 @@ namespace GUO.Dss.Ui
 
         // --- layout ------------------------------------------------------------------------------------
 
+        public override bool InBook => true;
+
         public override IEnumerable<Control> Controls
         {
             get
@@ -80,14 +79,9 @@ namespace GUO.Dss.Ui
                     foreach (Button tab in _tabs.Tabs)
                         yield return tab;
                 if (_emptyRefresh != null) yield return _emptyRefresh;
-                if (_view != null)
-                    foreach (Control button in _view.Buttons)
-                        yield return button;
-                if (_scroll != null)
-                {
-                    yield return _scroll.GetVScrollBar();
-                    yield return _scroll.GetHScrollBar();
-                }
+                if (_leaf != null)
+                    foreach (Control control in _leaf.Controls)
+                        yield return control;
             }
         }
 
@@ -95,7 +89,7 @@ namespace GUO.Dss.Ui
         {
             get
             {
-                if (_model.State == LabyrinthLoadState.Ready && _view?.Buttons.FirstOrDefault() is { } first)
+                if (_model.State == LabyrinthLoadState.Ready && _leaf?.Start is { } first)
                     return first;
                 if (_model.State is LabyrinthLoadState.Empty or LabyrinthLoadState.Error && _emptyRefresh != null)
                     return _emptyRefresh;
@@ -103,33 +97,49 @@ namespace GUO.Dss.Ui
             }
         }
 
+        public override void Stood(Control on) => _leaf?.Stood(on);
+
         public override IEnumerable<(string Key, string Does)> Hints
         {
             get
             {
                 yield return ("Enter", "Escolher");
                 yield return ("F5", "Atualizar");
-                if (_model.CanBack)
-                    yield return ("Apagar", "Aba anterior");
             }
+        }
+
+        public override PartTabs Marks()
+        {
+            _tabs = Book.Marks(new PartTabs(LabyrinthModel.Tabs.Select(info => info.Label), index =>
+            {
+                ApplySwitch(_model.Select(LabyrinthModel.TabAt(index), NowMs(), recordHistory: true));
+                Fill();
+            }));
+            for (int i = 0; i < LabyrinthModel.Tabs.Count; i++)
+            {
+                LabyrinthTabInfo info = LabyrinthModel.Tabs[i];
+                string key = info.Tab switch
+                {
+                    LabyrinthTab.Progress => $" ({GameKeys.Map.Cap(KeyAction.Progress)} ou {GameKeys.Map.Cap(KeyAction.Essences)})",
+                    _ when info.Key != KeyAction.None => $" ({GameKeys.Map.Cap(info.Key)})",
+                    _ => "",
+                };
+                Parts.Tip(_tabs.Tabs[i], info.About + key);
+            }
+            return _tabs;
         }
 
         public override Control Head()
         {
-            HBoxContainer head = Parts.Row(6);
-            head.AddChild(Parts.Gap());
+            HBoxContainer steps = Parts.Row(6);
+            steps.AddChild(Parts.Gap());
+            steps.AddChild(_back = Parts.Tip(Parts.Press("←", () => ApplySwitch(_model.GoBack(NowMs())), 34), "Voltar para a parte anterior (Esc ou Apagar)"));
+            steps.AddChild(_forward = Parts.Tip(Parts.Press("→", () => ApplySwitch(_model.GoForward(NowMs())), 34), "Avançar para a parte seguinte"));
 
-            _back = Parts.Tip(Parts.Press("←", () => ApplySwitch(_model.GoBack(NowMs())), 34), "Voltar para a aba anterior (Esc ou Apagar)");
-            _back.AddThemeColorOverride("font_disabled_color", new Color(UoTheme.Cream, 0.75f));
-            head.AddChild(_back);
-
-            _forward = Parts.Tip(Parts.Press("→", () => ApplySwitch(_model.GoForward(NowMs())), 34), "Avançar para a próxima aba");
-            _forward.AddThemeColorOverride("font_disabled_color", new Color(UoTheme.Cream, 0.75f));
-            head.AddChild(_forward);
-
-            _refresh = Parts.Tip(Parts.Press("Atualizar", () => ApplySwitch(_model.Refresh(NowMs())), 90), "Pedir novamente os dados desta aba (F5)");
-            head.AddChild(_refresh);
-            return head;
+            HBoxContainer asks = Parts.Row(6);
+            asks.AddChild(Parts.Gap());
+            asks.AddChild(_refresh = Parts.Tip(Parts.Press("Atualizar", () => ApplySwitch(_model.Refresh(NowMs())), 90), "Pedir de novo os dados desta parte (F5)"));
+            return new Spread(steps, asks);
         }
 
         public override Control Build()
@@ -137,41 +147,15 @@ namespace GUO.Dss.Ui
             _mountedTreeVersion = -1;
             _drawnVersion = -1;
 
-            VBoxContainer page = Parts.Column(6);
-
-            HBoxContainer bar = Parts.Row(8);
-            _tabs = new PartTabs(LabyrinthModel.Tabs.Select(info => info.Label), index =>
-            {
-                LabyrinthTab next = LabyrinthModel.TabAt(index);
-                ApplySwitch(_model.Select(next, NowMs(), recordHistory: true));
-                Fill();
-            });
-            for (int i = 0; i < LabyrinthModel.Tabs.Count; i++)
-            {
-                LabyrinthTabInfo info = LabyrinthModel.Tabs[i];
-                string tip = info.Key == KeyAction.None
-                    ? info.About
-                    : $"{info.About} ({GameKeys.Map.Cap(info.Key)})";
-                Parts.Tip(_tabs.Tabs[i], tip);
-            }
-            bar.AddChild(_tabs);
-            bar.AddChild(Parts.Gap());
-
-            _hint = Parts.Text("", UoTheme.Ink);
-            _hint.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
-            bar.AddChild(_hint);
-            page.AddChild(bar);
-
-            VBoxContainer holder = Parts.Column(0);
-            holder.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
+            _leaf = new LabyrinthLeaf(OnTreeButtonPressed);
 
             _loadingView = Parts.Empty("Carregando...", "Aguardando resposta do servidor.");
-            _loadingHead = (Label) _loadingView.GetChild(0);
             _loadingDetail = (Label) _loadingView.GetChild(1);
-            holder.AddChild(_loadingView);
+            _leaf.Right.AddChild(_loadingView);
 
-            _emptyView = Parts.Empty("", " ");
+            _emptyView = Parts.Empty(" ", " ");
             _emptyHead = (Label) _emptyView.GetChild(0);
+            _emptyHead.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             _emptyDetail = (Label) _emptyView.GetChild(1);
             _emptyRefresh = Parts.Press("Atualizar", () =>
             {
@@ -180,36 +164,9 @@ namespace GUO.Dss.Ui
             }, 126);
             _emptyRefresh.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
             _emptyView.AddChild(_emptyRefresh);
-            holder.AddChild(_emptyView);
+            _leaf.Right.AddChild(_emptyView);
 
-            _treeBody = Parts.Column(4);
-            _treeBody.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            var pad = new MarginContainer
-            {
-                MouseFilter = Control.MouseFilterEnum.Ignore,
-                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-                SizeFlagsVertical = Control.SizeFlags.ExpandFill,
-            };
-            pad.AddThemeConstantOverride("margin_left", 6);
-            pad.AddThemeConstantOverride("margin_right", 6);
-            pad.AddThemeConstantOverride("margin_top", 6);
-            pad.AddThemeConstantOverride("margin_bottom", 6);
-            pad.AddChild(_treeBody);
-
-            _scroll = new ScrollContainer
-            {
-                MouseFilter = Control.MouseFilterEnum.Pass,
-                SizeFlagsVertical = Control.SizeFlags.ExpandFill,
-                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-                HorizontalScrollMode = ScrollContainer.ScrollMode.Auto,
-            };
-            _scroll.AddChild(pad);
-            holder.AddChild(_scroll);
-
-            _view = new UiTreeView(_treeBody, OnTreeButtonPressed, EmbeddedTextWidth, EmbeddedBarWidth);
-
-            page.AddChild(Parts.Sheet(holder));
-            return page;
+            return new Spread(_leaf.Left, _leaf.Right);
         }
 
         // --- data and lifecycle ------------------------------------------------------------------------
@@ -233,7 +190,7 @@ namespace GUO.Dss.Ui
             if (_tabs == null)
                 return;
 
-            _view?.Tick();
+            _leaf.Tick();
 
             if (_drawnVersion == _model.Version && _mountedTreeVersion == _model.TreeVersion)
                 return;
@@ -246,35 +203,18 @@ namespace GUO.Dss.Ui
             if (_forward != null)
                 _forward.Disabled = !_model.CanForward;
 
-            string keyHint = info.Key switch
-            {
-                KeyAction.Labyrinth => GameKeys.Map.Cap(KeyAction.Labyrinth),
-                KeyAction.Progress => $"{GameKeys.Map.Cap(KeyAction.Progress)} / {GameKeys.Map.Cap(KeyAction.Essences)}",
-                KeyAction.Rumours => GameKeys.Map.Cap(KeyAction.Rumours),
-                _ => "",
-            };
-            _hint.Text = _model.State == LabyrinthLoadState.Loading
-                ? "Atualizando..."
-                : keyHint.Length > 0 ? $"Tecla: {keyHint}" : "";
-
+            bool ready = _model.State == LabyrinthLoadState.Ready && _model.Tree != null;
+            _leaf.Fill(info, ready ? _model.Tree : null);
+            _leaf.Written = ready;
             if (_mountedTreeVersion != _model.TreeVersion)
-            {
-                if (_model.State == LabyrinthLoadState.Ready && _model.Tree != null)
-                    _view.Mount(_model.Tree);
-                else
-                    _view.Clear();
-                _mountedTreeVersion = _model.TreeVersion;
-                _scroll.ScrollVertical = 0;
-                _scroll.ScrollHorizontal = 0;
-            }
+                _leaf.ToTop();
+            _mountedTreeVersion = _model.TreeVersion;
 
             _loadingView.Visible = _model.State == LabyrinthLoadState.Loading;
             _emptyView.Visible = _model.State is LabyrinthLoadState.Empty or LabyrinthLoadState.Error or LabyrinthLoadState.Idle;
-            _scroll.Visible = _model.State == LabyrinthLoadState.Ready;
 
             if (_model.State == LabyrinthLoadState.Loading)
             {
-                _loadingHead.Text = "Carregando...";
                 _loadingDetail.Text = $"Pedindo «{info.Title}» ao servidor.";
             }
             else if (_model.State == LabyrinthLoadState.Error)
@@ -323,8 +263,8 @@ namespace GUO.Dss.Ui
         {
             if (_model.CloseAll() is { } open)
                 SendClose(open);
-            _view?.Clear();
-            _view = null;
+            _leaf = null;
+            _tabs = null;
             _mountedTreeVersion = -1;
             _drawnVersion = -1;
         }
@@ -374,10 +314,7 @@ namespace GUO.Dss.Ui
                     if (change != LabyrinthChangeAction.Apply)
                         return;
 
-                    bool ok = _view != null
-                        ? _view.Apply(update.Changes)
-                        : ApplyToModelTree(_model.Tree, update.Changes);
-                    if (!ok)
+                    if (!ApplyToModelTree(_model.Tree, update.Changes))
                     {
                         if (_model.OnMalformed(number) is { } broken)
                             Refuse(broken, "a change does not fit it");

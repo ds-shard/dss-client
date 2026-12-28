@@ -139,7 +139,6 @@ namespace GUO.Dss.Ui
             bar.AddChild(_notice);
 
             _copy = Parts.Tip(Parts.Press("Copiar", CopySelected, 76), "Copia a linha selecionada (ou Enter na linha)");
-            _copy.AddThemeColorOverride("font_disabled_color", new Color(UoTheme.Cream, 0.78f));
             bar.AddChild(_copy);
             page.AddChild(bar);
 
@@ -177,7 +176,6 @@ namespace GUO.Dss.Ui
             talkBar.AddChild(_talk);
 
             _send = Parts.Press("Enviar", SubmitSpeech, 76);
-            _send.AddThemeColorOverride("font_disabled_color", new Color(UoTheme.Cream, 0.78f));
             talkBar.AddChild(_send);
             page.AddChild(talkBar);
 

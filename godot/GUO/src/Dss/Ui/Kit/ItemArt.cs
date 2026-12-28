@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Godot;
 using GUO.Assets;
+using GUO.Game.Data;
 using GUO.Game.GameObjects;
 using GUO.Renderer;
 using GUO.Utility;
@@ -22,6 +23,19 @@ namespace GUO.Dss.Ui.Kit
         /// <summary>An item of the world as a page shows it.</summary>
         public static ItemLook LookOf(Item item) => item == null ? default
             : new ItemLook(item.Serial, item.DisplayedGraphic, item.Hue, item.ItemData.IsPartialHue, item.Amount, NameOf(item));
+
+        /// <summary>What an item is for, by its picture and by what the client's data says of it.</summary>
+        public static ItemKind KindOf(Item item)
+        {
+            ref StaticTiles tile = ref item.ItemData;
+            ItemUse use = tile.IsWeapon ? ItemUse.Weapon
+                : (Layer) tile.Layer is Layer.Ring or Layer.Bracelet or Layer.Earrings ? ItemUse.Jewel
+                : (tile.Flags & TileFlag.Armor) != 0 ? ItemUse.Armour
+                : (Layer) tile.Layer is Layer.Necklace or Layer.Talisman && tile.IsWearable ? ItemUse.Jewel
+                : tile.IsWearable ? ItemUse.Clothes
+                : ItemUse.None;
+            return ItemKindModel.Of(item.DisplayedGraphic, tile.IsContainer, use);
+        }
 
         /// <summary>What an item is called: the shard's own words for it when they are here, else the client's.</summary>
         public static string NameOf(Item item)
@@ -64,7 +78,7 @@ namespace GUO.Dss.Ui.Kit
             return Made[key] = ImageTexture.CreateFromImage(image);
         }
 
-        private static void Dye(Image image, ushort hue, bool partial)
+        internal static void Dye(Image image, ushort hue, bool partial)
         {
             HuesLoader hues = Client.Game.UO.FileManager.Hues;
             byte[] pixels = image.GetData();
@@ -74,7 +88,8 @@ namespace GUO.Dss.Ui.Kit
                 uint alpha = all[i] & 0xFF00_0000;
                 if (alpha == 0)
                     continue;
-                ushort colour = HuesHelper.Color32To16(all[i]);
+                // Red in the high bits, as the hues are read and Color16To32 writes; Color32To16 has red and blue the other way.
+                ushort colour = (ushort) ((all[i] & 0xF8) << 7 | (all[i] & 0xF800) >> 6 | (all[i] & 0xF80000) >> 19);
                 all[i] = alpha | (partial ? hues.GetPartialHueColor(colour, hue) : hues.GetColor(colour, hue)) & 0x00FF_FFFF;
             }
             image.SetData(image.GetWidth(), image.GetHeight(), false, Image.Format.Rgba8, pixels);

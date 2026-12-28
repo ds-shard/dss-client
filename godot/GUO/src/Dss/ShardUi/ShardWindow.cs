@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using GUO.Dss.Ui.Kit;
 using GUO.Input.Touch;
 using GUO.Dss.Text;
 
@@ -95,7 +96,7 @@ namespace GUO.Dss.ShardUi
             if (!_drawnInArt && UoTheme.Ready)
             {
                 _drawnInArt = true;
-                _card.Theme = UoTheme.Theme;
+                _card.Theme = Guise.Theme;
             }
 
             _view.Tick();
@@ -104,7 +105,7 @@ namespace GUO.Dss.ShardUi
 
         private void Build(string title, UiTree tree)
         {
-            _card.Theme = UoTheme.Theme;
+            _card.Theme = Guise.Theme;
             _card.MouseFilter = Control.MouseFilterEnum.Ignore;
             var card = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
             card.AddThemeConstantOverride("separation", 6);
@@ -165,7 +166,7 @@ namespace GUO.Dss.ShardUi
 
     /// <summary>
     /// Builds and updates Godot controls for a shard <see cref="UiTree"/>, including live countdown
-    /// ticks. Shared between standalone <see cref="ShardWindow"/>s and the embedded Labyrinth page.
+    /// ticks, on a <see cref="ShardWindow"/>.
     /// </summary>
     internal sealed class UiTreeView
     {

@@ -18,9 +18,9 @@ using GUO.Input.Touch;
 namespace GUO.Dss.Ui
 {
     /// <summary>
-    /// The character page: wearable equipment slots, backpack shortcut, attributes, stat locks,
-    /// resistances, combat summary and active effects (buffs). Replaces the player's own classic
-    /// paperdoll and status windows.
+    /// The character page: the person in the stone arch of the classic paperdoll (<see cref="Arch"/>), and on
+    /// the scroll beside it what there is to know of the thing picked there, then the person's numbers and
+    /// effects. It takes the place of the player's own classic paperdoll and status windows.
     /// </summary>
     internal sealed partial class CharacterPage : PanelPage
     {
@@ -29,36 +29,33 @@ namespace GUO.Dss.Ui
         private const ushort LockLockedGump = 0x082C;
 
         private static readonly Color HitsColour = new("b8483e");
-        private static readonly Color StaminaColour = new("c9a23b");
+        private static readonly Color StaminaColour = new("8f6a14");
         private static readonly Color ManaColour = new("3f6fc4");
 
         private readonly CharacterModel _model = new();
-        private readonly List<ItemCell> _slotCells = new();
-        private readonly Dictionary<ItemCell, EquipLayer> _cellLayers = new();
         private readonly List<BuffRow> _buffRows = new();
 
-        private Label _identityLabel, _warBadge, _noticeLabel;
+        private Arch _arch;
+        private List<DollPiece> _dressed = new();
+        private int _dressedAs;
+
         private Button _warBtn;
-        private HBoxContainer _handBar;
-        private Label _heldLabel;
+        private Label _noticeLabel, _heldLabel;
+        private HBoxContainer _itemBar, _handBar;
+        private Button _useBtn, _actionsBtn, _takeBtn, _unequipBtn;
         private Button _wearBtn, _storeBtn, _putBackBtn;
 
-        private Button _backpackBtn;
-        private Label _detailName, _detailSub, _detailLines;
-        private ItemCell _detailPreview;
-        private ScrollContainer _detailScroll;
-        private Button _useBtn, _actionsBtn, _takeBtn, _unequipBtn;
-
-        private Label _statsCapLabel, _sexLabel;
+        private ScrollContainer _scroll;
+        private ItemCard _card;
+        private Label _statsCapLabel;
         private Meter _hitsMeter, _staminaMeter, _manaMeter;
         private Label _strValue, _dexValue, _intValue;
         private Button _strLockBtn, _dexLockBtn, _intLockBtn;
         private Label _resPhys, _resFire, _resCold, _resPoison, _resEnergy;
         private Label _damageValue, _weightValue, _goldValue, _followersValue, _luckValue, _tithingValue;
-        private Label _bonusLine;
-
+        private Label _bonusLine, _freeLine;
+        private Control _freeSection;
         private Label _buffsCountLabel, _buffsEmptyLabel;
-        private ScrollContainer _buffsScroll;
         private VBoxContainer _buffsList;
 
         private Control _focused;
@@ -72,70 +69,19 @@ namespace GUO.Dss.Ui
 
         public override void OpenClassic(World world) => GameActions.OpenPaperdoll(world, world.Player);
 
-        public override IEnumerable<Control> Controls
+        public override IEnumerable<Control> Controls => (_arch?.Spots ?? Enumerable.Empty<Control>()).Concat(new Control[]
         {
-            get
-            {
-                if (_warBtn != null) yield return _warBtn;
-                if (_wearBtn != null) yield return _wearBtn;
-                if (_storeBtn != null) yield return _storeBtn;
-                if (_putBackBtn != null) yield return _putBackBtn;
-                foreach (ItemCell cell in _slotCells)
-                    yield return cell;
-                if (_backpackBtn != null) yield return _backpackBtn;
-                if (_detailScroll != null) yield return _detailScroll.GetVScrollBar();
-                if (_useBtn != null) yield return _useBtn;
-                if (_actionsBtn != null) yield return _actionsBtn;
-                if (_takeBtn != null) yield return _takeBtn;
-                if (_unequipBtn != null) yield return _unequipBtn;
-                if (_strLockBtn != null) yield return _strLockBtn;
-                if (_dexLockBtn != null) yield return _dexLockBtn;
-                if (_intLockBtn != null) yield return _intLockBtn;
-                if (_buffsScroll != null) yield return _buffsScroll.GetVScrollBar();
-            }
-        }
+            _scroll?.GetVScrollBar(), _strLockBtn, _dexLockBtn, _intLockBtn, _warBtn,
+            _useBtn, _unequipBtn, _takeBtn, _actionsBtn, _wearBtn, _storeBtn, _putBackBtn,
+        }).Where(control => control != null);
 
-        public override Control Start =>
-            FindCell(_model.SelectedLayer)
-            ?? _slotCells.FirstOrDefault(cell => cell.Serial != 0)
-            ?? (Control) _slotCells.FirstOrDefault()
-            ?? _strLockBtn;
-
-        public override Control Toward(Control from, int dx, int dy)
-        {
-            if (from is ItemCell cell && _cellLayers.TryGetValue(cell, out EquipLayer layer))
-            {
-                int index = IndexOfLayer(layer);
-                if (index >= 0 && dx > 0 && index % CharacterModel.GridColumns == CharacterModel.GridColumns - 1)
-                {
-                    int row = index / CharacterModel.GridColumns;
-                    return row switch
-                    {
-                        0 => _strLockBtn,
-                        1 => _dexLockBtn,
-                        _ => _intLockBtn,
-                    };
-                }
-            }
-            if (dx < 0 && (from == _strLockBtn || from == _dexLockBtn || from == _intLockBtn))
-            {
-                int row = from == _strLockBtn ? 0 : from == _dexLockBtn ? 1 : 2;
-                int index = Math.Min(_slotCells.Count - 1, row * CharacterModel.GridColumns + CharacterModel.GridColumns - 1);
-                if (index >= 0)
-                    return _slotCells[index];
-            }
-            return null;
-        }
+        public override Control Start => _arch.Of(_model.SelectedLayer) ?? _arch.Spots.FirstOrDefault();
 
         public override void Stood(Control on)
         {
             _focused = on;
-            if (on is ItemCell cell && _cellLayers.TryGetValue(cell, out EquipLayer layer) && _model.SelectedLayer != layer)
-            {
-                _model.SelectedLayer = layer;
-                FillSlots();
-                FillDetail();
-            }
+            if (_arch.LayerOf(on) is var layer and not EquipLayer.Invalid && layer != _model.SelectedLayer)
+                Pick(layer);
         }
 
         public override IEnumerable<(string Key, string Does)> Hints
@@ -162,310 +108,152 @@ namespace GUO.Dss.Ui
 
         public override Control Head()
         {
-            HBoxContainer head = Parts.Row(8);
-            _identityLabel = Parts.Text("", UoTheme.Ink);
-            _identityLabel.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            _identityLabel.ClipText = true;
-            _identityLabel.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-            _identityLabel.CustomMinimumSize = new Vector2(80, 0);
-
-            _warBadge = Parts.Text("", UoTheme.Ink);
-            _warBtn = Parts.Press("Paz", ToggleWarMode, 112);
-            Parts.Tip(_warBtn, "Alternar entre modo de paz e modo de guerra");
-
-            head.AddChild(_identityLabel);
-            head.AddChild(_warBadge);
-            head.AddChild(_warBtn);
+            HBoxContainer head = Parts.Row(0);
+            head.AddChild(Parts.Gap());
+            head.AddChild(_warBtn = Parts.Press("", ToggleWarMode, 92));
             return head;
         }
 
+        public override Control Beside(Vector2 room, int scale) => _arch = new Arch(room, scale, OnPicked, OnUsed, OnDragged, OpenBag);
+
         public override Control Build()
         {
-            _slotCells.Clear();
-            _cellLayers.Clear();
             _buffRows.Clear();
             _focused = null;
 
-            VBoxContainer page = Parts.Column(6);
+            VBoxContainer page = Parts.Column(8);
 
-            // Shown while holding an item so equipping, stowing or returning works by keyboard too.
-            _handBar = Parts.Row(6);
-            _handBar.Visible = false;
-            _heldLabel = Parts.Text("", UoTheme.Ink);
-            _heldLabel.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            _heldLabel.ClipText = true;
-            _heldLabel.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-            _wearBtn = Parts.Press("Vestir", WearHeld, 76);
-            _storeBtn = Parts.Press("Mochila", StoreHeld, 82);
-            _putBackBtn = Parts.Press("Devolver", PutHeldBack, 86);
-            _handBar.AddChild(_heldLabel);
-            _handBar.AddChild(_wearBtn);
-            _handBar.AddChild(_storeBtn);
-            _handBar.AddChild(_putBackBtn);
-            page.AddChild(_handBar);
+            // One thing under the other with room between them: the thing that was picked, then the person.
+            VBoxContainer told = Parts.Column(16);
+            told.AddChild(_card = new ItemCard());
+            told.AddChild(BuildAttributes());
+            told.AddChild(BuildBuffs());
+            told.AddChild(BuildResistances());
+            told.AddChild(BuildSummary());
+            told.AddChild(_freeSection = Section("Sem nada", out VBoxContainer free));
+            free.AddChild(_freeLine = Parts.Prose("", UoTheme.Muted));
+            var pad = new MarginContainer { MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            pad.AddThemeConstantOverride("margin_right", 10);
+            pad.AddChild(told);
+            page.AddChild(_scroll = Parts.Scroll(pad));
 
-            // Main two-column area: equipment on the left, stats and active buffs on the right.
-            HBoxContainer main = Parts.Row(8);
-            main.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
+            page.AddChild(_noticeLabel = Parts.Prose("", UoTheme.Danger));
+            _noticeLabel.Visible = false;
 
-            main.AddChild(Parts.Sheet(BuildEquipment(), width: 332));
-
-            VBoxContainer right = Parts.Column(6);
-            right.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
-            PanelContainer statsSheet = Parts.Sheet(BuildStats());
-            statsSheet.SizeFlagsVertical = Control.SizeFlags.Fill;
-            right.AddChild(statsSheet);
-            right.AddChild(Parts.Sheet(BuildBuffs()));
-            main.AddChild(right);
-
-            page.AddChild(main);
+            // What can be done with what is picked; with something in the hand, what can be done with that.
+            page.AddChild(_itemBar = Parts.Row(4));
+            _useBtn = Act(_itemBar, "Usar", UseSelected);
+            _unequipBtn = Act(_itemBar, "Tirar", UnequipSelected);
+            _takeBtn = Act(_itemBar, "Segurar", TakeSelected);
+            _actionsBtn = Act(_itemBar, "Ações", ActionsSelected);
+            page.AddChild(_heldLabel = Parts.Prose(""));
+            page.AddChild(_handBar = Parts.Row(4));
+            _wearBtn = Act(_handBar, "Vestir", WearHeld);
+            _storeBtn = Act(_handBar, "Guardar", StoreHeld);
+            _putBackBtn = Act(_handBar, "Devolver", PutHeldBack);
             return page;
         }
 
-        private VBoxContainer BuildEquipment()
+        private static Button Act(Container bar, string text, Action does)
         {
-            VBoxContainer column = Parts.Column(3);
-            column.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
-
-            HBoxContainer header = Parts.Row(6);
-            header.AddChild(Parts.Heading("Equipamento"));
-            header.AddChild(Parts.Gap());
-            _backpackBtn = Parts.Press("Abrir mochila", OpenBag, 114);
-            Parts.Tip(_backpackBtn, "Abrir a bolsa (ou solte um item aqui para guardar na mochila)");
-            header.AddChild(_backpackBtn);
-            column.AddChild(header);
-
-            var grid = new GridContainer { Columns = CharacterModel.GridColumns, MouseFilter = Control.MouseFilterEnum.Ignore };
-            grid.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            grid.AddThemeConstantOverride("h_separation", 4);
-            grid.AddThemeConstantOverride("v_separation", 2);
-
-            foreach (EquipSlotDef slot in CharacterModel.Slots)
-            {
-                VBoxContainer slotBox = Parts.Column(0);
-                slotBox.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-
-                var cell = new ItemCell(38)
-                {
-                    Clicked = OnSlotClicked,
-                    Used = OnSlotUsed,
-                    Dragged = OnSlotDragged,
-                };
-                cell.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
-                _slotCells.Add(cell);
-                _cellLayers[cell] = slot.Layer;
-
-                Label caption = SmallLabel(slot.Label, UoTheme.Muted, 12);
-                caption.HorizontalAlignment = HorizontalAlignment.Center;
-                caption.ClipText = true;
-                caption.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-
-                slotBox.AddChild(cell);
-                slotBox.AddChild(caption);
-                grid.AddChild(slotBox);
-            }
-            column.AddChild(grid);
-
-            _noticeLabel = SmallLabel("", UoTheme.Danger, 13);
-            _noticeLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            _noticeLabel.CustomMinimumSize = new Vector2(1, 0);
-            _noticeLabel.Visible = false;
-            column.AddChild(_noticeLabel);
-
-            column.AddChild(new HSeparator { MouseFilter = Control.MouseFilterEnum.Ignore });
-
-            // Selected equipment slot details and actions.
-            HBoxContainer titleRow = Parts.Row(8);
-            _detailPreview = new ItemCell(38) { MouseFilter = Control.MouseFilterEnum.Ignore };
-            VBoxContainer titleText = Parts.Column(1);
-            _detailName = Parts.Text("", UoTheme.Ink);
-            if (!PlayerFont.Classic)
-                _detailName.AddThemeFontOverride("font", GameFont.Bold.Open());
-            _detailName.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            _detailName.CustomMinimumSize = new Vector2(1, 0);
-            _detailSub = SmallLabel("", UoTheme.Muted, 13);
-            titleText.AddChild(_detailName);
-            titleText.AddChild(_detailSub);
-            titleRow.AddChild(_detailPreview);
-            titleRow.AddChild(titleText);
-            column.AddChild(titleRow);
-
-            _detailLines = SmallLabel("", UoTheme.Ink, 13);
-            _detailLines.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            _detailLines.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            _detailLines.CustomMinimumSize = new Vector2(1, 0);
-            var detailPad = new MarginContainer
-            {
-                MouseFilter = Control.MouseFilterEnum.Ignore,
-                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            };
-            detailPad.AddThemeConstantOverride("margin_right", 10);
-            detailPad.AddChild(_detailLines);
-            _detailScroll = Parts.Scroll(detailPad);
-            column.AddChild(_detailScroll);
-
-            HBoxContainer actions = Parts.Row(4);
-            _useBtn = Parts.Press("Usar", UseSelected);
-            _useBtn.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            _unequipBtn = Parts.Press("Tirar", UnequipSelected);
-            _unequipBtn.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            _takeBtn = Parts.Press("Segurar", TakeSelected);
-            _takeBtn.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            _actionsBtn = Parts.Press("Ações", ActionsSelected);
-            _actionsBtn.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            actions.AddChild(_useBtn);
-            actions.AddChild(_unequipBtn);
-            actions.AddChild(_takeBtn);
-            actions.AddChild(_actionsBtn);
-            column.AddChild(actions);
-
-            return column;
+            Button button = Parts.Press(text, does);
+            button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            bar.AddChild(button);
+            return button;
         }
 
-        private VBoxContainer BuildStats()
+        /// <summary>A part of the scroll with a heading, and at the end of its line a number that is about all of it.</summary>
+        private static VBoxContainer Section(string name, out VBoxContainer body, Label total = null)
         {
-            VBoxContainer column = Parts.Column(3);
+            body = Parts.Column(5);
+            HBoxContainer head = Parts.Row(6);
+            head.AddChild(Parts.Heading(name));
+            if (total != null)
+            {
+                head.AddChild(Parts.Gap());
+                head.AddChild(total);
+            }
+            body.AddChild(head);
+            return body;
+        }
 
-            HBoxContainer header = Parts.Row(6);
-            header.AddChild(Parts.Heading("Atributos e combate"));
-            header.AddChild(Parts.Gap());
-            _sexLabel = SmallLabel("", UoTheme.Muted, 13);
-            _statsCapLabel = Parts.Text("", UoTheme.Heading);
-            Parts.Tip(_statsCapLabel, "Soma atual e limite de atributos");
-            header.AddChild(_sexLabel);
-            header.AddChild(_statsCapLabel);
-            column.AddChild(header);
+        private VBoxContainer BuildAttributes()
+        {
+            _statsCapLabel = Parts.Text("", UoTheme.Muted);
+            VBoxContainer section = Section("Atributos", out VBoxContainer body, _statsCapLabel);
 
-            // Vitals bars (matching PartyPage colours).
-            HBoxContainer vitals = Parts.Row(6);
+            HBoxContainer vitals = Parts.Row(8);
             vitals.AddChild(_hitsMeter = new Meter(HitsColour, height: 18));
             vitals.AddChild(_staminaMeter = new Meter(StaminaColour, height: 18));
             vitals.AddChild(_manaMeter = new Meter(ManaColour, height: 18));
-            Parts.Tip(_hitsMeter, "Pontos de vida");
-            Parts.Tip(_staminaMeter, "Fôlego");
-            Parts.Tip(_manaMeter, "Mana");
-            column.AddChild(vitals);
+            body.AddChild(vitals);
 
-            // Primary attributes with stat lock cycling buttons.
-            VBoxContainer attrs = Parts.Column(2);
-            attrs.AddChild(MakeStatRow("Força", out _strValue, out _strLockBtn, () => CycleLock(StatKind.Strength)));
-            attrs.AddChild(MakeStatRow("Destreza", out _dexValue, out _dexLockBtn, () => CycleLock(StatKind.Dexterity)));
-            attrs.AddChild(MakeStatRow("Inteligência", out _intValue, out _intLockBtn, () => CycleLock(StatKind.Intelligence)));
-            column.AddChild(attrs);
-
-            var sep1 = new HSeparator { MouseFilter = Control.MouseFilterEnum.Ignore };
-            sep1.AddThemeConstantOverride("separation", 3);
-            column.AddChild(sep1);
-
-            // Resistances row.
-            HBoxContainer resists = Parts.Row(6);
-            resists.AddChild(MakeStatChip("Fís. / AR", "Resistência física (Armadura)", out _resPhys));
-            resists.AddChild(MakeStatChip("Fogo", "Resistência ao fogo", out _resFire));
-            resists.AddChild(MakeStatChip("Frio", "Resistência ao frio", out _resCold));
-            resists.AddChild(MakeStatChip("Veneno", "Resistência ao veneno", out _resPoison));
-            resists.AddChild(MakeStatChip("Energia", "Resistência à energia", out _resEnergy));
-            column.AddChild(resists);
-
-            var sep2 = new HSeparator { MouseFilter = Control.MouseFilterEnum.Ignore };
-            sep2.AddThemeConstantOverride("separation", 3);
-            column.AddChild(sep2);
-
-            // Combat, cargo and resource summary.
-            var infoGrid = new GridContainer { Columns = 3, MouseFilter = Control.MouseFilterEnum.Ignore };
-            infoGrid.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            infoGrid.AddThemeConstantOverride("h_separation", 8);
-            infoGrid.AddThemeConstantOverride("v_separation", 2);
-            infoGrid.AddChild(MakePair("Dano", out _damageValue));
-            infoGrid.AddChild(MakePair("Peso", out _weightValue));
-            infoGrid.AddChild(MakePair("Ouro", out _goldValue));
-            infoGrid.AddChild(MakePair("Seguidores", out _followersValue));
-            infoGrid.AddChild(MakePair("Sorte", out _luckValue));
-            infoGrid.AddChild(MakePair("Dízimo", out _tithingValue));
-            column.AddChild(infoGrid);
-
-            _bonusLine = SmallLabel("", UoTheme.Muted, 12);
-            _bonusLine.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            _bonusLine.CustomMinimumSize = new Vector2(1, 0);
-            _bonusLine.Visible = false;
-            column.AddChild(_bonusLine);
-
-            return column;
+            HBoxContainer attributes = Parts.Row(8);
+            attributes.AddChild(MakeAttribute("Força", out _strValue, out _strLockBtn, () => CycleLock(StatKind.Strength)));
+            attributes.AddChild(MakeAttribute("Destreza", out _dexValue, out _dexLockBtn, () => CycleLock(StatKind.Dexterity)));
+            attributes.AddChild(MakeAttribute("Inteligência", out _intValue, out _intLockBtn, () => CycleLock(StatKind.Intelligence)));
+            body.AddChild(attributes);
+            return section;
         }
 
         private VBoxContainer BuildBuffs()
         {
-            VBoxContainer column = Parts.Column(3);
-            column.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
-
-            HBoxContainer header = Parts.Row(6);
-            header.AddChild(Parts.Heading("Efeitos ativos"));
-            header.AddChild(Parts.Gap());
-            _buffsCountLabel = SmallLabel("", UoTheme.Muted, 13);
-            header.AddChild(_buffsCountLabel);
-            column.AddChild(header);
-
-            _buffsEmptyLabel = Parts.Prose("Nenhum efeito ativo no momento.", UoTheme.Muted);
-            column.AddChild(_buffsEmptyLabel);
-
-            _buffsList = Parts.Column(2);
-            var listPad = new MarginContainer
-            {
-                MouseFilter = Control.MouseFilterEnum.Ignore,
-                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            };
-            listPad.AddThemeConstantOverride("margin_right", 10);
-            listPad.AddChild(_buffsList);
-            _buffsScroll = Parts.Scroll(listPad);
-            column.AddChild(_buffsScroll);
-
-            return column;
+            _buffsCountLabel = Parts.Text("", UoTheme.Muted);
+            VBoxContainer section = Section("Efeitos", out VBoxContainer body, _buffsCountLabel);
+            body.AddChild(_buffsEmptyLabel = Parts.Prose("Nenhum efeito agora.", UoTheme.Muted));
+            body.AddChild(_buffsList = Parts.Column(3));
+            return section;
         }
 
-        private static HBoxContainer MakeStatRow(string label, out Label valueLabel, out Button lockBtn, Action onCycle)
+        private VBoxContainer BuildResistances()
         {
-            HBoxContainer row = Parts.Row(6);
-            Label name = Parts.Text(label, UoTheme.Ink);
-            name.CustomMinimumSize = new Vector2(96, 0);
-            if (!PlayerFont.Classic)
-                name.AddThemeFontOverride("font", GameFont.Bold.Open());
-
-            valueLabel = Parts.Text("0", UoTheme.Heading);
-            valueLabel.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-
-            lockBtn = Parts.Press("", onCycle, 118);
-            row.AddChild(name);
-            row.AddChild(valueLabel);
-            row.AddChild(lockBtn);
-            return row;
+            VBoxContainer section = Section("Resistências", out VBoxContainer body);
+            HBoxContainer row = Parts.Row(4);
+            row.AddChild(MakeNumber("Física", out _resPhys, centred: true));
+            row.AddChild(MakeNumber("Fogo", out _resFire, centred: true));
+            row.AddChild(MakeNumber("Frio", out _resCold, centred: true));
+            row.AddChild(MakeNumber("Veneno", out _resPoison, centred: true));
+            row.AddChild(MakeNumber("Energia", out _resEnergy, centred: true));
+            body.AddChild(row);
+            return section;
         }
 
-        private static VBoxContainer MakeStatChip(string shortLabel, string tip, out Label valueLabel)
+        private VBoxContainer BuildSummary()
         {
-            VBoxContainer box = Parts.Column(0);
-            box.MouseFilter = Control.MouseFilterEnum.Pass;
-            Parts.Tip(box, tip);
+            VBoxContainer section = Section("Combate e carga", out VBoxContainer body);
+            var numbers = new GridContainer { Columns = 3, MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            numbers.AddThemeConstantOverride("h_separation", 8);
+            numbers.AddThemeConstantOverride("v_separation", 6);
+            numbers.AddChild(MakeNumber("Dano", out _damageValue));
+            numbers.AddChild(MakeNumber("Peso", out _weightValue));
+            numbers.AddChild(MakeNumber("Ouro", out _goldValue));
+            numbers.AddChild(MakeNumber("Seguidores", out _followersValue));
+            numbers.AddChild(MakeNumber("Sorte", out _luckValue));
+            numbers.AddChild(MakeNumber("Dízimo", out _tithingValue));
+            body.AddChild(numbers);
+            body.AddChild(_bonusLine = Parts.Prose("", UoTheme.Muted));
+            return section;
+        }
 
-            Label label = SmallLabel(shortLabel, UoTheme.Muted, 12);
-            label.HorizontalAlignment = HorizontalAlignment.Center;
-            valueLabel = Parts.Text("0", UoTheme.Ink);
-            valueLabel.HorizontalAlignment = HorizontalAlignment.Center;
-            if (!PlayerFont.Classic)
-                valueLabel.AddThemeFontOverride("font", GameFont.Bold.Open());
-
-            box.AddChild(label);
-            box.AddChild(valueLabel);
+        /// <summary>An attribute: its number, and under it the button that says which way it goes.</summary>
+        private static VBoxContainer MakeAttribute(string name, out Label value, out Button way, Action turns)
+        {
+            VBoxContainer box = MakeNumber(name, out value, centred: true, size: 20);
+            box.AddChild(way = Parts.Press("", turns));
             return box;
         }
 
-        private static VBoxContainer MakePair(string label, out Label valueLabel)
+        /// <summary>What a number is of, small, and the number under it.</summary>
+        private static VBoxContainer MakeNumber(string name, out Label value, bool centred = false, int size = 16)
         {
             VBoxContainer box = Parts.Column(0);
-            Label caption = SmallLabel(label, UoTheme.Muted, 12);
-            valueLabel = SmallLabel("", UoTheme.Ink, 14);
-            valueLabel.ClipText = true;
-            valueLabel.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            Label caption = SmallLabel(name, UoTheme.Muted, 13);
+            value = SmallLabel("", UoTheme.Ink, size);
+            if (!PlayerFont.Classic)
+                value.AddThemeFontOverride("font", GameFont.Bold.Open());
+            caption.HorizontalAlignment = value.HorizontalAlignment = centred ? HorizontalAlignment.Center : HorizontalAlignment.Left;
             box.AddChild(caption);
-            box.AddChild(valueLabel);
+            box.AddChild(value);
             return box;
         }
 
@@ -538,6 +326,8 @@ namespace GUO.Dss.Ui
             _model.FasterCasting = player.FasterCasting;
             _model.FasterCastRecovery = player.FasterCastRecovery;
 
+            Dress(player);
+
             Item pack = player.FindItemByLayer(Layer.Backpack);
             _model.BackpackSerial = pack is { IsDestroyed: false } ? pack.Serial : 0;
 
@@ -577,65 +367,81 @@ namespace GUO.Dss.Ui
             });
         }
 
-        public override void Sample() => _model.Sample();
+        /// <summary>What the person is drawn from, found again only when something they wear is another.</summary>
+        private void Dress(PlayerMobile player)
+        {
+            var as_ = new HashCode();
+            as_.Add(player.Graphic);
+            as_.Add(player.Hue);
+            as_.Add(player.IsFemale);
+            for (byte layer = 1; layer <= (byte) Layer.Legs; layer++)
+                if (player.FindItemByLayer((Layer) layer) is { IsDestroyed: false } item)
+                    as_.Add((layer, item.Graphic, item.Hue));
+            int now = as_.ToHashCode();
+            if (now == _dressedAs && _dressed.Count > 0)
+                return;
+            (_dressed, _dressedAs) = (Doll.Of(player), now);
+        }
+
+        public override void Sample()
+        {
+            _model.Sample();
+            _dressed = Doll.Of(_model.IsFemale, _model.Equipped);
+        }
 
         public override void Fill()
         {
-            if (_identityLabel == null)
+            if (_arch == null)
                 return;
 
-            SetText(_identityLabel, _model.IdentityText());
-            string warState = _model.InWarMode ? "Modo: Guerra" : "Modo: Paz";
-            SetText(_warBadge, warState);
-            _warBadge.AddThemeColorOverride("font_color", _model.InWarMode ? UoTheme.Danger : UoTheme.Ink);
-            string warBtnText = _model.InWarMode ? "Entrar em paz" : "Entrar em guerra";
-            if (_warBtn.Text != warBtnText)
-                _warBtn.Text = warBtnText;
-
-            FillHandBar();
-            FillSlots();
+            string stance = _model.InWarMode ? "Em guerra" : "Em paz";
+            if (_warBtn.Text != stance)
+            {
+                _warBtn.Text = stance;
+                Guise.Warn(_warBtn, _model.InWarMode);
+                Parts.Tip(_warBtn, _model.InWarMode ? "Aperte para ficar em paz." : "Aperte para entrar em guerra.");
+            }
+            FillPicked();
+            FillHand();
             FillNotice();
-            FillDetail();
             FillStats();
             FillBuffs();
         }
 
-        private void FillHandBar()
+        /// <summary>The person, and the card and the buttons of what is picked on them.</summary>
+        private void FillPicked()
         {
-            bool holding = _model.Held != 0;
-            _handBar.Visible = holding;
-            if (!holding)
-                return;
+            _model.Settle();
+            _arch.Fill(_dressed, _model.Equipped.Values, _model.SelectedLayer, _model.Held, _model.NameText(), _model.TitleText());
+            _arch.Backpack.Disabled = _model.BackpackSerial == 0;
 
-            string name = string.IsNullOrWhiteSpace(_model.HeldName) ? "um item" : _model.HeldName;
-            SetText(_heldLabel, $"Segurando: {name}");
-            bool canWear = _model.CanWearHeld();
-            _wearBtn.Disabled = !canWear;
-            Parts.Tip(_wearBtn, canWear ? $"Vestir em {CharacterModel.LayerName(_model.HeldLayer)}" : _model.EquipBlockedReason());
-            _storeBtn.Disabled = _model.BackpackSerial == 0;
+            EquipItem? selected = _model.SelectedItem();
+            _useBtn.Disabled = _actionsBtn.Disabled = selected == null;
+            _takeBtn.Disabled = selected == null || Hand.Full;
+            _unequipBtn.Disabled = selected == null || Hand.Full || _model.BackpackSerial == 0;
+            if (selected is not { } item)
+                _card.Fill("Sem equipamento", "", "", "Solte aqui o que quiser vestir.");
+            else
+                _card.Fill(string.IsNullOrWhiteSpace(item.Look.Name) ? "Item equipado" : item.Look.Name, CharacterModel.LayerName(item.Layer), item.Details,
+                    "Sem outras informações.");
+
+            string free = _model.FreeText();
+            _freeSection.Visible = free.Length > 0;
+            SetText(_freeLine, free);
         }
 
-        private void FillSlots()
+        private void FillHand()
         {
-            for (int i = 0; i < _slotCells.Count; i++)
-            {
-                ItemCell cell = _slotCells[i];
-                EquipLayer layer = _cellLayers[cell];
-                bool picked = layer == _model.SelectedLayer;
-                if (_model.Equipped.TryGetValue(layer, out EquipItem item))
-                {
-                    bool faint = _model.Held != 0 && item.Look.Serial == _model.Held;
-                    cell.Fill(item.Look, picked, faint);
-                    Parts.Tip(cell, "");
-                }
-                else
-                {
-                    cell.Fill(default, picked);
-                    Parts.Tip(cell, $"{CharacterModel.LayerName(layer)} (vazio)");
-                }
-            }
-            if (_backpackBtn != null)
-                _backpackBtn.Disabled = _model.BackpackSerial == 0 && ShardPane.Staged == null;
+            bool holding = _model.Held != 0;
+            _itemBar.Visible = !holding;
+            _handBar.Visible = _heldLabel.Visible = holding;
+            if (!holding)
+                return;
+            bool canWear = _model.CanWearHeld();
+            string name = string.IsNullOrWhiteSpace(_model.HeldName) ? "um item" : _model.HeldName;
+            SetText(_heldLabel, canWear ? $"Na mão: {name}." : $"Na mão: {name}. {_model.EquipBlockedReason()}");
+            _wearBtn.Disabled = !canWear;
+            _storeBtn.Disabled = _model.BackpackSerial == 0;
         }
 
         private void FillNotice()
@@ -648,43 +454,13 @@ namespace GUO.Dss.Ui
                 SetText(_noticeLabel, _notice);
         }
 
-        private void FillDetail()
-        {
-            EquipItem? selected = _model.SelectedItem();
-            string slotName = CharacterModel.LayerName(_model.SelectedLayer);
-            if (selected is not { } item)
-            {
-                _detailPreview.Fill(default);
-                SetText(_detailName, slotName);
-                SetText(_detailSub, "Espaço vazio");
-                SetText(_detailLines, "Arraste um item para cá ou use o botão Vestir com um item na mão.");
-                _useBtn.Disabled = true;
-                _unequipBtn.Disabled = true;
-                _takeBtn.Disabled = true;
-                _actionsBtn.Disabled = true;
-                return;
-            }
-
-            _detailPreview.Fill(item.Look);
-            string name = string.IsNullOrWhiteSpace(item.Look.Name) ? "Item equipado" : item.Look.Name;
-            SetText(_detailName, name);
-            SetText(_detailSub, slotName);
-            SetText(_detailLines, string.IsNullOrWhiteSpace(item.Details) ? "Sem outras informações." : item.Details);
-
-            _useBtn.Disabled = false;
-            _unequipBtn.Disabled = _model.BackpackSerial == 0 || Hand.Full;
-            _takeBtn.Disabled = Hand.Full;
-            _actionsBtn.Disabled = false;
-        }
-
         private void FillStats()
         {
-            SetText(_sexLabel, CharacterModel.SexText(_model.IsFemale));
-            SetText(_statsCapLabel, $"Total: {_model.StatsCapText()}");
+            SetText(_statsCapLabel, $"Total {_model.StatsCapText()}");
 
-            _hitsMeter.Fill(_model.Hits, Math.Max(1, _model.HitsMax), $"Vida: {_model.Hits} / {_model.HitsMax}");
-            _staminaMeter.Fill(_model.Stamina, Math.Max(1, _model.StaminaMax), $"Fôlego: {_model.Stamina} / {_model.StaminaMax}");
-            _manaMeter.Fill(_model.Mana, Math.Max(1, _model.ManaMax), $"Mana: {_model.Mana} / {_model.ManaMax}");
+            _hitsMeter.Fill(_model.Hits, Math.Max(1, _model.HitsMax), $"Vida {_model.Hits} / {_model.HitsMax}");
+            _staminaMeter.Fill(_model.Stamina, Math.Max(1, _model.StaminaMax), $"Fôlego {_model.Stamina} / {_model.StaminaMax}");
+            _manaMeter.Fill(_model.Mana, Math.Max(1, _model.ManaMax), $"Mana {_model.Mana} / {_model.ManaMax}");
 
             SetText(_strValue, Words.Number(_model.Strength));
             SetText(_dexValue, Words.Number(_model.Dexterity));
@@ -726,9 +502,6 @@ namespace GUO.Dss.Ui
                 _ => LockLockedGump,
             };
             button.Icon = UoTheme.GumpTexture(gump);
-            // Keep high-contrast dark ink on the light marble plate; icon + symbol + word convey state.
-            button.AddThemeColorOverride("font_color", UoTheme.Ink);
-            button.AddThemeColorOverride("font_hover_color", UoTheme.Ink);
             Parts.Tip(button, CharacterModel.LockTip(statName, state));
         }
 
@@ -737,9 +510,7 @@ namespace GUO.Dss.Ui
             SetText(_buffsCountLabel, _model.BuffCountText());
             bool empty = _model.Buffs.Count == 0;
             _buffsEmptyLabel.Visible = empty;
-            _buffsScroll.Visible = !empty;
-            if (!empty)
-                Parts.Fill(_buffsList, _buffRows, _model.Buffs, () => new BuffRow(), (row, buff) => row.Fill(buff));
+            Parts.Fill(_buffsList, _buffRows, _model.Buffs, () => new BuffRow(), (row, buff) => row.Fill(buff));
         }
 
         // --- player actions ----------------------------------------------------------------------------
@@ -779,40 +550,34 @@ namespace GUO.Dss.Ui
             FillStats();
         }
 
-        private void OnSlotClicked(ItemCell cell)
+        private void Pick(EquipLayer layer)
         {
-            if (!_cellLayers.TryGetValue(cell, out EquipLayer layer))
-                return;
-            World world = Client.Game?.UO?.World;
-            if (cell.Serial != 0 && world is { InGame: true } && world.TargetManager.IsTargeting)
-            {
-                world.TargetManager.Target(cell.Serial);
-                return;
-            }
             _model.SelectedLayer = layer;
-            FillSlots();
-            FillDetail();
+            _scroll.ScrollVertical = 0;
+            FillPicked();
         }
 
-        private void OnSlotUsed(ItemCell cell)
+        private void OnPicked(EquipLayer layer)
         {
-            if (!_cellLayers.TryGetValue(cell, out EquipLayer layer))
+            if (Client.Game?.UO?.World is { InGame: true } world && world.TargetManager.IsTargeting)
+            {
+                if (_model.Equipped.TryGetValue(layer, out EquipItem item))
+                    world.TargetManager.Target(item.Look.Serial);
                 return;
-            _model.SelectedLayer = layer;
-            UseItem(cell.Serial);
+            }
+            Pick(layer);
         }
 
-        private void OnSlotDragged(ItemCell cell)
+        private void OnUsed(EquipLayer layer)
         {
-            if (cell.Serial == 0)
-                return;
-            if (_cellLayers.TryGetValue(cell, out EquipLayer layer))
-                _model.SelectedLayer = layer;
-            if (Hand.Take(cell.Serial))
-            {
-                SyncHand();
-                Fill();
-            }
+            Pick(layer);
+            UseSelected();
+        }
+
+        private void OnDragged(EquipLayer layer)
+        {
+            Pick(layer);
+            TakeSelected();
         }
 
         private void UseSelected()
@@ -909,15 +674,11 @@ namespace GUO.Dss.Ui
 
         public override bool RightClicked(Control on)
         {
-            if (on is ItemCell cell && _cellLayers.TryGetValue(cell, out EquipLayer layer) && cell.Serial != 0)
-            {
-                _model.SelectedLayer = layer;
-                FillSlots();
-                FillDetail();
-                WorldFocus.ActionsOf(cell.Serial, byKey: false);
-                return true;
-            }
-            return false;
+            if (_arch.LayerOf(on) is not (var layer and not EquipLayer.Invalid))
+                return false;
+            Pick(layer);
+            ActionsSelected();
+            return true;
         }
 
         public override bool Dropped(Control on)
@@ -926,7 +687,7 @@ namespace GUO.Dss.Ui
                 return false;
             if (on == _putBackBtn)
                 return false;
-            if (on == _backpackBtn || on == _storeBtn)
+            if (on == _arch.Backpack || on == _storeBtn)
             {
                 bool stored = _model.BackpackSerial != 0 && Hand.Into(_model.BackpackSerial);
                 if (stored)
@@ -965,16 +726,9 @@ namespace GUO.Dss.Ui
 
         public override void Closed()
         {
-            _slotCells.Clear();
-            _cellLayers.Clear();
             _buffRows.Clear();
+            _arch = null;
             _focused = null;
-            _identityLabel = _warBadge = _noticeLabel = null;
-            _warBtn = _wearBtn = _storeBtn = _putBackBtn = _backpackBtn = null;
-            _useBtn = _actionsBtn = _takeBtn = _unequipBtn = null;
-            _strLockBtn = _dexLockBtn = _intLockBtn = null;
-            _buffsScroll = _detailScroll = null;
-            _buffsList = null;
         }
 
         // --- helpers -----------------------------------------------------------------------------------
@@ -1001,17 +755,6 @@ namespace GUO.Dss.Ui
             _notice = text ?? "";
             _noticeUntil = Godot.Time.GetTicksMsec() + 3500;
             FillNotice();
-        }
-
-        private ItemCell FindCell(EquipLayer layer) =>
-            _slotCells.FirstOrDefault(cell => _cellLayers.TryGetValue(cell, out EquipLayer other) && other == layer);
-
-        private static int IndexOfLayer(EquipLayer layer)
-        {
-            for (int i = 0; i < CharacterModel.Slots.Count; i++)
-                if (CharacterModel.Slots[i].Layer == layer)
-                    return i;
-            return -1;
         }
 
         private static void SetText(Label label, string text)
@@ -1053,7 +796,7 @@ namespace GUO.Dss.Ui
                 _name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
                 _name.ClipText = true;
                 _name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-                _name.CustomMinimumSize = new Vector2(60, 0);
+                _name.CustomMinimumSize = new Vector2(1, 0);
 
                 _time = SmallLabel("", UoTheme.Heading, 13);
                 _time.SizeFlagsVertical = SizeFlags.ShrinkCenter;

@@ -7,11 +7,13 @@ using GUO.Dss.Ui.Kit;
 
 namespace GUO.Dss.Ui
 {
-    /// <summary>How items in a bag are ordered.</summary>
+    /// <summary>How items in a bag are ordered. It is only how they are shown: none of it moves an item.</summary>
     internal enum BagOrder
     {
+        /// <summary>As they came.</summary>
         Default,
         Name,
+        /// <summary>Like with like, each kind under its name. A bag is so until the player says otherwise.</summary>
         Type,
         Amount,
     }
@@ -25,7 +27,8 @@ namespace GUO.Dss.Ui
         int ChildCount = 0,
         bool Opened = false,
         string Details = "",
-        string BagName = "");
+        string BagName = "",
+        ItemKind Kind = ItemKind.Other);
 
     /// <summary>One step in the path from the backpack down to the open nested bag.</summary>
     internal readonly record struct BagCrumb(uint Serial, string Name);
@@ -50,7 +53,7 @@ namespace GUO.Dss.Ui
         public uint Held { get; set; }
         public string HeldName { get; set; } = "";
 
-        public BagOrder Order { get; set; } = BagOrder.Default;
+        public BagOrder Order { get; set; } = BagOrder.Type;
         public string Search { get; set; } = "";
         public uint OpenBag { get; set; }
         public uint Selected { get; set; }
@@ -170,6 +173,10 @@ namespace GUO.Dss.Ui
             return Sort(current, items);
         }
 
+        /// <summary>What is shown, each kind under its name when that is the order, and all of it as one group when it is another.</summary>
+        public IReadOnlyList<ItemGroup> Groups(IReadOnlyList<BagItem> visible) =>
+            Order == BagOrder.Type ? ItemKindModel.Groups(visible) : new[] { new ItemGroup("", visible) };
+
         /// <summary>Total items in the open bag (or in its whole subtree while searching).</summary>
         public int ScopeCount()
         {
@@ -193,6 +200,22 @@ namespace GUO.Dss.Ui
             return null;
         }
 
+        /// <summary>What is worn where the picked item would go, with the shard's lines for it; an empty name when nothing is.</summary>
+        public (string Name, string Details) Worn { get; set; } = ("", "");
+
+        /// <summary>Under the name of an item: what kind it is, how many there are, and which bag it is in when a search found it elsewhere.</summary>
+        public string KindText(BagItem item)
+        {
+            var parts = new List<string> { item.IsContainer ? "Bolsa" : ItemKindModel.One(item.Kind) };
+            if (item.IsContainer)
+                parts.Add(item.Opened ? Words.Count(item.ChildCount, "item", "itens") : "abra para ver");
+            else if (item.Look.Amount > 1)
+                parts.Add(Words.Number(item.Look.Amount));
+            if (Searching && item.Container != CurrentBag && !string.IsNullOrWhiteSpace(item.BagName))
+                parts.Add($"em {item.BagName}");
+            return string.Join(" · ", parts.Where(part => part.Length > 0));
+        }
+
         /// <summary>Whether an item is a pile that can be split.</summary>
         public static bool CanSplit(BagItem item) => item.Stackable && item.Look.Amount > 1;
 
@@ -210,19 +233,19 @@ namespace GUO.Dss.Ui
             BagOrder.Name => "Nome",
             BagOrder.Type => "Tipo",
             BagOrder.Amount => "Quantidade",
-            _ => "Padrão",
+            _ => "Chegada",
         };
 
         public static BagOrder NextOrder(BagOrder order) => order switch
         {
-            BagOrder.Default => BagOrder.Name,
-            BagOrder.Name => BagOrder.Type,
-            BagOrder.Type => BagOrder.Amount,
-            _ => BagOrder.Default,
+            BagOrder.Type => BagOrder.Name,
+            BagOrder.Name => BagOrder.Amount,
+            BagOrder.Amount => BagOrder.Default,
+            _ => BagOrder.Type,
         };
 
         public static BagOrder ParseOrder(string saved) =>
-            Enum.TryParse(saved, ignoreCase: true, out BagOrder parsed) && Enum.IsDefined(parsed) ? parsed : BagOrder.Default;
+            Enum.TryParse(saved, ignoreCase: true, out BagOrder parsed) && Enum.IsDefined(parsed) ? parsed : BagOrder.Type;
 
         public string WeightText() => WeightMax > 0
             ? $"{Words.Number(Weight)} / {Words.Number(WeightMax)} pedras"
@@ -255,10 +278,11 @@ namespace GUO.Dss.Ui
         public void Sample()
         {
             Reset(root: 1, rootName: "Mochila", rootOpened: true, weight: 342, weightMax: 400, gold: 12_450, held: 0, heldName: "");
-            Order = BagOrder.Default;
+            Order = BagOrder.Type;
             Search = "";
             OpenBag = 1;
-            Selected = 104;
+            Selected = 106;
+            Worn = ("Machadinha gasta", "Peso: 4 pedras\nDano: 11–14\nDurabilidade: 12 / 60");
 
             All.Add(new BagItem(new ItemLook(100, 0x0E76, 0x0044, false, 1, "Bolsa de poções e reagentes raros"), 1, true, false, 4, true, "Peso: 18 pedras\n4 itens dentro", "Mochila"));
             All.Add(new BagItem(new ItemLook(101, 0x0E76, 0x0058, false, 1, "Sacola de ferramentas de ferreiro"), 1, true, false, 2, true, "Peso: 12 pedras\n2 itens dentro", "Mochila"));
@@ -323,6 +347,24 @@ namespace GUO.Dss.Ui
             All.Add(new BagItem(new ItemLook(203, 0x0F8C, 0, false, 15, "Cinza sulfurosa"), 100, false, true, 0, false, "Peso: 2 pedras", "Bolsa de poções e reagentes raros"));
             All.Add(new BagItem(new ItemLook(204, 0x0E86, 0, false, 1, "Picareta reserva"), 101, false, false, 0, false, "Peso: 11 pedras", "Sacola de ferramentas de ferreiro"));
             All.Add(new BagItem(new ItemLook(205, 0x13E3, 0, false, 1, "Martelo reserva"), 101, false, false, 0, false, "Peso: 4 pedras", "Sacola de ferramentas de ferreiro"));
+            SortSample();
+        }
+
+        /// <summary>Gives made-up items their kind, as the client's data does for real ones.</summary>
+        internal void SortSample()
+        {
+            for (int i = 0; i < All.Count; i++)
+            {
+                ushort graphic = All[i].Look.Graphic;
+                ItemUse use = graphic switch
+                {
+                    0x1F03 => ItemUse.Clothes,
+                    0x1B76 or (>= 0x1410 and <= 0x1415) => ItemUse.Armour,
+                    0x0F5E or 0x0F43 or 0x13FF or 0x1401 or 0x0F5C or 0x0E89 or 0x0F4D => ItemUse.Weapon,
+                    _ => ItemUse.None,
+                };
+                All[i] = All[i] with { Kind = ItemKindModel.Of(graphic, All[i].IsContainer, use) };
+            }
         }
 
         private BagItem? Find(uint serial)
@@ -381,8 +423,8 @@ namespace GUO.Dss.Ui
                 case BagOrder.Type:
                     items.Sort((a, b) =>
                     {
-                        int byBag = b.IsContainer.CompareTo(a.IsContainer);
-                        if (byBag != 0) return byBag;
+                        int byKind = a.Kind.CompareTo(b.Kind);
+                        if (byKind != 0) return byKind;
                         int byGraphic = a.Look.Graphic.CompareTo(b.Look.Graphic);
                         if (byGraphic != 0) return byGraphic;
                         int byHue = a.Look.Hue.CompareTo(b.Look.Hue);

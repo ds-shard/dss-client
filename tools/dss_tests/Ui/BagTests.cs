@@ -20,6 +20,11 @@ internal static class BagTests
         model.All.Add(new BagItem(new ItemLook(21, 0x0E79, 0, false, 1, "Bolsinha interna"), 11, true, false, ChildCount: 1, Opened: true, BagName: "Bolsa de cura"));
         model.All.Add(new BagItem(new ItemLook(30, 0x0F07, 0, false, 3, "Poção de antídoto"), 21, false, true, BagName: "Bolsinha interna"));
 
+        // Like with like is how a bag comes, until the player says otherwise.
+        check(new BagModel().Order == BagOrder.Type, "a bag comes sorted by kind");
+        Kinds(check);
+        model.Order = BagOrder.Default;
+
         // Direct contents and stable default order.
         uint[] Serials(IReadOnlyList<BagItem> list) => list.Select(item => item.Look.Serial).ToArray();
         check(model.CurrentBag == 1 && !model.CanGoUp, "starts at the backpack");
@@ -31,7 +36,7 @@ internal static class BagTests
         model.All.Add(new BagItem(new ItemLook(14, 0x0EEF, 0, false, 500, "Ouro"), 1, false, true, BagName: "Mochila"));
         check(Serials(model.Visible()).SequenceEqual(new uint[] { 10, 12, 13, 14 }), "stable default order keeps items in place and appends newcomers");
         model.All.RemoveAll(item => item.Look.Serial == 14);
-        model.All.Insert(1, new BagItem(new ItemLook(11, 0x0E76, 0x0044, false, 1, "Bolsa de cura"), 1, true, false, ChildCount: 2, Opened: true, BagName: "Mochila"));
+        model.All.Insert(1, new BagItem(new ItemLook(11, 0x0E76, 0x0044, false, 1, "Bolsa de cura"), 1, true, false, ChildCount: 2, Opened: true, BagName: "Mochila", Kind: ItemKind.Bag));
 
         // Sort orders.
         model.Order = BagOrder.Name;
@@ -43,12 +48,12 @@ internal static class BagTests
         model.Order = BagOrder.Default;
 
         // Order cycling and parsing.
-        check(BagModel.NextOrder(BagOrder.Default) == BagOrder.Name
-            && BagModel.NextOrder(BagOrder.Name) == BagOrder.Type
-            && BagModel.NextOrder(BagOrder.Type) == BagOrder.Amount
-            && BagModel.NextOrder(BagOrder.Amount) == BagOrder.Default, "order cycles cleanly through all four choices");
-        check(BagModel.ParseOrder("Amount") == BagOrder.Amount && BagModel.ParseOrder("bogus") == BagOrder.Default, "saved order falls back safely");
-        check(BagModel.OrderName(BagOrder.Default) == "Padrão" && BagModel.OrderName(BagOrder.Amount) == "Quantidade", "order names are in Portuguese");
+        check(BagModel.NextOrder(BagOrder.Type) == BagOrder.Name
+            && BagModel.NextOrder(BagOrder.Name) == BagOrder.Amount
+            && BagModel.NextOrder(BagOrder.Amount) == BagOrder.Default
+            && BagModel.NextOrder(BagOrder.Default) == BagOrder.Type, "order cycles cleanly through all four choices");
+        check(BagModel.ParseOrder("Amount") == BagOrder.Amount && BagModel.ParseOrder("bogus") == BagOrder.Type, "saved order falls back safely");
+        check(BagModel.OrderName(BagOrder.Default) == "Chegada" && BagModel.OrderName(BagOrder.Amount) == "Quantidade", "order names are in Portuguese");
 
         // Nested bags and breadcrumbs.
         check(!model.Open(10) && model.Open(11) && model.CurrentBag == 11 && model.CanGoUp, "only containers can be opened");
@@ -87,6 +92,29 @@ internal static class BagTests
         // Sample data populates every case cleanly.
         model.Sample();
         IReadOnlyList<BagItem> sampleVisible = model.Visible();
-        check(sampleVisible.Count >= 30 && model.Picked(sampleVisible) is { } picked && BagModel.CanSplit(picked), "sample data has a full grid and selects a splittable item");
+        check(sampleVisible.Count >= 30 && sampleVisible.Any(BagModel.CanSplit) && model.Picked(sampleVisible) != null && model.Worn.Name.Length > 0, "sample data has a full grid, piles, and a picked item to compare with what is worn");
+    }
+
+    /// <summary>What an item is for, and the groups a bag shows.</summary>
+    private static void Kinds(Action<bool, string> check)
+    {
+        ItemKind Of(ushort graphic, ItemUse use = ItemUse.None, bool container = false) => ItemKindModel.Of(graphic, container, use);
+        check(Of(0x0F0C) == ItemKind.Cure && Of(0x0E21) == ItemKind.Cure && Of(0x0F7A) == ItemKind.Reagent && Of(0x0EED) == ItemKind.Money, "potions, bandages, reagents and money by their picture");
+        check(Of(0x1BF2) == ItemKind.Material && Of(0x103B) == ItemKind.Food && Of(0x1F2D) == ItemKind.Writing && Of(0x0F3F) == ItemKind.Weapon, "ingots, bread, scrolls and arrows too");
+        check(Of(0x0E86, ItemUse.Weapon) == ItemKind.Tool, "a pickaxe is wielded, and is a tool");
+        check(Of(0x0F5E, ItemUse.Weapon) == ItemKind.Weapon && Of(0x1415, ItemUse.Armour) == ItemKind.Armour && Of(0x1F03, ItemUse.Clothes) == ItemKind.Clothes, "the rest by what the client's data says of it");
+        check(Of(0x0F0C, container: true) == ItemKind.Bag && Of(0x3FFF) == ItemKind.Other, "what holds things is a bag, and what nobody knows is something else");
+        check(Enum.GetValues<ItemKind>().All(kind => ItemKindModel.Name(kind).Length > 0) && Enum.GetValues<ItemKind>().Select(ItemKindModel.Name).Distinct().Count() == Enum.GetValues<ItemKind>().Length, "every kind has a name of its own");
+
+        var model = new BagModel();
+        model.Sample();
+        IReadOnlyList<BagItem> shown = model.Visible();
+        IReadOnlyList<ItemGroup> groups = model.Groups(shown);
+        check(groups[0].Name == "Bolsas" && groups.Select(group => group.Name).Distinct().Count() == groups.Count, "the bags first, and no kind twice");
+        check(groups.SelectMany(group => group.Items).SequenceEqual(shown) && shown.Count == model.ScopeCount(), "every item is in one group, in the order it is shown");
+        model.Order = BagOrder.Name;
+        check(model.Groups(model.Visible()) is { Count: 1 } one && one[0].Name == "", "in another order there are no groups");
+        BagItem pile = shown.First(item => item.Look.Amount == 27);
+        check(model.KindText(pile) == "Cura e poções · 27" && model.KindText(groups[0].Items[0]).StartsWith("Bolsa · "), "under a name, the kind and how many");
     }
 }

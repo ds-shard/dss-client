@@ -2,6 +2,7 @@
 
 using System.IO;
 using Godot;
+using GUO.Dss.Ui.Kit;
 using GUO.Input.Touch;
 
 namespace GUO.Dss.Text
@@ -44,7 +45,7 @@ namespace GUO.Dss.Text
 
         private static Label Write(string text, GameFont font, int size)
         {
-            Label label = UoTheme.Label(text, UoTheme.Heading);
+            Label label = UoTheme.Label(text, Guise.Rubric);
             if (PlayerFont.Classic)
                 return label;
             label.AddThemeFontOverride("font", font.Open());

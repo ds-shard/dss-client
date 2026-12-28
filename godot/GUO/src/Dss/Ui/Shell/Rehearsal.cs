@@ -14,8 +14,8 @@ using GUO.Input.Touch;
 namespace GUO.Dss.Ui
 {
     /// <summary>
-    /// Draws pages and windows with things made up, one picture of each, and ends the client. It needs the
-    /// client data and a screen, but no shard. <c>tools/dss_ui/run.py cards</c> is what calls it:
+    /// Draws pages and windows with things made up, one picture of each, says what is wrong with them
+    /// (<see cref="LayoutCheck"/>), and ends the client. It needs the client data and a screen, but no shard. <c>tools/dss_ui/run.py cards</c> is what calls it:
     /// <code>--dss-cards=DIR --dss-pages=bolsa,pecas --dss-scales=1,2 --dss-sizes=1280x720,1920x1080</code>
     /// </summary>
     internal sealed partial class Rehearsal : Node
@@ -35,6 +35,7 @@ namespace GUO.Dss.Ui
             ["busca"] = PaletteWindow.Sample,
             ["barra"] = HotbarView.Sample,
             ["foco"] = Focus.VerbMenu.Sample,
+            ["quebrada"] = Broken.Open,
         };
 
         private readonly string _to;
@@ -113,9 +114,15 @@ namespace GUO.Dss.Ui
             using Image picture = pane.Portrait();
             Error saved = picture.SavePng(path);
             GD.Print($"[cards] {path} {picture.GetWidth()}x{picture.GetHeight()} {saved}");
+            List<string> faults = LayoutCheck.Of(pane);
+            if (pane is Broken)
+                faults = Broken.Missed(faults);
+            foreach (string fault in faults)
+                GD.PrintErr($"[cards] FAILED: {name}@{scale.ToString(CultureInfo.InvariantCulture)}: {fault}");
             pane.Remove();
+            Lettering.Forget();
             await Frame();
-            return saved == Error.Ok;
+            return saved == Error.Ok && faults.Count == 0;
         }
 
         private async Task Frame() => await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);

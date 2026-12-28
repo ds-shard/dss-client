@@ -169,7 +169,7 @@ namespace GUO.Dss.Focus
 
         public FocusCard()
         {
-            Theme = UoTheme.Theme;
+            Theme = Guise.Theme;
             MouseFilter = MouseFilterEnum.Ignore;
             AddThemeStyleboxOverride("panel", TipCard.Paper());
             VBoxContainer body = Parts.Column(2);

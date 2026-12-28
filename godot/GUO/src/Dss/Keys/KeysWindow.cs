@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using GUO.Dss.Ui.Kit;
 using GUO.Input.Touch;
 using GUO.Dss.ShardUi;
 using GUO.Dss.Text;
@@ -76,7 +77,7 @@ namespace GUO.Dss.Keys
 
         private void Build()
         {
-            var card = new PanelContainer { Theme = UoTheme.Theme, MouseFilter = Control.MouseFilterEnum.Ignore };
+            var card = new PanelContainer { Theme = Guise.Theme, MouseFilter = Control.MouseFilterEnum.Ignore };
             var body = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
             body.AddThemeConstantOverride("separation", 5);
             body.AddChild(GameFont.Name("Teclas"));

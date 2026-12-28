@@ -16,6 +16,9 @@ namespace GUO.Dss.Ui.Kit
     /// </summary>
     internal static class Parts
     {
+        /// <summary>The least that something to press measures either way, in art pixels: the height of a button's plate.</summary>
+        public const int Smallest = UoTheme.ButtonHeight;
+
         private const string TipMeta = "dss_tip";
 
         /// <summary>Things under each other.</summary>
@@ -70,7 +73,7 @@ namespace GUO.Dss.Ui.Kit
                 SizeFlagsVertical = Control.SizeFlags.ExpandFill,
                 SizeFlagsHorizontal = width > 0 ? Control.SizeFlags.Fill : Control.SizeFlags.ExpandFill,
             };
-            sheet.AddThemeStyleboxOverride("panel", UoTheme.Theme.GetStylebox("normal", "LineEdit"));
+            sheet.AddThemeStyleboxOverride("panel", Guise.Part());
             sheet.AddChild(held);
             return sheet;
         }
@@ -102,7 +105,7 @@ namespace GUO.Dss.Ui.Kit
             Button button = UoTheme.Button(text, width);
             button.FocusMode = Control.FocusModeEnum.None;
             if (danger)
-                button.AddThemeColorOverride("font_color", UoTheme.Danger);
+                Guise.Warn(button);
             button.Pressed += does;
             return button;
         }
@@ -155,12 +158,12 @@ namespace GUO.Dss.Ui.Kit
         }
 
         /// <summary>A key and what it does, for the foot of a window.</summary>
-        public static HBoxContainer Hint(string key, string does)
+        public static HBoxContainer Hint(string key, string does, Color? ink = null)
         {
             HBoxContainer hint = Row(5);
             hint.SizeFlagsHorizontal = Control.SizeFlags.Fill;
             hint.AddChild(FocusView.Cap(key));
-            hint.AddChild(Text(does));
+            hint.AddChild(Text(does, ink));
             return hint;
         }
 
@@ -244,8 +247,8 @@ namespace GUO.Dss.Ui.Kit
                 return;
             Font font = UoTheme.Font;
             float line = MathF.Round((Size.Y - font.GetHeight(14)) / 2f + font.GetAscent(14));
-            DrawString(font, new Vector2(1, line + 1), _said, HorizontalAlignment.Center, Size.X, 14, new Color(0, 0, 0, 0.7f));
-            DrawString(font, new Vector2(0, line), _said, HorizontalAlignment.Center, Size.X, 14, UoTheme.Cream);
+            this.Write(font, new Vector2(1, line + 1), _said, HorizontalAlignment.Center, Size.X, 14, new Color(0, 0, 0, 0.7f));
+            this.Write(font, new Vector2(0, line), _said, HorizontalAlignment.Center, Size.X, 14, UoTheme.Cream);
         }
     }
 
@@ -263,7 +266,7 @@ namespace GUO.Dss.Ui.Kit
                 int at = _tabs.Count;
                 Button tab = Parts.Press(name, () => turn(at));
                 // The open one is no button any more, and reads as the title of what is under it.
-                tab.AddThemeColorOverride("font_disabled_color", UoTheme.Gold);
+                Guise.Opened(tab);
                 _tabs.Add(tab);
                 AddChild(tab);
             }

@@ -4,32 +4,49 @@
 paperdoll and the classic status window. With `--no-panel`, the classic paperdoll and status windows
 open instead.
 
-## What is on the page
+The person stands in the stone arch of the classic paperdoll, and a scroll beside it tells of the thing
+that was picked there and then of the person.
 
-- **Header:** the character's name and title, current stance (**Modo: Paz** / **Modo: Guerra**) and a
-  button to toggle between peace and war mode.
-- **Equipamento (left sheet):** twenty wearable layer slots in a 4×5 grid, with each layer labelled
-  under its square, plus **Abrir mochila** (which jumps to the **Bolsa** page and returns with
-  **Esc**). Selecting a slot shows its item details and actions (**Usar**, **Tirar**, **Segurar**,
-  **Ações**).
-- **Atributos e combate (top right sheet):** **Vida**, **Fôlego** and **Mana** bars, **Força**,
-  **Destreza** and **Inteligência** with their lock buttons (**+ Subir**, **- Descer**, **= Travado**),
-  resistances, damage, weight (highlighted in red when overweight), gold, followers, luck and tithing
-  points. Optional combat and casting bonuses appear underneath only when non-zero.
-- **Efeitos ativos (bottom right sheet):** scrollable list of active buffs and debuffs from the
-  shard, showing remaining duration only when the shard provides a timer.
+## The arch
+
+`Arch.cs` draws it from the client's own gumps, every pixel of them a whole number of pixels of the screen.
+
+- **On the body:** what is seen on the figure is picked on the figure. `Doll` puts the paperdoll's
+  pictures on each other in the client's own order and remembers which piece each pixel is of, so a click
+  finds what the player sees there, and the piece that is picked is lit with a line around it.
+- **On the stone:** what is worn but covered, or too small to point at, lies in dark squares: rings,
+  a breastplate under a tunic. There are two columns of them, and more only when two are not enough.
+- **The backpack** under them opens the **Bolsa** page (**Esc** comes back), and takes what is let go over it.
+- **The slab** has the name, and the title under it.
+
+What hides behind a robe on the paperdoll hides here too, and so lies on the stone.
+
+## The scroll
+
+- **The thing that was picked:** its name, where it is worn, the shard's numbers in two columns and its
+  other words in red. `ItemFactsModel` takes the shard's lines apart; it adds nothing and leaves nothing out.
+- **Atributos:** **Vida**, **Fôlego** and **Mana**, then **Força**, **Destreza** and **Inteligência**, each
+  with a button that says what it does now: **+ Sobe**, **- Desce** or **= Parada**.
+- **Efeitos:** what is on the person, with the time that is left only when the shard gives one.
+- **Resistências**, and **Combate e carga:** damage, weight (red when it is too much), gold, followers, luck
+  and tithing points. Combat and casting bonuses are under them only when there are any.
+- **Sem nada:** the places on the body with nothing on.
+- **Em paz** or **Em guerra** at the top says the stance and changes it.
+
+It all scrolls as one, and picking another thing goes back to the top. The buttons at the foot stay:
+**Usar**, **Tirar**, **Segurar** and **Ações** for what is picked, or **Vestir**, **Guardar** and **Devolver**
+while something is in the hand.
 
 ## Moving items and changing locks
 
-- **Equipping:** drag a wearable item from a bag onto the equipment sheet, or hold it and click
-  **Vestir** (or press **Enter**). If that layer is already occupied, the page keeps the existing item
+- **Equipping:** drag a wearable item from a bag onto the arch or the scroll, or hold it and press
+  **Vestir** (or **Enter**). If that layer is already occupied, the page keeps the existing item
   and explains why instead of pretending to swap.
-- **Unequipping:** click **Tirar** to move the selected item into the backpack, click **Segurar** to
-  pick it up into the hand, or drag it directly off a slot into the backpack shortcut, a bag window
-  or the world. The slot only updates once the shard confirms the change.
-- **Stat locks:** click a lock button (or focus it with the arrows and press **Enter**) to cycle
-  **+ Subir** → **- Descer** → **= Travado** using the classic stat-lock packet (`0xBF 0x1A`).
-- **Keyboard:** arrows move across slots, the lock buttons and the action row (**Left**/**Right**
-  bridges cleanly between the rightmost slot column and the stat locks). **Enter** uses the selected
-  item or places a held item, **F** opens the item's actions menu, and **Esc** returns a held item or
-  closes the panel.
+- **Unequipping:** **Tirar** moves the picked item into the backpack, **Segurar** takes it into the hand, and
+  it can be dragged off the body or the stone to the backpack, a bag window or the world. The figure only
+  changes once the shard confirms it.
+- **Stat locks:** press the button under an attribute to go from **+ Sobe** to **- Desce** to **= Parada**,
+  with the classic stat-lock packet (`0xBF 0x1A`).
+- **Keyboard:** arrows go from piece to piece on the body and the stone, and over to the scroll. **Enter** uses
+  the picked item or places a held one, **F** lists what can be done with it, and **Esc** returns a held item
+  or closes the panel.

@@ -86,7 +86,7 @@ namespace GUO.Dss.Ui.Kit
             if (!string.IsNullOrEmpty(_text.Said))
             {
                 float wide = Wide(font, _text.Said, UoTheme.FontSize);
-                DrawString(font, new Vector2(right - wide, line), _text.Said, HorizontalAlignment.Left, -1, UoTheme.FontSize, ink);
+                this.Write(font, new Vector2(right - wide, line), _text.Said, HorizontalAlignment.Left, -1, UoTheme.FontSize, ink);
                 right -= wide + Pad;
             }
             if (_text.Far is float far)
@@ -96,9 +96,9 @@ namespace GUO.Dss.Ui.Kit
                 DrawRect(whole with { Size = new Vector2(MathF.Round(BarWidth * Math.Clamp(far, 0f, 1f)), 6) }, Done);
                 right -= BarWidth + Pad;
             }
-            DrawString(font, new Vector2(left, line), Cut(font, _text.Name ?? "", right - left, UoTheme.FontSize), HorizontalAlignment.Left, -1, UoTheme.FontSize, ink);
+            this.Write(font, new Vector2(left, line), Cut(font, _text.Name ?? "", right - left, UoTheme.FontSize), HorizontalAlignment.Left, -1, UoTheme.FontSize, ink);
             if (two)
-                DrawString(font, new Vector2(left, Line(font, Size.Y * 0.72f, Small)), Cut(font, _text.Below, Size.X - Pad - left, Small),
+                this.Write(font, new Vector2(left, Line(font, Size.Y * 0.72f, Small)), Cut(font, _text.Below, Size.X - Pad - left, Small),
                     HorizontalAlignment.Left, -1, Small, UoTheme.Muted);
         }
 

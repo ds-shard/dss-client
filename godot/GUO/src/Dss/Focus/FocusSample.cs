@@ -16,7 +16,9 @@ namespace GUO.Dss.Focus
     {
         private static readonly FocusKeys Keys = new("E", "F", "X", "Espaço", "Esc");
 
-        protected override IEnumerable<Control> Controls => Enumerable.Empty<Control>();
+        private readonly List<DeedList> _lists = new();
+
+        protected override IEnumerable<Control> Controls => _lists.SelectMany(list => list.Controls);
 
         protected override void CloseByPlayer() => Remove();
 
@@ -38,7 +40,7 @@ namespace GUO.Dss.Focus
             ground.AddThemeStyleboxOverride("panel", sand);
             HBoxContainer all = Parts.Row(14);
             ground.AddChild(all);
-            Show(ground, new Vector2I(1360, 690), new Compat.Point());
+            Show(ground, new Vector2I(1360, 720), new Compat.Point());
 
             Deed[] priest =
             {
@@ -93,9 +95,10 @@ namespace GUO.Dss.Focus
             card.Fill(text);
         }
 
-        private static void List(Container to, string name, IReadOnlyList<DeedLine> lines, float most)
+        private void List(Container to, string name, IReadOnlyList<DeedLine> lines, float most)
         {
             var list = new DeedList(_ => { }) { SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin };
+            _lists.Add(list);
             to.AddChild(list);
             list.CustomMinimumSize = list.Fill(name, lines, "Não há nada a fazer com isso.", lines.Count > 0 ? new KeyHint[] { new("Enter", "fazer"), new("Esc", "fechar") } : new KeyHint[] { new("Esc", "fechar") }, new Vector2(460, most));
         }

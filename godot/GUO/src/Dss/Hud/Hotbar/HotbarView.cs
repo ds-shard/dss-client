@@ -196,7 +196,7 @@ namespace GUO.Dss.Hud
 
         private void Build()
         {
-            _root = new Control { Theme = UoTheme.Theme, MouseFilter = Control.MouseFilterEnum.Ignore };
+            _root = new Control { Theme = Guise.Theme, MouseFilter = Control.MouseFilterEnum.Ignore };
             for (int at = 0; at < HotbarModel.Count; at++)
             {
                 var cell = new PlaceCell(at) { Clicked = Click, Dragged = Drag, LetGo = LetGoOf };

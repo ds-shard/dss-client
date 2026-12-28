@@ -70,9 +70,7 @@ namespace GUO.Dss.Ui
     /// </summary>
     internal sealed class CharacterModel
     {
-        public const int GridColumns = 5;
-
-        /// <summary>The 20 wearable equipment slots shown in the 4x5 grid (backpack has its own bar below).</summary>
+        /// <summary>The twenty places on the body, from the head down.</summary>
         public static readonly IReadOnlyList<EquipSlotDef> Slots = new EquipSlotDef[]
         {
             new(EquipLayer.Helmet, "Cabeça"),
@@ -221,20 +219,20 @@ namespace GUO.Dss.Ui
 
         public static string LockLabel(StatLockState state) => state switch
         {
-            StatLockState.Up => "+ Subir",
-            StatLockState.Down => "- Descer",
-            _ => "= Travado",
+            StatLockState.Up => "+ Sobe",
+            StatLockState.Down => "- Desce",
+            _ => "= Parada",
         };
 
         public static string LockName(StatLockState state) => state switch
         {
-            StatLockState.Up => "subir",
-            StatLockState.Down => "descer",
-            _ => "travado",
+            StatLockState.Up => "sobe",
+            StatLockState.Down => "desce",
+            _ => "parada",
         };
 
         public static string LockTip(string statName, StatLockState current) =>
-            $"{statName}: {LockName(current)}. Clique para mudar para {LockName(NextLock(current))}.";
+            $"{statName}: {LockName(current)}. Aperte para mudar para: {LockName(NextLock(current))}.";
 
         public StatLockState LockOf(StatKind stat) => stat switch
         {
@@ -276,15 +274,29 @@ namespace GUO.Dss.Ui
             _ => "Espaço",
         };
 
-        public static string SexText(bool isFemale) => isFemale ? "Feminino" : "Masculino";
+        public string NameText() => string.IsNullOrWhiteSpace(Name) ? "Sem nome" : Name.Trim();
 
-        public string IdentityText()
+        /// <summary>The title without the name before it, for it stands under the name.</summary>
+        public string TitleText()
         {
-            string name = string.IsNullOrWhiteSpace(Name) ? "Sem nome" : Name.Trim();
-            string title = Title?.Trim() ?? "";
-            if (title.Length == 0 || string.Equals(title, name, StringComparison.OrdinalIgnoreCase))
-                return name;
-            return title.StartsWith(name, StringComparison.OrdinalIgnoreCase) ? title : $"{name} — {title}";
+            string title = Title?.Trim() ?? "", name = NameText();
+            if (title.StartsWith(name, StringComparison.OrdinalIgnoreCase))
+                title = title[name.Length..].TrimStart(' ', ',', ':', '-', '—');
+            return title;
+        }
+
+        /// <summary>What nothing is worn on, in one line.</summary>
+        public string FreeText()
+        {
+            string free = string.Join(", ", Slots.Where(slot => !Equipped.ContainsKey(slot.Layer)).Select(slot => LayerName(slot.Layer).ToLowerInvariant()));
+            return free.Length == 0 ? "" : char.ToUpperInvariant(free[0]) + free[1..] + ".";
+        }
+
+        /// <summary>Picks the first thing worn when nothing is worn any more where the player picked.</summary>
+        public void Settle()
+        {
+            if (!Equipped.ContainsKey(SelectedLayer) && Slots.FirstOrDefault(slot => Equipped.ContainsKey(slot.Layer)) is { Layer: not EquipLayer.Invalid } worn)
+                SelectedLayer = worn.Layer;
         }
 
         public string StatsCapText() => StatsCap > 0
@@ -452,7 +464,7 @@ namespace GUO.Dss.Ui
             BackpackSerial = 900;
             SelectedLayer = EquipLayer.OneHanded;
 
-            // Leave Shirt, Skirt, Legs and Talisman empty so both states are clearly visible.
+            // Nothing on some places, and no robe, which would hide the rest of the person.
             Equipped[EquipLayer.Helmet] = new EquipItem(EquipLayer.Helmet, new ItemLook(1001, 0x1412, 0x0000, false, 1, "Elmo de placas do guardião"), "Peso: 5 pedras\nDurabilidade: 78 / 85\nResistência física +8%");
             Equipped[EquipLayer.Earrings] = new EquipItem(EquipLayer.Earrings, new ItemLook(1002, 0x1087, 0x0035, false, 1, "Brincos de ouro"), "Peso: 1 pedra");
             Equipped[EquipLayer.Necklace] = new EquipItem(EquipLayer.Necklace, new ItemLook(1003, 0x1413, 0x0000, false, 1, "Gorgel de placas reforçado"), "Peso: 2 pedras\nResistência ao fogo +6%");
@@ -460,7 +472,6 @@ namespace GUO.Dss.Ui
             Equipped[EquipLayer.Bracelet] = new EquipItem(EquipLayer.Bracelet, new ItemLook(1005, 0x1086, 0x0492, false, 1, "Pulseira de prata antiga"), "Sorte +150\nCusto de mana -8%");
             Equipped[EquipLayer.Tunic] = new EquipItem(EquipLayer.Tunic, new ItemLook(1006, 0x1FA1, 0x0026, false, 1, "Túnica de lã carmesim"), "Peso: 2 pedras");
             Equipped[EquipLayer.Torso] = new EquipItem(EquipLayer.Torso, new ItemLook(1007, 0x1415, 0x0000, false, 1, "Peitoral de placas excepcional"), "Peso: 10 pedras\nDurabilidade: 92 / 100\nResistência física +15%");
-            Equipped[EquipLayer.Robe] = new EquipItem(EquipLayer.Robe, new ItemLook(1008, 0x1F03, 0x0455, false, 1, "Manto noturno bordado"), "Peso: 3 pedras");
             Equipped[EquipLayer.Cloak] = new EquipItem(EquipLayer.Cloak, new ItemLook(1009, 0x1515, 0x0026, false, 1, "Capa do viajante de Valença"), "Peso: 4 pedras");
             Equipped[EquipLayer.Arms] = new EquipItem(EquipLayer.Arms, new ItemLook(1010, 0x1410, 0x0000, false, 1, "Braçadeiras de placas"), "Peso: 5 pedras");
             Equipped[EquipLayer.Gloves] = new EquipItem(EquipLayer.Gloves, new ItemLook(1011, 0x1414, 0x0000, false, 1, "Manoplas de aço"), "Peso: 2 pedras");

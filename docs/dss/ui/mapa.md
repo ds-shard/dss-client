@@ -25,6 +25,7 @@ world map window while the panel is on; `--no-panel` keeps the classic window.
 
 - **Mouse**: drag on the map to pan, scroll wheel to zoom, click a marker or companion to pick
   it, double-click to center there, right-click on the map to create a marker at that tile.
-- **Keyboard**: arrows move the gold ring across controls, `Enter` activates, `Ctrl+F` focuses
+- **Keyboard**: arrows move the gold ring across controls (the right one goes from a personal marker
+  to **Remover**), `Enter` activates, `Ctrl+F` focuses
   search, `+` / `-` zoom, `Shift+Arrows` pan the map, `Home` re-centers on the player, and `Esc`
   cancels the marker form, clears search, or closes the panel.
