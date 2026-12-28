@@ -35,7 +35,9 @@ namespace GUO.Dss.Bim
         PortalState = 0x02,
         WallBreach = 0x03,
         WallRepaired = 0x04,
-        StructureRemoved = 0x05
+        StructureRemoved = 0x05,
+        CellAtmosphere = 0x06,
+        StairsSync = 0x07
     }
 
     internal readonly struct BimCell
@@ -120,6 +122,38 @@ namespace GUO.Dss.Bim
         }
     }
 
+    internal readonly struct BimCellAtmosphere
+    {
+        public uint Cell { get; }
+        public uint Smoke { get; }
+        public int HeatMilliC { get; }
+
+        public BimCellAtmosphere(uint cell, uint smoke, int heatMilliC)
+        {
+            Cell = cell;
+            Smoke = smoke;
+            HeatMilliC = heatMilliC;
+        }
+    }
+
+    internal readonly struct BimStair
+    {
+        public uint Serial { get; }
+        public uint FromCell { get; }
+        public uint ToCell { get; }
+        public ushort WidthQ { get; }
+        public uint ClearHeightMm { get; }
+
+        public BimStair(uint serial, uint fromCell, uint toCell, ushort widthQ, uint clearHeightMm)
+        {
+            Serial = serial;
+            FromCell = fromCell;
+            ToCell = toCell;
+            WidthQ = widthQ;
+            ClearHeightMm = clearHeightMm;
+        }
+    }
+
     internal sealed class BimWireMessage
     {
         public BimMessageKind Kind { get; init; }
@@ -138,6 +172,8 @@ namespace GUO.Dss.Bim
         public uint WallHp { get; init; }
         public BimPortal Breach { get; init; }
         public List<uint> RemovedBreaches { get; init; }
+        public List<BimCellAtmosphere> Atmospheres { get; init; }
+        public List<BimStair> Stairs { get; init; }
     }
 
     /// <summary>
@@ -155,6 +191,8 @@ namespace GUO.Dss.Bim
         private const int CellBytes = 30;
         private const int WallBytes = 36;
         private const int PortalBytes = 18;
+        private const int AtmosphereBytes = 12;
+        private const int StairBytes = 18;
 
         public static bool TryRead(ref StackDataReader p, out BimWireMessage message)
         {
@@ -270,6 +308,66 @@ namespace GUO.Dss.Bim
                     {
                         Kind = BimMessageKind.StructureRemoved,
                         StructureSerial = p.ReadUInt32BE()
+                    };
+                    return true;
+                }
+
+                case BimMessageKind.CellAtmosphere:
+                {
+                    if (p.Remaining < 6)
+                    {
+                        return false;
+                    }
+                    uint structure = p.ReadUInt32BE();
+                    ushort count = p.ReadUInt16BE();
+                    if (count > MaxCells || p.Remaining != count * AtmosphereBytes)
+                    {
+                        return false;
+                    }
+                    var list = new List<BimCellAtmosphere>(count);
+                    for (int i = 0; i < count; i++)
+                    {
+                        uint cell = p.ReadUInt32BE();
+                        uint smoke = p.ReadUInt32BE();
+                        int heatMilliC = p.ReadInt32BE();
+                        list.Add(new BimCellAtmosphere(cell, smoke, heatMilliC));
+                    }
+                    message = new BimWireMessage
+                    {
+                        Kind = BimMessageKind.CellAtmosphere,
+                        StructureSerial = structure,
+                        Atmospheres = list
+                    };
+                    return true;
+                }
+
+                case BimMessageKind.StairsSync:
+                {
+                    if (p.Remaining < 6)
+                    {
+                        return false;
+                    }
+                    uint structure = p.ReadUInt32BE();
+                    ushort count = p.ReadUInt16BE();
+                    if (count > MaxPortals || p.Remaining != count * StairBytes)
+                    {
+                        return false;
+                    }
+                    var list = new List<BimStair>(count);
+                    for (int i = 0; i < count; i++)
+                    {
+                        uint stairSerial = p.ReadUInt32BE();
+                        uint fromCell = p.ReadUInt32BE();
+                        uint toCell = p.ReadUInt32BE();
+                        ushort widthQ = p.ReadUInt16BE();
+                        uint clearHeightMm = p.ReadUInt32BE();
+                        list.Add(new BimStair(stairSerial, fromCell, toCell, widthQ, clearHeightMm));
+                    }
+                    message = new BimWireMessage
+                    {
+                        Kind = BimMessageKind.StairsSync,
+                        StructureSerial = structure,
+                        Stairs = list
                     };
                     return true;
                 }
