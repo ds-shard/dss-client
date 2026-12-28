@@ -19,6 +19,9 @@
     <Compile Include="../../godot/GUO/src/Dss/Bim/BimStructureStore.cs" Link="Dss/BimStructureStore.cs" />
     <Compile Include="../../godot/GUO/src/Dss/Bim/BimRenderPlanner.cs" Link="Dss/BimRenderPlanner.cs" />
     <Compile Include="../../godot/GUO/src/Dss/Miasma/MiasmaFilter.cs" Link="Dss/MiasmaFilter.cs" />
+    <Compile Include="../../godot/GUO/src/Dss/Sight/FieldOfView.cs" Link="Dss/FieldOfView.cs" />
+    <Compile Include="../../godot/GUO/src/Dss/Sight/SightTile.cs" Link="Dss/SightTile.cs" />
+    <Compile Include="../../godot/GUO/src/Dss/Sight/SightMask.cs" Link="Dss/SightMask.cs" />
     <Compile Include="../../godot/GUO/src/Dss/LiveMap/OwnCopy.cs" Link="Dss/OwnCopy.cs" />
     <Compile Include="../../godot/GUO/src/Dss/LiveMap/MapPicture.cs" Link="Dss/MapPicture.cs" />
     <Compile Include="../../godot/GUO/src/Dss/Text/FontPath.cs" Link="Dss/FontPath.cs" />

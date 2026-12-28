@@ -61,9 +61,9 @@ class SelectTest(unittest.TestCase):
 
 
 class CoreTest(unittest.TestCase):
-    def test_the_core_set_is_login_walk_and_speak(self):
+    def test_the_core_set_is_login_sight_walk_and_speak(self):
         core = select(discover(), [], ["core"])
-        self.assertEqual([t.name for t in core], ["login", "speak", "walk"])
+        self.assertEqual([t.name for t in core], ["login", "sight", "speak", "walk"])
         for tester in core:
             self.assertTrue(callable(tester.module.run), tester.name)
 

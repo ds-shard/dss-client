@@ -48,6 +48,9 @@ namespace GUO.Dss.Capabilities
         MenuText = 1u << 10,
 
         /// <summary>Bit 11: draws parametric BIM-lite buildings and deltas, <c>0xBF 0x4E5B</c> (`Dss/Bim/`, RFC-0065 §5).</summary>
-        BimStructures = 1u << 11
+        BimStructures = 1u << 11,
+
+        /// <summary>Bit 12: darkens what the player does not see, <c>0xBF 0x4E5C</c> (`Dss/Sight/`, RFC-0066 §6).</summary>
+        FieldOfView = 1u << 12
     }
 }

@@ -31,11 +31,12 @@ namespace GUO.Dss.Capabilities
         /// Bits this client supports. A shard feature adds its bit here when it lands: the agent
         /// surface in `Dss/Agent/` (dss-client #4), body scale in `Dss/Body/` (#20), the miasma's
         /// grey in `Dss/Miasma/` (#21), the shard's windows in `Dss/ShardUi/` (#40), what can
-        /// be done with a thing in `Dss/Focus/` and the shard's skills in `Dss/Skills/` (#52).
+        /// be done with a thing in `Dss/Focus/`, the shard's skills in `Dss/Skills/` (#52) and
+        /// what the player sees in `Dss/Sight/` (dss RFC-0066).
         /// </summary>
         public const Capability Supported = Capability.AgentSurface | Capability.BodyScale
             | Capability.MiasmaGrey | Capability.UiTree | Capability.MenuText | Capability.SkillsExt
-            | Capability.BimStructures;
+            | Capability.BimStructures | Capability.FieldOfView;
 
         /// <summary>Bits announced on this connection: the supported ones the player did not switch off.</summary>
         public static Capability Announced { get; private set; } = Supported;
@@ -107,6 +108,7 @@ namespace GUO.Dss.Capabilities
             Accepted = Capability.None;
             Answered = false;
             Miasma.MiasmaFilter.Reset();
+            Sight.FieldOfView.Reset();
         }
 
         /// <summary>The set as RFC-0017 names it, for logs: <c>none</c> when empty.</summary>
@@ -149,6 +151,7 @@ namespace GUO.Dss.Capabilities
                 Capability.MiasmaGrey => "miasma_grey",
                 Capability.MenuText => "menu_text",
                 Capability.BimStructures => "bim_structures",
+                Capability.FieldOfView => "field_of_view",
                 _ => null
             };
     }

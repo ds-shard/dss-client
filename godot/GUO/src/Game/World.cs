@@ -375,6 +375,7 @@ namespace GUO.Game
             if (Player != null)
             {
                 Bodies.Update();
+                Dss.Sight.SightFades.Expire(this); // dss RFC-0066
                 UpdateFixtureView();
                 if (SerialHelper.IsValid(ObjectToRemove))
                 {
