@@ -944,4 +944,108 @@ foreach (Type tests in typeof(DssTests.Ui.PanelTests).Assembly.GetTypes()
     }) && store.Count == 0, "applies StructureRemoved delta");
 }
 
+// Cycle 15: DssMapModel pan/zoom, 4-angle rotation, fog-of-war, pins, and live BimStructureStore overlay.
+{
+    var mapStore = new GUO.Dss.Bim.BimStructureStore();
+    mapStore.Apply(new GUO.Dss.Bim.BimWireMessage
+    {
+        Kind = GUO.Dss.Bim.BimMessageKind.Snapshot,
+        StructureSerial = 0x80000100u,
+        Facet = 0,
+        OriginX = 1400,
+        OriginY = 1600,
+        OriginZ = 0,
+        Rotation = 0,
+        Cells = new System.Collections.Generic.List<GUO.Dss.Bim.BimCell>
+        {
+            new GUO.Dss.Bim.BimCell(0x80000101u, 0, 5600, 6400, 5624, 6420, 0, GUO.Dss.Bim.BimEnclosure.Indoor, true, 1),
+            new GUO.Dss.Bim.BimCell(0x80000102u, 1, 5600, 6400, 5624, 6420, 3500, GUO.Dss.Bim.BimEnclosure.Indoor, true, 2)
+        },
+        Walls = new System.Collections.Generic.List<GUO.Dss.Bim.BimWall>
+        {
+            new GUO.Dss.Bim.BimWall(0x80000110u, 0, 5600, 6400, 5624, 6400, 250, 3000, 1, 80, 100),
+            new GUO.Dss.Bim.BimWall(0x80000111u, 1, 5600, 6400, 5624, 6400, 250, 3000, 1, 100, 100)
+        },
+        Portals = new System.Collections.Generic.List<GUO.Dss.Bim.BimPortal>
+        {
+            new GUO.Dss.Bim.BimPortal(0x80000120u, 0x80000110u, 8, 4, 0, 2100, GUO.Dss.Bim.BimPortalKind.Door, GUO.Dss.Bim.BimPortalState.Open),
+            new GUO.Dss.Bim.BimPortal(0x80000121u, 0x80000110u, 16, 4, 0, 2100, GUO.Dss.Bim.BimPortalKind.Breach, GUO.Dss.Bim.BimPortalState.Destroyed)
+        }
+    });
+    mapStore.Apply(new GUO.Dss.Bim.BimWireMessage
+    {
+        Kind = GUO.Dss.Bim.BimMessageKind.CellAtmosphere,
+        StructureSerial = 0x80000100u,
+        Atmospheres = new System.Collections.Generic.List<GUO.Dss.Bim.BimCellAtmosphere>
+        {
+            new GUO.Dss.Bim.BimCellAtmosphere(0x80000101u, 12000, 150000)
+        }
+    });
+    mapStore.Apply(new GUO.Dss.Bim.BimWireMessage
+    {
+        Kind = GUO.Dss.Bim.BimMessageKind.StairsSync,
+        StructureSerial = 0x80000100u,
+        Stairs = new System.Collections.Generic.List<GUO.Dss.Bim.BimStair>
+        {
+            new GUO.Dss.Bim.BimStair(0x80000130u, 0x80000101u, 0x80000102u, 4, 3000)
+        }
+    });
+
+    var map = new GUO.Dss.Map.DssMapModel();
+    map.UpdatePlayer(0, 1402, 1602, 0, 2, mapStore);
+    Check(map.Mode == GUO.Dss.Map.DssMapMode.Minimap, "DssMapModel starts in corner minimap mode");
+    Check(map.ActiveFloor == 0, "DssMapModel syncs active floor from BimStructureStore");
+    Check(map.IsExplored(0, 1402, 1602) && !map.IsExplored(0, 1600, 1800), "fog-of-war marks local chunks explored");
+
+    map.ToggleFullscreen();
+    Check(map.Mode == GUO.Dss.Map.DssMapMode.Fullscreen, "ToggleFullscreen enters fullscreen mode");
+    map.SetZoom(99f);
+    Check(map.Zoom == GUO.Dss.Map.DssMapModel.MaxZoom, "zoom clamps to MaxZoom");
+    map.SetZoom(0.01f);
+    Check(map.Zoom == GUO.Dss.Map.DssMapModel.MinZoom, "zoom clamps to MinZoom");
+    map.SetZoom(2.0f);
+
+    // Verify exact WorldToScreen <-> ScreenToWorld round-trip across all 4 discrete 90-degree rotations.
+    for (byte rot = 0; rot < 4; rot++)
+    {
+        map.SetRotationSteps(rot);
+        map.WorldToScreen(1410.5f, 1597.25f, 800f, 600f, out float sx, out float sy);
+        map.ScreenToWorld(sx, sy, 800f, 600f, out float wx, out float wy);
+        Check(MathF.Abs(wx - 1410.5f) < 0.001f && MathF.Abs(wy - 1597.25f) < 0.001f,
+            $"DssMapModel world<->screen round-trip holds at {rot * 90} deg");
+    }
+    map.SetRotationSteps(0);
+
+    // Pan detaches from player; recenter restores follow.
+    map.PanByPixels(80f, -40f);
+    Check(!map.FollowPlayer && map.CenterX < 1402f && map.CenterY > 1602f, "PanByPixels shifts map center");
+    map.RecenterOnPlayer();
+    Check(map.FollowPlayer && map.CenterX == 1402f && map.CenterY == 1602f, "RecenterOnPlayer snaps back");
+
+    // Pins add and remove by radius.
+    map.AddPin(new GUO.Dss.Map.DssMapPin(1405, 1605, 0, "Blue Portal", GUO.Dss.Map.DssMapPinKind.BluePortal));
+    Check(map.Pins.Count == 1, "AddPin stores waypoint/portal marker");
+
+    // Live BIM overlay on Floor 0 includes F0 cell, damaged F0 wall, Open door + Breach, ascending stair, smoke/heat, and pin.
+    var frame = new GUO.Dss.Map.DssMapOverlayFrame();
+    map.BuildOverlay(mapStore, 0, 800f, 600f, frame);
+    Check(frame.Cells.Count == 1 && frame.Cells[0].SmokeAlpha > 100 && frame.Cells[0].HeatGlowAlpha > 100,
+        "DssMapModel emits F0 BIM cell with smoke/heat atmosphere overlay");
+    Check(frame.Walls.Count == 1 && frame.Walls[0].IsDamaged, "DssMapModel emits damaged F0 BIM wall");
+    Check(frame.Portals.Count == 2, "DssMapModel emits F0 open door and breach portals");
+    Check(frame.Stairs.Count == 1 && frame.Stairs[0].Ascending, "DssMapModel emits ascending stair marker on F0");
+    Check(frame.Pins.Count == 1, "DssMapModel includes visible map pins");
+
+    // Stepping to Floor 1 filters out F0 walls/portals/atmosphere and shows descending stair.
+    map.StepFloor(1);
+    map.BuildOverlay(mapStore, 0, 800f, 600f, frame);
+    Check(map.ActiveFloor == 1 && frame.Cells.Count == 1 && frame.Cells[0].SmokeAlpha == 0,
+        "StepFloor(1) filters overlay to upper storey");
+    Check(frame.Walls.Count == 1 && !frame.Walls[0].IsDamaged, "F1 wall is intact and isolated from F0");
+    Check(frame.Portals.Count == 0, "F0 portals do not leak onto F1");
+    Check(frame.Stairs.Count == 1 && !frame.Stairs[0].Ascending, "F1 shows descending stair marker");
+
+    Check(map.RemoveNearestPin(1406, 1604, 3) && map.Pins.Count == 0, "RemoveNearestPin removes pin within radius");
+}
+
 Console.WriteLine($"dss_tests: {checks} checks passed");
