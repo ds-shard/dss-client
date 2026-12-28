@@ -1519,6 +1519,19 @@ namespace ClassicUO.Game.Occlusion
 
         public bool ShouldPeel(GameObject obj)
         {
+#if GODOT
+            if (Enabled && obj is not Land && obj is not GameEffect && !ReferenceEquals(obj, _world?.Player)
+                && _world?.Player != null && GUO.Dss.Bim.BimStructureStore.Shared.Count > 0)
+            {
+                ushort g = obj is Item it ? it.DisplayedGraphic : obj.Graphic;
+                bool isRoof = obj is not Mobile && Client.Game.UO.FileManager.TileData.StaticData[g].IsRoof;
+                if (GUO.Dss.Bim.BimStructureStore.Shared.ShouldCutObject(
+                    (byte) _world.MapIndex, _world.Player.X, _world.Player.Y, _world.Player.Z, obj.X, obj.Y, obj.Z, isRoof))
+                {
+                    return true;
+                }
+            }
+#endif
             // Called for every visible object, often more than once per frame: the committed
             // policy's dense column grid rejects untouched columns with a single array read.
             int i = GridIndex(obj.X, obj.Y);

@@ -55,6 +55,28 @@ namespace GUO.Dss.Bim
             ById.TryGetValue(assemblyId, out visual);
 
         /// <summary>
+        /// Resolves the fallback UO art graphic for a BIM-lite portal according to its kind,
+        /// live state, and wall orientation. Returns <c>0</c> when the opening should be left clear
+        /// (open archway, open door, breach, or destroyed portal).
+        /// </summary>
+        public static ushort ResolvePortalGraphic(BimPortalKind kind, BimPortalState state, bool horizontal)
+        {
+            if (kind == BimPortalKind.Archway || kind == BimPortalKind.Breach
+                || state == BimPortalState.Open || state == BimPortalState.Destroyed)
+            {
+                return 0;
+            }
+
+            if (kind == BimPortalKind.Window)
+            {
+                return horizontal ? (ushort) 0x001E : (ushort) 0x001F;
+            }
+
+            // Closed / Locked / Barricaded door leaf (swap with 88x88 sprite atlas when ready).
+            return horizontal ? (ushort) 0x06A5 : (ushort) 0x06A7;
+        }
+
+        /// <summary>
         /// Classifies a wall vertex from its 4-way cardinal incidence mask
         /// (bit 0 = N, bit 1 = E, bit 2 = S, bit 3 = W) into <c>I</c>, <c>L</c>, <c>T</c>, or <c>X</c>.
         /// </summary>

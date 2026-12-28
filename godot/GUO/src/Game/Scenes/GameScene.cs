@@ -1399,6 +1399,9 @@ namespace GUO.Game.Scenes
                 );
             }
 
+            // draw BIM-lite walls, portals and active smoke/heat overlays (RFC-0065)
+            DrawBimStructures(batcher); // PORT DEVIATION (GUO): RFC-0065 BIM-lite render pass
+
             // draw weather
             DrawAmbientParticles(batcher); // PORT DEVIATION (GUO): UO+ opt-in, ADR-0042
             DrawSpeedClouds(batcher, false); // PORT DEVIATION (GUO): experimental above-cloud view
