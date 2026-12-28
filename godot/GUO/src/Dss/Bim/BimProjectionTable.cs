@@ -76,6 +76,26 @@ namespace GUO.Dss.Bim
             return horizontal ? (ushort) 0x06A5 : (ushort) 0x06A7;
         }
 
+        /// <summary>Fallback UO art graphic for vertical stair links (<c>StairsSync</c>).</summary>
+        public static ushort ResolveStairGraphic(bool ascending) =>
+            ascending ? (ushort) 0x0721 : (ushort) 0x0722;
+
+        /// <summary>Optional 88x88 isometric sprite asset override for an assembly + junction shape.</summary>
+        private static readonly Dictionary<(ushort AssemblyId, BimJunctionKind Junction), string> SpriteOverrides88 = new();
+
+        public static void RegisterSpriteOverride(ushort assemblyId, BimJunctionKind junction, string assetPath)
+        {
+            if (string.IsNullOrEmpty(assetPath))
+            {
+                SpriteOverrides88.Remove((assemblyId, junction));
+                return;
+            }
+            SpriteOverrides88[(assemblyId, junction)] = assetPath;
+        }
+
+        public static bool TryGetSpriteOverride(ushort assemblyId, BimJunctionKind junction, out string assetPath) =>
+            SpriteOverrides88.TryGetValue((assemblyId, junction), out assetPath);
+
         /// <summary>
         /// Classifies a wall vertex from its 4-way cardinal incidence mask
         /// (bit 0 = N, bit 1 = E, bit 2 = S, bit 3 = W) into <c>I</c>, <c>L</c>, <c>T</c>, or <c>X</c>.
