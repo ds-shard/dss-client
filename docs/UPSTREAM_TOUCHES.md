@@ -8,6 +8,7 @@ file that no longer differs. Keep each change as small as a hook into our own co
 | :--- | :--- |
 | `AGENTS.md` | Our constitution. GUO's guide moved to `docs/upstream/GUO-AGENTS.md` |
 | `CLAUDE.md` | The one-line pointer to `AGENTS.md`. GUO's moved to `docs/upstream/GUO-CLAUDE.md` |
+| `launchers/dev/build.sh` | Compiles with `dotnet build` and then imports on Linux too, as GUO does on macOS: Godot 4.7.2 crashed there when `--build-solutions` also did the first import |
 | `godot/GUO/src/Game/Scenes/LoginScene.cs` | One hook after `0x91` that announces the shard capability bits (`Dss/Capabilities/`, #2) |
 | `godot/GUO/src/Network/PacketHandlers.cs` | One `0xBF` case that hands the capability answer to `Dss/Capabilities/` (#2), one that hands a body scale to `Dss/Body/` (#20), one for the miasma's grey in `Dss/Miasma/` (#21), one for the shard's windows in `Dss/ShardUi/` (#40), one for what can be done with a thing in `Dss/Focus/`, and one for the shard's skills in `Dss/Skills/` (#52); `Get(id)` so the agent's narrator can wrap a handler at run time (#4); one line in `CreateGump` and one in the `0xBF` close-gump case that let `Dss/Gumps/` draw and close shard gumps as Godot controls (#33); in `MegaCliloc`, the words the shard wrote itself are not put in capitals (`Dss/Focus/WorldFocus`, #80) |
 | `godot/GUO/src/Network/Mods/PacketMods.cs` | The `0xBF` subcommands of `Dss/` are on the list of what the client handles itself, so a mod must declare an override to take one |
