@@ -45,6 +45,9 @@ namespace GUO.Dss.Capabilities
         MiasmaGrey = 1u << 9,
 
         /// <summary>Bit 10: draws menus whose lines are words, <c>0xBF 0x4E5A</c> (`Dss/Focus/`, RFC-0010 §3).</summary>
-        MenuText = 1u << 10
+        MenuText = 1u << 10,
+
+        /// <summary>Bit 11: draws parametric BIM-lite buildings and deltas, <c>0xBF 0x4E5B</c> (`Dss/Bim/`, RFC-0065 §5).</summary>
+        BimStructures = 1u << 11
     }
 }
