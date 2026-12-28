@@ -1,0 +1,26 @@
+# On a shard with a field of view, who stands behind one's back is not shown (RFC-0066).
+name = "sight"
+tags = ["core"]
+rfcs = ["RFC-0066"]
+paths = [
+    "dss:crates/uo-world/src/field_of_view.rs",
+    "dss:crates/uo-world/src/senses.rs",
+    "godot/GUO/src/Dss/Sight/",
+]
+timeout = 120
+
+# Both start on the shard's spawn point.
+[[clients]]
+account = "watcher"
+password = "watcher"
+character = "Watcher"
+
+[[clients]]
+account = "other"
+password = "other"
+character = "Other"
+
+[shard]
+config = '''
+field_of_view = true
+'''

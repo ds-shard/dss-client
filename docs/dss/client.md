@@ -384,6 +384,15 @@ client's option for skill messages has it.
 `--no-skills` after `--` (or `DSS_SKILLS=0`) goes back to the classic scroll with its 58 skills; so
 does a touch screen, for now. The agent's `skills` and `useskill` follow what is in use.
 
+## What the character sees
+
+On a shard with a field of view (dss RFC-0066, off by default there) the ground your character
+does not see is dark: what is behind its back, past the few tiles it notices all around, and what
+a wall, a closed door or a hill hides. The shard tells the client how wide one sees and sends
+nobody whom the character does not see. The client only darkens the ground (`Dss/Sight/`), fades
+whoever goes out of sight, and keeps the walls one sees light up to their top. A ghost sees
+everything. The darkness does not know yet of walls that stand as live structures.
+
 ## The keyboard
 
 The chat line is shut until you press Y or Enter, so every letter does something: WASD walks (Shift

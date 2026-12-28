@@ -62,7 +62,8 @@ namespace GUO.Game.GameObjects
             drawY += 22;
 
             bool hasShadow = !IsDead && !IsHidden && ProfileManager.CurrentProfile.ShadowsEnabled
-                && !GUO.Configuration.GuoEffectPolicy.ClassicShadowsSuppressed(ProfileManager.CurrentProfile); // PORT DEVIATION (GUO): enhanced shadows replace classic ones (task 1136)
+                && !GUO.Configuration.GuoEffectPolicy.ClassicShadowsSuppressed(ProfileManager.CurrentProfile) // PORT DEVIATION (GUO): enhanced shadows replace classic ones (task 1136)
+                && !GUO.Dss.Sight.SightFades.Shadowless(this); // dss RFC-0066
 
             if (World.AuraManager.IsEnabled && Pass != DrawPass.Body) // PORT DEVIATION (GUO): the aura is drawn with the shadow
             {
