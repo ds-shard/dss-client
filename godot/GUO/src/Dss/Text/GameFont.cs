@@ -22,9 +22,6 @@ namespace GUO.Dss.Text
         /// <summary>The name of a window.</summary>
         public static readonly GameFont Display = new("display");
 
-        /// <summary>The new look (cards "desenho"): names and numbers of weight, and small words.</summary>
-        public static readonly GameFont Serif = new("lora"), Sans = new("poppins"), SansMedium = new("poppins-medium");
-
         private readonly string _file;
         private FontFile _font;
         private byte[] _bytes;

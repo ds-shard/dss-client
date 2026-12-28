@@ -38,6 +38,7 @@ namespace GUO.Dss.Ui
             ["desenho-personagem"] = () => Proposal.Open(false),
             ["desenho-grupo"] = () => Proposal.Open(true),
             ["moldura-personagem"] = () => Proposal.Open(false, true),
+            ["arte"] = ArtBook.Write,
             ["moldura-grupo"] = () => Proposal.Open(true, true),
         };
 

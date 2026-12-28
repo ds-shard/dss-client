@@ -40,16 +40,16 @@ namespace GUO.Dss.Ui
             private readonly bool _party, _framed;
             private readonly CharacterModel _who = new();
             private readonly Texture2D _doll;
-            private readonly FontVariation _serif;
+            private readonly Font _serif;
             private readonly StyleBox _frame = UoTheme.Frame(UoTheme.DarkFrame);
-            private readonly Font _sans = GameFont.Sans.Open(), _medium = GameFont.SansMedium.Open();
+            private readonly Font _sans = GameFont.Text.Open(), _medium = GameFont.Text.Open();
 
             public Sheet(bool party, bool framed)
             {
                 _framed = framed;
                 _party = party;
                 MouseFilter = MouseFilterEnum.Ignore;
-                _serif = new FontVariation { BaseFont = GameFont.Serif.Open(), VariationOpentype = new Godot.Collections.Dictionary { [TextServerManager.GetPrimaryInterface().NameToTag("wght")] = 600 } };
+                _serif = GameFont.Title.Open();
                 _who.Sample();
                 // The night robe would hide the armour under it.
                 _doll = party ? null : Doll.Of(false, 0x83EA, _who.Equipped, EquipLayer.Robe);
