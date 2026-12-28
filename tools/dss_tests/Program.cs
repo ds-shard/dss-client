@@ -915,6 +915,25 @@ foreach (Type tests in typeof(DssTests.Ui.PanelTests).Assembly.GetTypes()
     GUO.Dss.Bim.BimRenderPlanner.BuildFrame(
         store, 1, 1001, 1001, 0, 990, 990, 1020, 1020, draws, overlays);
     Check(draws.Count > 0, "BimRenderPlanner emits wall/portal draw commands in viewport");
+    Check(draws.Exists(d => d.IsStair), "BimRenderPlanner emits stair draw commands from StairsSync");
+    Check(
+        GUO.Dss.Bim.BimRenderPlanner.CalculateTileDepthZ(1002, 1002, 0)
+            > GUO.Dss.Bim.BimRenderPlanner.CalculateTileDepthZ(1001, 1001, 0),
+        "per-tile DepthZ preserves isometric front-to-back occlusion");
+    GUO.Dss.Bim.BimProjectionTable.RegisterSpriteOverride(
+        GUO.Dss.Bim.BimProjectionTable.ExtStoneWall,
+        GUO.Dss.Bim.BimJunctionKind.L,
+        "res://assets/bim/ext_stone_wall_L_88x88.png");
+    Check(
+        GUO.Dss.Bim.BimProjectionTable.TryGetSpriteOverride(
+            GUO.Dss.Bim.BimProjectionTable.ExtStoneWall,
+            GUO.Dss.Bim.BimJunctionKind.L,
+            out string spritePath) && spritePath.EndsWith("88x88.png"),
+        "registers and resolves 88x88 sprite overrides by assembly + junction");
+    GUO.Dss.Bim.BimProjectionTable.RegisterSpriteOverride(
+        GUO.Dss.Bim.BimProjectionTable.ExtStoneWall,
+        GUO.Dss.Bim.BimJunctionKind.L,
+        null);
     Check(overlays.Count > 0 && overlays[0].SmokeAlpha > 0 && overlays[0].HeatGlowAlpha > 0,
         "BimRenderPlanner emits smoke/heat atmosphere overlays for burning cells");
 

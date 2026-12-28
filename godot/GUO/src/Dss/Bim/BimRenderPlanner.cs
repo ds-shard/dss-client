@@ -5,7 +5,7 @@ using System.Collections.Generic;
 
 namespace GUO.Dss.Bim
 {
-    /// <summary>One isometric wall or portal draw command emitted by <see cref="BimRenderPlanner"/>.</summary>
+    /// <summary>One isometric wall, portal, or stair draw command emitted by <see cref="BimRenderPlanner"/>.</summary>
     internal readonly struct BimDrawCommand
     {
         public uint StructureSerial { get; }
@@ -14,9 +14,23 @@ namespace GUO.Dss.Bim
         public int TileZ { get; }
         public ushort Graphic { get; }
         public ushort Hue { get; }
+        public ushort AssemblyId { get; }
+        public BimJunctionKind Junction { get; }
         public bool IsPortal { get; }
+        public bool IsStair { get; }
+        public float DepthZ { get; }
 
-        public BimDrawCommand(uint structureSerial, int tileX, int tileY, int tileZ, ushort graphic, ushort hue, bool isPortal)
+        public BimDrawCommand(
+            uint structureSerial,
+            int tileX,
+            int tileY,
+            int tileZ,
+            ushort graphic,
+            ushort hue,
+            ushort assemblyId,
+            BimJunctionKind junction,
+            bool isPortal,
+            bool isStair)
         {
             StructureSerial = structureSerial;
             TileX = tileX;
@@ -24,7 +38,11 @@ namespace GUO.Dss.Bim
             TileZ = tileZ;
             Graphic = graphic;
             Hue = hue;
+            AssemblyId = assemblyId;
+            Junction = junction;
             IsPortal = isPortal;
+            IsStair = isStair;
+            DepthZ = BimRenderPlanner.CalculateTileDepthZ(tileX, tileY, tileZ);
         }
     }
 
@@ -57,6 +75,13 @@ namespace GUO.Dss.Bim
     {
         private const int DefaultStoreyStepZ = 35; // 3500 mm / 100 mm per UO Z
         private const ushort DamagedWallHue = 0x0386;
+
+        /// <summary>
+        /// Exact GUO isometric tile depth matching <c>GameObject.CalculateDepthZ() + 0.5f</c> so BIM
+        /// walls, portals, and stairs occlude and sort cleanly against players and world statics.
+        /// </summary>
+        public static float CalculateTileDepthZ(int tileX, int tileY, int tileZ) =>
+            (tileX + tileY) + (127 + tileZ) * 0.01f + 0.5f;
 
         public static void BuildFrame(
             BimStructureStore store,
@@ -184,6 +209,33 @@ namespace GUO.Dss.Bim
                     }
                 }
 
+                // 1b. Project vertical stair links (StairsSync) at each connected visible cell center.
+                if (structure.Stairs.Count > 0)
+                {
+                    var cellBySerial = new Dictionary<uint, BimCell>(structure.Cells.Count);
+                    foreach (BimCell c in structure.Cells)
+                    {
+                        cellBySerial[c.Serial] = c;
+                    }
+                    foreach (BimStair stair in structure.Stairs.Values)
+                    {
+                        if (cellBySerial.TryGetValue(stair.FromCell, out BimCell fromCell)
+                            && !BimStructureStore.IsWallCutAtLevel(structure.Serial, fromCell.Level, activeStructure, activeLevel))
+                        {
+                            int sx = (fromCell.MinQX + fromCell.MaxQX) / (2 * BimStructureStore.TileQ);
+                            int sy = (fromCell.MinQY + fromCell.MaxQY) / (2 * BimStructureStore.TileQ);
+                            if (sx >= minTileX && sx <= maxTileX && sy >= minTileY && sy <= maxTileY)
+                            {
+                                int sz = structure.OriginZ + fromCell.FloorZMm / 100;
+                                drawCommands.Add(new BimDrawCommand(
+                                    structure.Serial, sx, sy, sz,
+                                    BimProjectionTable.ResolveStairGraphic(ascending: true),
+                                    0, 0, BimJunctionKind.I, isPortal: false, isStair: true));
+                            }
+                        }
+                    }
+                }
+
                 // 2. Project active cell smoke/heat overlays.
                 if (structure.Atmospheres.Count > 0)
                 {
@@ -262,15 +314,20 @@ namespace GUO.Dss.Bim
                         ushort portalGraphic = BimProjectionTable.ResolvePortalGraphic(portal.Kind, portal.State, horizontal);
                         if (portalGraphic != 0)
                         {
-                            drawCommands.Add(new BimDrawCommand(structureSerial, tx, ty, tileZ, portalGraphic, 0, isPortal: true));
+                            drawCommands.Add(new BimDrawCommand(
+                                structureSerial, tx, ty, tileZ, portalGraphic, 0,
+                                visual.AssemblyId, BimJunctionKind.I, isPortal: true, isStair: false));
                         }
                         return;
                     }
                 }
             }
 
+            BimJunctionKind junction = isCorner ? BimJunctionKind.L : BimJunctionKind.I;
             ushort wallGraphic = isCorner ? visual.CornerGraphic : visual.StraightGraphic;
-            drawCommands.Add(new BimDrawCommand(structureSerial, tx, ty, tileZ, wallGraphic, wallHue, isPortal: false));
+            drawCommands.Add(new BimDrawCommand(
+                structureSerial, tx, ty, tileZ, wallGraphic, wallHue,
+                visual.AssemblyId, junction, isPortal: false, isStair: false));
         }
     }
 }

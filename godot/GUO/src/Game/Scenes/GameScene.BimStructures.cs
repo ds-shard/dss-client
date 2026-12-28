@@ -37,33 +37,50 @@ internal partial class GameScene
             _bimDrawCommands,
             _bimAtmosphereOverlays);
 
-        float wallDepth = MAX_LAYER_DEPTH - 4;
         for (int i = 0; i < _bimDrawCommands.Count; i++)
         {
             BimDrawCommand cmd = _bimDrawCommands[i];
-            ref readonly var artInfo = ref Client.Game.UO.Arts.GetArt(cmd.Graphic);
-            if (artInfo.Texture == null)
+            Godot.Texture2D texture = null;
+            Rectangle uv = default;
+            if (!cmd.IsPortal && !cmd.IsStair
+                && BimProjectionTable.TryGetSpriteOverride(cmd.AssemblyId, cmd.Junction, out string assetPath)
+                && Godot.ResourceLoader.Exists(assetPath))
             {
-                continue;
+                texture = Godot.ResourceLoader.Load<Godot.Texture2D>(assetPath);
+                if (texture != null)
+                {
+                    uv = new Rectangle(0, 0, texture.GetWidth(), texture.GetHeight());
+                }
+            }
+
+            if (texture == null)
+            {
+                ref readonly var artInfo = ref Client.Game.UO.Arts.GetArt(cmd.Graphic);
+                if (artInfo.Texture == null)
+                {
+                    continue;
+                }
+                texture = artInfo.Texture;
+                uv = artInfo.UV;
             }
 
             int sx = (cmd.TileX - cmd.TileY) * 22 - _offset.X;
             int sy = (cmd.TileX + cmd.TileY) * 22 - (cmd.TileZ << 2) - _offset.Y;
-            Vector2 pos = new Vector2(sx - (artInfo.UV.Width >> 1), sy - artInfo.UV.Height + 22);
+            Vector2 pos = new Vector2(sx - (uv.Width >> 1), sy - uv.Height + 22);
             Vector3 hue = ShaderHueTranslator.GetHueVector(cmd.Hue);
-            batcher.Draw(artInfo.Texture, pos, artInfo.UV, hue, wallDepth);
+            batcher.Draw(texture, pos, uv, hue, cmd.DepthZ);
         }
 
         if (_bimAtmosphereOverlays.Count > 0)
         {
             var whiteTex = SolidColorTextureCache.GetTexture(Color.White);
-            float atmoDepth = MAX_LAYER_DEPTH - 3;
             for (int i = 0; i < _bimAtmosphereOverlays.Count; i++)
             {
                 BimAtmosphereOverlay ov = _bimAtmosphereOverlays[i];
                 int sx = (ov.TileX - ov.TileY) * 22 - _offset.X;
                 int sy = (ov.TileX + ov.TileY) * 22 - (ov.TileZ << 2) - _offset.Y;
                 var rect = new Rectangle(sx - 22, sy - 22, 44, 44);
+                float atmoDepth = BimRenderPlanner.CalculateTileDepthZ(ov.TileX, ov.TileY, ov.TileZ + 12);
 
                 if (ov.SmokeAlpha > 0)
                 {
