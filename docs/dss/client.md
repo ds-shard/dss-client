@@ -316,7 +316,7 @@ What is your character's own is in one window with a page for each thing: Person
 Diário, Grupo, Mapa, Labirinto and Opções. "Painel" in the bar at the top opens it where you left it,
 and so does Ctrl+Tab. The names at its left go from page to page, Ctrl+Tab goes to the next and
 Ctrl+Shift+Tab to the one before, and each page has the key that stands beside its name. Esc goes back
-a step and in the end shuts it; the foot of the panel says which keys do something where you are. All
+a step and in the end shuts it; the foot of a page says which keys do something where you are. All
 of it works with the mouse alone and with the keyboard alone. Ctrl+F goes to the search of a page that
 has one.
 

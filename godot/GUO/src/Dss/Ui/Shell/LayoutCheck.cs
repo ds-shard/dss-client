@@ -157,6 +157,7 @@ namespace GUO.Dss.Ui
             var spots = new List<Control> { start };
             var from = new List<int> { 0 };
             var fleeting = new HashSet<Control>();
+            List<Control> first = null;
             var next = new List<int>();
             var arrows = new List<IReadOnlyList<int>>();
             for (int at = 0; at < spots.Count; at++)
@@ -167,6 +168,7 @@ namespace GUO.Dss.Ui
                     Stand(pane, spots[step]);
                 List<Control> order = InOrder(pane);
                 fleeting.UnionWith(spots.Except(order));
+                first ??= order;
                 int here = order.IndexOf(spot);
                 next.Add(here < 0 ? WalkModel.Lost : Number(order[(here + 1) % order.Count], at));
                 List<Box> places = Places(pane, order);
@@ -184,6 +186,8 @@ namespace GUO.Dss.Ui
                     foreach (Control missed in order)
                         Number(missed, at);
             }
+            // What was not there from the start hangs on what is picked, as a pile's button to split it.
+            fleeting.UnionWith(spots.Except(first));
             return WalkModel.Faults(spots.ConvertAll(NameOf), spots.ConvertAll(spot => !fleeting.Contains(spot)), 0, next, arrows);
 
             IEnumerable<int> Way(int to)

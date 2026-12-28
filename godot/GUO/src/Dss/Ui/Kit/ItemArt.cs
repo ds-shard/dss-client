@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Godot;
 using GUO.Assets;
+using GUO.Game.Data;
 using GUO.Game.GameObjects;
 using GUO.Renderer;
 using GUO.Utility;
@@ -22,6 +23,19 @@ namespace GUO.Dss.Ui.Kit
         /// <summary>An item of the world as a page shows it.</summary>
         public static ItemLook LookOf(Item item) => item == null ? default
             : new ItemLook(item.Serial, item.DisplayedGraphic, item.Hue, item.ItemData.IsPartialHue, item.Amount, NameOf(item));
+
+        /// <summary>What an item is for, by its picture and by what the client's data says of it.</summary>
+        public static ItemKind KindOf(Item item)
+        {
+            ref StaticTiles tile = ref item.ItemData;
+            ItemUse use = tile.IsWeapon ? ItemUse.Weapon
+                : (Layer) tile.Layer is Layer.Ring or Layer.Bracelet or Layer.Earrings ? ItemUse.Jewel
+                : (tile.Flags & TileFlag.Armor) != 0 ? ItemUse.Armour
+                : (Layer) tile.Layer is Layer.Necklace or Layer.Talisman && tile.IsWearable ? ItemUse.Jewel
+                : tile.IsWearable ? ItemUse.Clothes
+                : ItemUse.None;
+            return ItemKindModel.Of(item.DisplayedGraphic, tile.IsContainer, use);
+        }
 
         /// <summary>What an item is called: the shard's own words for it when they are here, else the client's.</summary>
         public static string NameOf(Item item)

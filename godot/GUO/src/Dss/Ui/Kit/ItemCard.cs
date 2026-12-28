@@ -9,7 +9,7 @@ namespace GUO.Dss.Ui.Kit
 {
     /// <summary>
     /// What there is to know of a thing, to be read at a glance: its name large, what it is in red, its
-    /// numbers in two columns and its other words under them.
+    /// numbers in columns and its other words under them.
     /// </summary>
     internal sealed partial class ItemCard : VBoxContainer
     {
@@ -19,16 +19,17 @@ namespace GUO.Dss.Ui.Kit
         private readonly List<FigureLine> _lines = new();
         private (string, string, string) _filled;
 
-        public ItemCard()
+        /// <summary>A <paramref name="small"/> one stands under another, to be compared with it.</summary>
+        public ItemCard(bool small = false, int columns = 2)
         {
             MouseFilter = MouseFilterEnum.Ignore;
             SizeFlagsHorizontal = SizeFlags.ExpandFill;
             AddThemeConstantOverride("separation", 3);
-            AddChild(_name = Wraps(Parts.Text("", UoTheme.Ink), GameFont.Title, 22));
+            AddChild(_name = Wraps(Parts.Text("", UoTheme.Ink), small ? GameFont.Bold : GameFont.Title, small ? 16 : 22));
             AddChild(_kind = Wraps(Parts.Text("", Guise.Rubric), GameFont.Bold, 14));
             _line = new HSeparator { MouseFilter = MouseFilterEnum.Ignore };
             AddChild(_line);
-            _grid = new GridContainer { Columns = 2, MouseFilter = MouseFilterEnum.Ignore, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            _grid = new GridContainer { Columns = columns, MouseFilter = MouseFilterEnum.Ignore, SizeFlagsHorizontal = SizeFlags.ExpandFill };
             _grid.AddThemeConstantOverride("h_separation", 20);
             _grid.AddThemeConstantOverride("v_separation", 3);
             AddChild(_grid);
@@ -44,6 +45,7 @@ namespace GUO.Dss.Ui.Kit
             ItemFactsModel facts = ItemFactsModel.Read(lines);
             _name.Text = name;
             _kind.Text = kind;
+            _kind.Visible = kind.Length > 0;
             _grid.Visible = facts.Figures.Count > 0;
             Parts.Fill(_grid, _lines, facts.Figures, () => new FigureLine(), (line, figure) => line.Fill(figure));
             bool none = facts.Figures.Count == 0 && facts.Words.Count == 0;

@@ -9,7 +9,7 @@ so is [RFC-0001](../../rfcs/0001-one-panel.md); what the player sees is in
 | Path in `godot/GUO/src/Dss/` | What it is |
 | :--- | :--- |
 | `Ui/Shell/` | The panel (`GamePanel`), what a page is (`PanelPage`), which pages there are (`PanelMap`, `PanelBook`), what opens in the place of the client's windows (`ClassicWindows`), what is kept for the next time (`Remembered`) |
-| `Ui/Kit/` | The pieces: `Guise` (how it all looks), `Parts` (columns, sheets, buttons, search, tabs, empty state, tips), `ListRow`, `ItemCell`, `ItemCard` (what there is to know of a thing), `Doll` (a dressed person), `Meter`, `ItemArt`, `Hand` (what the player holds), `AmountPane` (how many?), `Words` |
+| `Ui/Kit/` | The pieces: `Guise` (how it all looks), `Parts` (columns, sheets, buttons, search, tabs, empty state, tips), `ListRow`, `ItemCell`, `ItemCard` (what there is to know of a thing), `Doll` (a dressed person), `Vessel` (an open bag or chest, as large as asked), `ItemShelf` (items with like by like), `Meter`, `ItemArt`, `Hand` (what the player holds), `AmountPane` (how many?), `Words` |
 | `Ui/Pages/<Name>/` | One page each: `<Name>Page.cs`, and `<Name>Model.cs` |
 | `Ui/Windows/<Name>/` | What is no page: a chest, a shop, a trade |
 | `Ui/Palette/`, `Hud/Hotbar/` | The quick search and the bar of keys |
@@ -40,7 +40,7 @@ It is a `PanelPage`. The comments there say when each member is called; the shor
 - **`Back()` undoes one step**: closes a detail, clears a search. The panel closes when it says false.
 - **A page takes the client's window** when `Ready` is true and `Takes(gump)` says which. A `PageToCome` is
   not ready; the page that is done is a `PanelPage` of its own.
-- What the player set or left open is kept with `Remembered`, under the page's name (`bolsa.ordem`).
+- What the player set or left open is kept with `Remembered`, under the page's name (`bolsa.arrumacao`).
 
 A window that is no page is a `ShardPane`. `Instead(gump)` opens it in the place of the client's, and
 `Sample()` lets `run.py cards` draw it.
@@ -56,6 +56,7 @@ The client's own art, as things of its world, in whole pixels. `Ui/Kit/Guise` ha
 | `Guise.Slip` | The middle of 0x2454 to 0x245C | What is typed on, a tip, a short list beside a thing |
 | `Guise.Part` | A thin line | A part of a window. A sheet on a sheet is a frame too many |
 | `Guise.Night` | 0x0A3C to 0x0A44 | What stands over the world without paper, as the rail does |
+| `Vessel` | 0x003C, 0x0049, 0x004A, 0x0009 | What holds things: the backpack, a chest, the bank, a corpse |
 | `Guise.Opened` | A red line | The tab that is open: a title, and no button any more |
 | `Guise.Warn` | The plate in red | A button that does what cannot be undone |
 

@@ -18,37 +18,37 @@ using GUO.Input.Touch;
 namespace GUO.Dss.Ui
 {
     /// <summary>
-    /// The character's backpack and the bags inside it: a grid with search, order, weight, item tips,
-    /// splitting a pile and drag and drop. Takes the place of the classic backpack and nested bag gumps.
+    /// The character's backpack and the bags inside it: the classic backpack opened wide, with like things
+    /// together in it, and a scroll beside it with what there is to know of the one that was picked. It takes
+    /// the place of the classic backpack and nested bag gumps.
     /// </summary>
     internal sealed class BagPage : PanelPage
     {
-        private const string OrderKept = "bolsa.ordem";
+        private const string OrderKept = "bolsa.arrumacao";
         private const int MaxDepth = 16;
         private const ulong OpenRetryMs = 2000;
 
-        private static readonly Color WeightBar = new("8a621c");
-
         private readonly BagModel _model = new();
-        private readonly List<ItemCell> _cells = new();
         private readonly List<Button> _crumbs = new();
-        private readonly List<Label> _crumbSeps = new();
         private readonly Dictionary<Button, uint> _crumbSerials = new();
         private readonly Dictionary<uint, ulong> _askedOpen = new();
 
+        private Vessel _bag;
+        private Label _bagName;
+        private ItemShelf _shelf;
+        private VBoxContainer _emptyBox;
+        private Label _emptyHead, _emptyWhy;
+
         private LineEdit _search;
         private Button _orderBtn;
-        private HBoxContainer _crumbsRow;
-        private Label _goldLabel, _countLabel, _heldLabel;
-        private Meter _weightMeter;
+        private HFlowContainer _crumbsRow;
+        private Label _countLabel, _heldLabel;
         private HBoxContainer _handBar;
         private Button _dropHereBtn, _putBackBtn;
-        private ScrollContainer _gridScroll, _detailScroll;
-        private HFlowContainer _grid;
-        private VBoxContainer _emptyBox, _detailBody;
-        private Label _emptyHead, _emptyWhy;
-        private Label _detailEmpty, _detailName, _detailSub, _detailLines;
-        private ItemCell _preview;
+        private ScrollContainer _detailScroll;
+        private ItemCard _card, _wornCard;
+        private Control _worn;
+        private GridContainer _itemBar;
         private Button _useBtn, _actionsBtn, _splitBtn, _takeBtn;
 
         private IReadOnlyList<BagItem> _visible = Array.Empty<BagItem>();
@@ -78,51 +78,26 @@ namespace GUO.Dss.Ui
 
         public override LineEdit Search => _search;
 
-        public override IEnumerable<Control> Controls
-        {
-            get
-            {
-                if (_search != null) yield return _search;
-                if (_orderBtn != null) yield return _orderBtn;
-                foreach (Button crumb in _crumbs)
-                    yield return crumb;
-                if (_dropHereBtn != null) yield return _dropHereBtn;
-                if (_putBackBtn != null) yield return _putBackBtn;
-                foreach (ItemCell cell in _cells)
-                    yield return cell;
-                if (_gridScroll != null) yield return _gridScroll.GetVScrollBar();
-                if (_detailScroll != null) yield return _detailScroll.GetVScrollBar();
-                if (_useBtn != null) yield return _useBtn;
-                if (_actionsBtn != null) yield return _actionsBtn;
-                if (_splitBtn != null) yield return _splitBtn;
-                if (_takeBtn != null) yield return _takeBtn;
-            }
-        }
+        public override int SheetWidth => 290;
 
-        public override Control Start =>
-            (Control) _cells.FirstOrDefault(cell => cell.Visible && cell.Serial == _model.Selected)
-            ?? (Control) _cells.FirstOrDefault(cell => cell.Visible)
-            ?? (Control) _crumbs.FirstOrDefault(button => button.Visible && !button.Disabled)
-            ?? _search;
+        public override IEnumerable<Control> Controls => new Control[] { _search, _orderBtn }.Concat(_crumbs).Concat(_shelf?.Cells ?? Enumerable.Empty<ItemCell>())
+            .Concat(new Control[] { _shelf?.GetVScrollBar(), _detailScroll?.GetVScrollBar(), _useBtn, _actionsBtn, _splitBtn, _takeBtn, _dropHereBtn, _putBackBtn })
+            .Where(control => control != null);
+
+        public override Control Start => _shelf.Of(_model.Selected) ?? _shelf.Cells.FirstOrDefault()
+            ?? (Control) _crumbs.FirstOrDefault(button => !button.Disabled) ?? _search;
 
         public override Control Toward(Control from, int dx, int dy)
         {
-            if (dx < 0 && from is Button && (from == _useBtn || from == _actionsBtn || from == _splitBtn || from == _takeBtn))
+            // From the scroll back to the thing it tells of.
+            if (dx < 0 && (from == _useBtn || from == _splitBtn))
+                return _shelf.Of(_model.Selected);
+            // From the last cell of a line to what can be done with it.
+            if (dx > 0 && from is ItemCell cell && _useBtn.IsVisibleInTree() && !_useBtn.Disabled)
             {
-                Control cell = _cells.FirstOrDefault(c => c.Visible && c.Serial == _model.Selected)
-                    ?? _cells.FirstOrDefault(c => c.Visible);
-                if (cell != null)
-                    return cell;
-            }
-            if (dx > 0 && from is ItemCell cellFrom && _visible.Count > 0)
-            {
-                // From the rightmost cell on its row, step into the selected item's actions.
-                Rect2 fromRect = cellFrom.GetGlobalRect();
-                bool hasRightCell = _cells.Any(other => other.Visible && other != cellFrom
-                    && MathF.Abs(other.GetGlobalRect().GetCenter().Y - fromRect.GetCenter().Y) < ItemCell.Side * 0.6f
-                    && other.GetGlobalRect().Position.X > fromRect.Position.X);
-                if (!hasRightCell && _useBtn is { Visible: true, Disabled: false })
-                    return _useBtn;
+                Rect2 at = cell.GetGlobalRect();
+                bool last = !_shelf.Cells.Any(other => other.GetGlobalRect() is var place && place.Position.X > at.Position.X && place.Position.Y < at.End.Y && place.End.Y > at.Position.Y);
+                return last ? _useBtn : null;
             }
             return null;
         }
@@ -158,128 +133,71 @@ namespace GUO.Dss.Ui
             }
         }
 
-        public override Control Head()
+        public override Control Beside(Vector2 room, int scale)
         {
-            HBoxContainer head = Parts.Row(8);
-            _search = Parts.Search(_model.Search, OnSearch, "Procurar...");
-            _orderBtn = Parts.Press("", CycleOrder, 176);
-            Parts.Tip(_orderBtn, "Mudar a ordem dos itens na bolsa");
-            head.AddChild(_search);
-            head.AddChild(_orderBtn);
-            return head;
+            _bag = new Vessel(VesselKind.Pack, (Vector2I) room);
+            _bag.Lid.AddChild(_bagName = Vessel.Written("", GameFont.Title, 20, UoTheme.Cream));
+            _bagName.HorizontalAlignment = HorizontalAlignment.Center;
+            _bag.Inside.AddChild(_shelf = new ItemShelf(UoTheme.Gold, MakeCell));
+            _bag.Inside.AddChild(_emptyBox = Parts.Empty("Bolsa vazia.", "Arraste itens para cá para guardar."));
+            _emptyHead = (Label) _emptyBox.GetChild(0);
+            _emptyWhy = (Label) _emptyBox.GetChild(1);
+            _emptyHead.AddThemeColorOverride("font_color", UoTheme.Gold);
+            _emptyWhy.AddThemeColorOverride("font_color", UoTheme.Cream);
+            return _bag;
         }
 
         public override Control Build()
         {
-            _cells.Clear();
             _crumbs.Clear();
-            _crumbSeps.Clear();
             _crumbSerials.Clear();
             _trailKey = null;
             _focused = null;
 
-            VBoxContainer page = Parts.Column(6);
+            VBoxContainer page = Parts.Column(8);
+            page.AddChild(_search = Parts.Search(_model.Search, OnSearch));
 
-            // Breadcrumb trail at the left, gold and carried weight at the right (on stone, so Ink).
-            HBoxContainer top = Parts.Row(10);
-            _crumbsRow = Parts.Row(4);
-            _crumbsRow.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            _goldLabel = Parts.Text("", UoTheme.Ink);
-            _weightMeter = new Meter(WeightBar, width: 170, height: 18);
-            top.AddChild(_crumbsRow);
-            top.AddChild(_goldLabel);
-            top.AddChild(_weightMeter);
-            page.AddChild(top);
-
-            // Shown while holding an item in the hand, so both mouse and keyboard can place or return it.
-            _handBar = Parts.Row(8);
-            _handBar.Visible = false;
-            _heldLabel = Parts.Text("", UoTheme.Ink);
-            _heldLabel.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            _dropHereBtn = Parts.Press("Soltar aqui", DropHere, 100);
-            _putBackBtn = Parts.Press("Devolver", PutHeldBack, 90);
-            _handBar.AddChild(_heldLabel);
-            _handBar.AddChild(_dropHereBtn);
-            _handBar.AddChild(_putBackBtn);
-            page.AddChild(_handBar);
-
-            // Main area: item grid on parchment at the left, selected item details on parchment at the right.
-            HBoxContainer main = Parts.Row(8);
-            main.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
-
-            VBoxContainer left = Parts.Column(4);
-            left.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
+            HBoxContainer order = Parts.Row(6);
             _countLabel = Parts.Text("", UoTheme.Muted);
-            left.AddChild(_countLabel);
+            _countLabel.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            _orderBtn = Parts.Press("", CycleOrder);
+            Parts.Tip(_orderBtn, "Mudar a ordem em que a bolsa aparece. Nada sai do lugar.");
+            order.AddChild(_countLabel);
+            order.AddChild(_orderBtn);
+            page.AddChild(order);
 
-            _grid = Parts.Grid(4);
-            _gridScroll = Parts.Scroll(_grid);
-            left.AddChild(_gridScroll);
+            page.AddChild(_crumbsRow = Parts.Grid(4));
 
-            _emptyBox = Parts.Empty("Bolsa vazia.", "Arraste itens para cá para guardar.");
-            _emptyBox.Visible = false;
-            _emptyHead = (Label) _emptyBox.GetChild(0);
-            _emptyWhy = (Label) _emptyBox.GetChild(1);
-            left.AddChild(_emptyBox);
+            VBoxContainer told = Parts.Column(14);
+            told.AddChild(_card = new ItemCard(columns: 1));
+            VBoxContainer worn = Parts.Column(4);
+            worn.AddChild(Parts.Heading("No corpo agora"));
+            worn.AddChild(_wornCard = new ItemCard(small: true, columns: 1));
+            told.AddChild(_worn = worn);
+            var pad = new MarginContainer { MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            pad.AddThemeConstantOverride("margin_right", 8);
+            pad.AddChild(told);
+            page.AddChild(_detailScroll = Parts.Scroll(pad));
 
-            main.AddChild(Parts.Sheet(left));
-            main.AddChild(Parts.Sheet(BuildDetail(), width: 224));
-            page.AddChild(main);
-
+            // What can be done with what is picked; with something in the hand, what can be done with that.
+            page.AddChild(_itemBar = new GridContainer { Columns = 2, MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
+            _useBtn = Act(_itemBar, "Usar", UseSelected);
+            _actionsBtn = Act(_itemBar, "Ações", ActionsSelected);
+            _splitBtn = Act(_itemBar, "Dividir", SplitSelected);
+            _takeBtn = Act(_itemBar, "Segurar", TakeSelected);
+            page.AddChild(_heldLabel = Parts.Prose(""));
+            page.AddChild(_handBar = Parts.Row(4));
+            _dropHereBtn = Act(_handBar, "Soltar aqui", DropHere);
+            _putBackBtn = Act(_handBar, "Devolver", PutHeldBack);
             return page;
         }
 
-        private VBoxContainer BuildDetail()
+        private static Button Act(Container bar, string text, Action does)
         {
-            VBoxContainer column = Parts.Column(6);
-            column.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
-
-            _detailEmpty = Parts.Prose("Escolha um item para ver seus detalhes.", UoTheme.Muted);
-            column.AddChild(_detailEmpty);
-
-            _detailBody = Parts.Column(6);
-            _detailBody.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
-            _detailBody.Visible = false;
-
-            HBoxContainer titleRow = Parts.Row(8);
-            _preview = new ItemCell(42) { MouseFilter = Control.MouseFilterEnum.Ignore };
-            _detailName = GameFont.Heading("");
-            _detailName.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            _detailName.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            _detailName.CustomMinimumSize = new Vector2(1, 0);
-            titleRow.AddChild(_preview);
-            titleRow.AddChild(_detailName);
-            _detailBody.AddChild(titleRow);
-
-            _detailSub = Parts.Prose("", UoTheme.Muted);
-            _detailBody.AddChild(_detailSub);
-
-            _detailLines = Parts.Prose("", UoTheme.Ink);
-            _detailScroll = Parts.Scroll(_detailLines);
-            _detailBody.AddChild(_detailScroll);
-
-            _detailBody.AddChild(new HSeparator());
-
-            HBoxContainer row1 = Parts.Row(6);
-            _useBtn = Parts.Press("Usar", UseSelected);
-            _useBtn.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            _actionsBtn = Parts.Press("Ações", ActionsSelected);
-            _actionsBtn.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            row1.AddChild(_useBtn);
-            row1.AddChild(_actionsBtn);
-            _detailBody.AddChild(row1);
-
-            HBoxContainer row2 = Parts.Row(6);
-            _splitBtn = Parts.Press("Dividir", SplitSelected);
-            _splitBtn.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            _takeBtn = Parts.Press("Segurar", TakeSelected);
-            _takeBtn.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            row2.AddChild(_splitBtn);
-            row2.AddChild(_takeBtn);
-            _detailBody.AddChild(row2);
-
-            column.AddChild(_detailBody);
-            return column;
+            Button button = Parts.Press(text, does);
+            button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            bar.AddChild(button);
+            return button;
         }
 
         public override void Read(World world)
@@ -327,7 +245,8 @@ namespace GUO.Dss.Ui
                         children,
                         item.Opened,
                         data?.Trim() ?? "",
-                        containerName));
+                        containerName,
+                        ItemArt.KindOf(item)));
 
                     if (isContainer && depth + 1 < MaxDepth && visited.Add(item.Serial))
                         queue.Enqueue((item, string.IsNullOrWhiteSpace(look.Name) ? "Bolsa" : look.Name, depth + 1));
@@ -361,33 +280,21 @@ namespace GUO.Dss.Ui
 
             FillCrumbs();
 
-            string gold = _model.GoldText();
-            if (_goldLabel.Text != gold)
-                _goldLabel.Text = gold;
-
-            string weightText = _model.WeightText();
-            _weightMeter.Fill(_model.Weight, Math.Max(1, _model.WeightMax), weightText);
-            Parts.Tip(_weightMeter, _model.Overweight
-                ? $"Peso carregado: {weightText} (acima do limite)"
-                : $"Peso carregado: {weightText}");
+            _bagName.Text = _model.Trail() is { Count: > 0 } trail ? trail[^1].Name : "";
+            _bag.Say(_model.GoldText(), _model.WeightText(), _model.Overweight);
 
             bool holding = _model.Held != 0;
-            _handBar.Visible = holding;
+            _handBar.Visible = _heldLabel.Visible = holding;
+            _itemBar.Visible = !holding;
             if (holding)
-            {
-                string holdingText = string.IsNullOrWhiteSpace(_model.HeldName)
-                    ? "Segurando um item"
-                    : $"Segurando: {_model.HeldName}";
-                if (_heldLabel.Text != holdingText)
-                    _heldLabel.Text = holdingText;
-            }
+                _heldLabel.Text = string.IsNullOrWhiteSpace(_model.HeldName) ? "Na mão: um item." : $"Na mão: {_model.HeldName}.";
 
             string summary = _model.SummaryText(_visible.Count, total);
             if (_countLabel.Text != summary)
                 _countLabel.Text = summary;
 
             bool empty = _visible.Count == 0;
-            _gridScroll.Visible = !empty;
+            _shelf.Visible = !empty;
             _emptyBox.Visible = empty;
             if (empty)
             {
@@ -415,6 +322,7 @@ namespace GUO.Dss.Ui
         private void FillCrumbs()
         {
             IReadOnlyList<BagCrumb> trail = _model.Trail();
+            _crumbsRow.Visible = trail.Count > 1;
             string key = string.Join('|', trail.Select(c => $"{c.Serial}:{c.Name}"));
             if (key == _trailKey)
                 return;
@@ -422,18 +330,10 @@ namespace GUO.Dss.Ui
 
             Parts.Clear(_crumbsRow);
             _crumbs.Clear();
-            _crumbSeps.Clear();
             _crumbSerials.Clear();
 
             for (int i = 0; i < trail.Count; i++)
             {
-                if (i > 0)
-                {
-                    Label sep = Parts.Text("›", UoTheme.Ink);
-                    _crumbSeps.Add(sep);
-                    _crumbsRow.AddChild(sep);
-                }
-
                 BagCrumb crumb = trail[i];
                 bool current = i == trail.Count - 1;
                 uint serial = crumb.Serial;
@@ -449,60 +349,44 @@ namespace GUO.Dss.Ui
             }
         }
 
-        private void FillCells()
-        {
-            Parts.Fill(_grid, _cells, _visible, MakeCell, (cell, item) =>
-            {
-                bool picked = item.Look.Serial == _model.Selected;
-                bool faint = _model.Held != 0 && item.Look.Serial == _model.Held;
-                cell.Fill(item.Look, picked, faint);
-            });
-        }
+        private void FillCells() => _shelf.Fill(_model.Groups(_visible), _model.Selected, _model.Held);
 
-        private ItemCell MakeCell()
-        {
-            var cell = new ItemCell();
-            cell.Clicked = OnCellClicked;
-            cell.Used = OnCellUsed;
-            cell.Dragged = OnCellDragged;
-            return cell;
-        }
+        private ItemCell MakeCell() => new() { Ground = Vessel.Bed, Clicked = OnCellClicked, Used = OnCellUsed, Dragged = OnCellDragged };
 
         private void FillDetail()
         {
             BagItem? picked = _model.Picked(_visible);
-            _detailEmpty.Visible = picked == null;
-            _detailBody.Visible = picked != null;
+            _useBtn.Disabled = _actionsBtn.Disabled = picked == null;
+            _splitBtn.Disabled = picked is not { } pile || !BagModel.CanSplit(pile);
+            _takeBtn.Disabled = picked == null || Hand.Full;
+            if (Client.Game?.UO?.World is { InGame: true, Player: { } player } world)
+                _model.Worn = InPlaceOf(player, world.Items.Get(_model.Selected));
+            _worn.Visible = picked != null && _model.Worn.Name.Length > 0;
             if (picked is not { } item)
+            {
+                _card.Fill("Nada escolhido", "", "", "Escolha um item da bolsa para ver o que ele é.");
                 return;
-
-            _preview.Fill(item.Look);
-            string name = string.IsNullOrWhiteSpace(item.Look.Name) ? "Item" : item.Look.Name;
-            if (_detailName.Text != name)
-                _detailName.Text = name;
-
-            var subtitle = new List<string>();
-            if (item.IsContainer)
-                subtitle.Add(item.Opened ? $"Bolsa — {Words.Count(item.ChildCount, "item", "itens")}" : "Bolsa — abra para ver");
-            else if (item.Look.Amount > 1)
-                subtitle.Add($"Quantidade: {Words.Number(item.Look.Amount)}");
-            if (_model.Searching && item.Container != _model.CurrentBag && !string.IsNullOrWhiteSpace(item.BagName))
-                subtitle.Add($"Em: {item.BagName}");
-
-            string sub = string.Join(" · ", subtitle);
-            _detailSub.Visible = sub.Length > 0;
-            if (_detailSub.Text != sub)
-                _detailSub.Text = sub;
-
-            string lines = string.IsNullOrWhiteSpace(item.Details) ? "Sem outras informações." : item.Details;
-            if (_detailLines.Text != lines)
-                _detailLines.Text = lines;
+            }
+            _card.Fill(string.IsNullOrWhiteSpace(item.Look.Name) ? "Item" : item.Look.Name, _model.KindText(item), item.Details, "Sem outras informações.");
+            if (_worn.Visible)
+                _wornCard.Fill(_model.Worn.Name, "", _model.Worn.Details, "Sem outras informações.");
 
             string primary = item.IsContainer ? "Abrir" : "Usar";
             if (_useBtn.Text != primary)
                 _useBtn.Text = primary;
-            _splitBtn.Disabled = !BagModel.CanSplit(item);
-            _takeBtn.Disabled = Hand.Full;
+        }
+
+        /// <summary>What the person has on where an item would go, to be read beside it.</summary>
+        private static (string Name, string Details) InPlaceOf(PlayerMobile player, Item item)
+        {
+            if (item is not { IsDestroyed: false } || !item.ItemData.IsWearable && !item.ItemData.IsWeapon
+                || (Layer) item.ItemData.Layer is Layer.Invalid or Layer.Backpack
+                || player.FindItemByLayer((Layer) item.ItemData.Layer) is not { IsDestroyed: false } worn)
+                return ("", "");
+            World world = Client.Game.UO.World;
+            world.OPL.Contains(worn.Serial);
+            world.OPL.TryGetNameAndData(worn.Serial, out _, out string data);
+            return (ItemArt.NameOf(worn), data ?? "");
         }
 
         // --- player actions --------------------------------------------------------------------------
@@ -761,14 +645,13 @@ namespace GUO.Dss.Ui
 
         public override void Closed()
         {
-            _cells.Clear();
             _crumbs.Clear();
-            _crumbSeps.Clear();
             _crumbSerials.Clear();
             _trailKey = null;
             _focused = null;
             _search = null;
             _orderBtn = null;
+            _shelf = null;
         }
 
         // --- world helpers --------------------------------------------------------------------------

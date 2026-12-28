@@ -56,6 +56,9 @@ namespace GUO.Dss.Ui
         /// <summary>Makes its controls. What it gives fills the page.</summary>
         public abstract Control Build();
 
+        /// <summary>How wide the page's scroll is, in art pixels, when it stands beside something (<see cref="Beside"/>).</summary>
+        public virtual int SheetWidth => 376;
+
         /// <summary>
         /// A thing of its own between the rail and the page's scroll, as the person beside what is said of them;
         /// or null. It has to go into <paramref name="room"/>, in art pixels, of which each is

@@ -13,7 +13,7 @@ namespace GUO.Dss.Ui
     /// <summary>
     /// What our windows keep from one time to the next, such as the open page and the place of the panel:
     /// words by name, in a file beside the client's settings. Name a thing after its page:
-    /// <c>bolsa.ordem</c>.
+    /// <c>bolsa.arrumacao</c>.
     /// </summary>
     internal static class Remembered
     {

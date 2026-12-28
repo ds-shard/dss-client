@@ -158,12 +158,12 @@ namespace GUO.Dss.Ui.Kit
         }
 
         /// <summary>A key and what it does, for the foot of a window.</summary>
-        public static HBoxContainer Hint(string key, string does)
+        public static HBoxContainer Hint(string key, string does, Color? ink = null)
         {
             HBoxContainer hint = Row(5);
             hint.SizeFlagsHorizontal = Control.SizeFlags.Fill;
             hint.AddChild(FocusView.Cap(key));
-            hint.AddChild(Text(does));
+            hint.AddChild(Text(does, ink));
             return hint;
         }
 

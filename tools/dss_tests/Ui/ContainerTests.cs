@@ -73,8 +73,8 @@ internal static class ContainerTests
         check(picked is { Side: ContainerSide.Source, Item.Look.Serial: 53 }, "picked returns the selected item on the active side");
 
         // Summary text appends weight only when present.
-        check(ContainerModel.SummaryText(model.Source, 1, 1, "12 / 400 pedras") == "1 item · 12 / 400 pedras", "summary includes weight when known");
-        check(ContainerModel.SummaryText(model.Source, 1, 1, "") == "1 item", "summary omits weight when unknown");
+        check(ContainerModel.VesselOf(ContainerKind.Container) == VesselKind.Chest && ContainerModel.VesselOf(ContainerKind.Bank) == VesselKind.Strongbox
+            && ContainerModel.VesselOf(ContainerKind.Corpse) == VesselKind.Corpse, "each kind of container is drawn as what it is");
 
         // Sample data populates both sides with plenty of items to scroll.
         model.Sample();

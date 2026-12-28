@@ -24,9 +24,6 @@ namespace GUO.Dss.Ui
     {
         private const int Wide = 1120, High = 664, RailWidth = 158, Margin = 16, Apart = 6;
 
-        /// <summary>What is left of the width for a page's scroll, whatever stands beside it.</summary>
-        private const int LeastSheet = 376;
-
         /// <summary>How often a page reads the world, in seconds: the client tells nobody when something changes in it.</summary>
         private const double ReadEvery = 0.25;
 
@@ -58,6 +55,7 @@ namespace GUO.Dss.Ui
         private Button _close;
         private Control _bodies, _heads, _side, _sheet, _all;
         private HFlowContainer _hints;
+        private VBoxContainer _always;
         private string _hinted;
         private double _since;
         private Vector2 _room;
@@ -251,6 +249,8 @@ namespace GUO.Dss.Ui
                 _rail.Add(tab);
                 rail.AddChild(tab);
             }
+            rail.AddChild(new HSeparator { MouseFilter = Control.MouseFilterEnum.Ignore });
+            rail.AddChild(_always = Parts.Column(4));
             side.AddChild(rail);
             _side = side;
             all.AddChild(side);
@@ -275,7 +275,7 @@ namespace GUO.Dss.Ui
             Vector2 room = Screen * ClientToArt;
             var size = new Vector2I(Math.Min(Wide, (int) room.X - Margin), Math.Min(High, (int) room.Y - Margin));
             card.Size = size;
-            _room = new Vector2(size.X - RailWidth - LeastSheet - 2 * Apart, size.Y);
+            _room = new Vector2(size.X - RailWidth - 2 * Apart, size.Y);
             Turn(id);
             Compat.Point middle = Centred(size);
             Show(card, size, new Compat.Point(Remembered.Get(XKept, middle.X), Remembered.Get(YKept, middle.Y)));
@@ -288,7 +288,7 @@ namespace GUO.Dss.Ui
             _page = PanelBook.Of(id);
             if (!_built.ContainsKey(id))
             {
-                Control beside = _page.Beside(_room, Scale), body = _page.Build(), head = _page.Head() ?? Parts.Gap();
+                Control beside = _page.Beside(_room - new Vector2(_page.SheetWidth, 0), Scale), body = _page.Build(), head = _page.Head() ?? Parts.Gap();
                 _built[id] = (body, head, beside);
                 _bodies.AddChild(body);
                 _heads.AddChild(head);
@@ -335,21 +335,23 @@ namespace GUO.Dss.Ui
             Hint();
         }
 
-        /// <summary>The foot of the panel: the page's own keys, and then those that work on all of them.</summary>
+        /// <summary>The page's own keys at its foot, and under the rail those that work on all of them.</summary>
         private void Hint()
         {
             var hints = new List<(string Key, string Does)>(_page.Hints);
             if (_page.Search != null)
                 hints.Add(("Ctrl+F", "Procurar"));
-            hints.Add(("Ctrl+Tab", "Próxima página"));
-            hints.Add(("Esc", _trail.Count > 0 ? "Voltar" : "Fechar"));
-            string all = string.Join('\n', hints);
+            string leaves = _trail.Count > 0 ? "Voltar" : "Fechar", all = string.Join('\n', hints) + leaves;
             if (all == _hinted)
                 return;
             _hinted = all;
             Parts.Clear(_hints);
             foreach ((string key, string does) in hints)
                 _hints.AddChild(Parts.Hint(key, does));
+            _hints.Visible = hints.Count > 0;
+            Parts.Clear(_always);
+            _always.AddChild(Parts.Hint("Ctrl+Tab", "Próxima", UoTheme.Cream));
+            _always.AddChild(Parts.Hint("Esc", leaves, UoTheme.Cream));
         }
     }
 }

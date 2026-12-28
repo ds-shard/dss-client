@@ -431,7 +431,7 @@ namespace GUO.Dss.Ui
                     world.OPL.TryGetNameAndData(item.Serial, out _, out string data);
                     bool bag = item.ItemData.IsContainer;
                     _model.Pack.All.Add(new BagItem(ItemArt.LookOf(item), at.Bag.Serial, bag, item.ItemData.IsStackable,
-                        bag ? Held(item).Count() : 0, item.Opened, data?.Trim() ?? ""));
+                        bag ? Held(item).Count() : 0, item.Opened, data?.Trim() ?? "", Kind: ItemArt.KindOf(item)));
                     if (bag && at.Depth + 1 < MaxDepth)
                         queue.Enqueue((item, at.Depth + 1));
                 }
