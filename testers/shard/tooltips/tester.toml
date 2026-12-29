@@ -1,0 +1,15 @@
+# Item and mobile property list tooltips (0xD6, dss#443 / dss#459).
+name = "tooltips"
+tags = ["shard"]
+rfcs = ["RFC-0017"]
+paths = [
+    "godot/GUO/src/Dss/Agent/Commands/CommandEngine.Actions.cs",
+    "godot/GUO/src/Dss/Ui/Kit/TipModel.cs",
+    "dss:crates/uo-world/src/tooltips.rs",
+]
+timeout = 90
+
+[[clients]]
+account = "tip1"
+password = "tip1"
+character = "Tip One"

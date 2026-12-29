@@ -1,0 +1,15 @@
+# Extended shard skills catalog and state negotiation (0xBF 0x4E57, RFC-0046).
+name = "skills_ext"
+tags = ["shard"]
+rfcs = ["RFC-0017", "RFC-0046"]
+paths = [
+    "godot/GUO/src/Dss/Skills/",
+    "godot/GUO/src/Dss/Agent/Commands/CommandEngine.Skills.cs",
+    "dss:crates/uo-world/src/skills.rs",
+]
+timeout = 90
+
+[[clients]]
+account = "skills1"
+password = "skills1"
+character = "Skills One"

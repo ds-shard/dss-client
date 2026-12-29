@@ -116,6 +116,7 @@ class TestClient:
         shard: Tuple[str, int],
         uo_directory: str,
         window: bool = False,
+        extra_env: Optional[dict] = None,
     ):
         self.workdir = Path(workdir).resolve()
         self.account = account
@@ -123,6 +124,7 @@ class TestClient:
         self.shard = shard
         self.uo_directory = uo_directory
         self.window = window
+        self.extra_env = dict(extra_env or {})
         self.process: Optional[subprocess.Popen] = None
         self._uo: Optional[Client] = None
 
@@ -184,6 +186,7 @@ class TestClient:
         env["XDG_DATA_HOME"] = str(self.path("data"))
         env["UO_SHARD_OWNER"] = self.account
         env["UO_SHARD_OWNER_PASSWORD"] = self.password
+        env.update(self.extra_env)
         return env
 
     def start(self) -> None:

@@ -106,6 +106,9 @@ def run_tester(tester: Tester, workdir: Path, options: RunOptions) -> Verdict:
         shard.start()
         booted = True
         for spec in tester.clients:
+            kwargs = {}
+            if spec.env:
+                kwargs["extra_env"] = spec.env
             clients[spec.account] = options.client_factory(
                 workdir / "clients" / spec.account,
                 spec.account,
@@ -113,6 +116,7 @@ def run_tester(tester: Tester, workdir: Path, options: RunOptions) -> Verdict:
                 shard=shard.address,
                 uo_directory=options.uo_directory,
                 window=options.window,
+                **kwargs,
             )
         for client in clients.values():
             client.start()

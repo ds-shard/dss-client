@@ -1,0 +1,16 @@
+# Server-driven ShardUi windows (0xBF 0x4E58/0x4E59, dss-client#91 / #93).
+name = "shard_ui"
+tags = ["shard"]
+rfcs = ["RFC-0017"]
+paths = [
+    "godot/GUO/src/Dss/ShardUi/",
+    "godot/GUO/src/Dss/Agent/Commands/CommandEngine.ShardUi.cs",
+    "dss:crates/uo-world/src/bestiary.rs",
+]
+timeout = 90
+
+[[clients]]
+account = "sui1"
+password = "sui1"
+character = "Sui One"
+env = { DSS_SHARD_WINDOWS = "1" }
