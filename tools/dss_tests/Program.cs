@@ -552,6 +552,29 @@ foreach (byte sent in new byte[] { 0, 1 })
     Check(KeyMap.Shown("Shift+Key1") == "Shift+1" && KeyMap.Shown("Space") == "Espaço", "a key reads as on the keyboard");
 }
 
+// UOHD jump claims Space only when nothing else in the game or keyboard layer owns it (#111).
+{
+    bool Pass(
+        bool uohd = true, bool view = true, bool inGame = true, bool flight = false,
+        bool targeting = false, bool modal = false, bool chat = false, bool typing = false,
+        bool mods = false, bool macro = false, bool winKeys = false, KeyAction action = KeyAction.Windows) =>
+        JumpKeyModel.ShouldPassSpaceToJump(uohd, view, inGame, flight, targeting, modal, chat, typing, mods, macro, winKeys, action);
+
+    Check(Pass(), "UOHD jump claims Space when free and mapped to Windows");
+    Check(!Pass(uohd: false), "standard shard keeps Space for window cycling");
+    Check(!Pass(view: false), "without UOHD WorldView Space is not passed to jump");
+    Check(!Pass(inGame: false), "outside the world Space is not passed to jump");
+    Check(!Pass(flight: true), "while flying Space is not passed to jump");
+    Check(!Pass(targeting: true), "active target cursor keeps Space to target self");
+    Check(!Pass(modal: true), "modal window keeps Space");
+    Check(!Pass(chat: true), "open chat keeps Space");
+    Check(!Pass(typing: true), "typing in a window keeps Space");
+    Check(!Pass(mods: true), "modifiers keep Space");
+    Check(!Pass(macro: true), "macro on Space keeps Space");
+    Check(!Pass(winKeys: true), "WindowKeys navigation keeps Space");
+    Check(!Pass(action: KeyAction.Attack), "rebound Space keeps the player's action");
+}
+
 // What can be done with a thing, as the shard writes it (dss RFC-0010 §3).
 {
     Check(ThingWire.AskAbout(0x01020304).SequenceEqual(new byte[] { 0xBF, 0, 9, 0, 0x13, 1, 2, 3, 4 }), "the question is the bytes the shard reads");

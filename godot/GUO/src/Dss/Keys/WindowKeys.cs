@@ -48,6 +48,9 @@ namespace GUO.Dss.Keys
             _until = Godot.Time.GetTicksMsec() + ComesWithin;
         }
 
+        /// <summary>Whether the keyboard is currently holding focus inside a window.</summary>
+        public static bool Active => _window != null;
+
         /// <summary>Whether the keyboard is in a window.</summary>
         public static bool IsIn(object window) => window != null && _window == window;
 
