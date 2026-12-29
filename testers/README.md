@@ -113,6 +113,11 @@ until the first says `let go`. It needs a shard with that verb (dss #210).
 box, and every `/loot` must have the shard answer with the choice made on screen, in the next party
 and after a logout too (#41).
 
+## Taming and mounts
+
+`python3 -m testers pets_mounts` runs `taming/pets_mounts/`: orders the tamed starter horse to
+stay and follow, mounts it, and dismounts cleanly (#37).
+
 ## Writing a tester
 
 A tester is a folder anywhere under `testers/` with a `tester.toml` (what it covers, its clients,
