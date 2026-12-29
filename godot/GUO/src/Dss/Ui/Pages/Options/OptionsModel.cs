@@ -60,6 +60,7 @@ namespace GUO.Dss.Ui
         EnableBlackWhiteEffect,
         SaveJournalToFile,
         ShowOpponentFrame,
+        ShowEffectsHud,
     }
 
     /// <summary>Tone of the feedback message shown for keybinding changes.</summary>
@@ -176,6 +177,9 @@ namespace GUO.Dss.Ui
             new(OptionId.ShowOpponentFrame, OptionGroup.Gameplay, OptionKind.Toggle,
                 "Quadro do oponente",
                 "Mostra o nome, a reputação e a barra de vida de quem você está enfrentando."),
+            new(OptionId.ShowEffectsHud, OptionGroup.Gameplay, OptionKind.Toggle,
+                "Efeitos ativos no HUD",
+                "Mostra veneno, paralisia e peso no canto superior direito quando algo afeta o personagem."),
         };
 
         public static readonly (string What, string Key)[] FixedKeys =
@@ -376,6 +380,7 @@ namespace GUO.Dss.Ui
             SetBool(OptionId.EnableBlackWhiteEffect, true);
             SetBool(OptionId.SaveJournalToFile, true);
             SetBool(OptionId.ShowOpponentFrame, true);
+            SetBool(OptionId.ShowEffectsHud, true);
 
             Keys = new KeyMap();
             Keys.Give(KeyAction.Attack, "Z");

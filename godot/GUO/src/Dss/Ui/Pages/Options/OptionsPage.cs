@@ -405,6 +405,7 @@ namespace GUO.Dss.Ui
             }
 
             _model.SetBool(OptionId.ShowOpponentFrame, GUO.Dss.Hud.OpponentView.Enabled);
+            _model.SetBool(OptionId.ShowEffectsHud, GUO.Dss.Hud.EffectsView.Enabled);
             _model.Keys = GameKeys.Map;
         }
 
@@ -635,6 +636,9 @@ namespace GUO.Dss.Ui
                     break;
                 case OptionId.ShowOpponentFrame:
                     GUO.Dss.Hud.OpponentView.Enabled = value;
+                    return;
+                case OptionId.ShowEffectsHud:
+                    GUO.Dss.Hud.EffectsView.Enabled = value;
                     return;
                 default:
                     return;
