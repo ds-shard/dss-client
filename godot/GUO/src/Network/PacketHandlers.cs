@@ -4435,6 +4435,8 @@ namespace GUO.Network
                 }
 
                 case Uohd.Celestial.WorldClockWire.Subcommand:
+                    if (!NetClient.Socket.PacketsTable.UsesUohdProtocol)
+                        break;
                     if (p.Remaining == Uohd.Celestial.WorldClockWire.PayloadLength &&
                         Uohd.Celestial.WorldClockWire.TryDecode(p.ReadUInt8(), p.ReadUInt8(), p.ReadInt32BE(), out var clock))
                         world.CelestialClock = clock;
@@ -4485,6 +4487,8 @@ namespace GUO.Network
 
                 // PORT DEVIATION (GUO): shared 0xBF/0x0087 subtile ship snapshot handler.
                 case Uohd.Ships.ShipSnapshot.Command:
+                    if (!NetClient.Socket.PacketsTable.UsesUohdProtocol)
+                        break;
                     if (p.Remaining <= Uohd.Ships.ShipClientMath.MaxSnapshotPayloadBytes)
                         world.Ships.Receive(Uohd.Ships.ShipClientMath.TryDecodeSnapshot(p.ReadArray(p.Remaining)));
 
