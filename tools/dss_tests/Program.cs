@@ -18,6 +18,7 @@ using GUO.Dss.ShardUi;
 using GUO.Dss.Sight;
 using GUO.Dss.Skills;
 using GUO.Dss.Text;
+using GUO.Dss.Ui;
 using GUO.UI.Authoring;
 
 int checks = 0;
@@ -1075,6 +1076,36 @@ foreach (Type tests in typeof(DssTests.Ui.PanelTests).Assembly.GetTypes()
 
 DssTests.SightTests.Run(Check);
 
+// Refused action feedback near the character: 0x27 text, dedup, max stack, TTL and fade (#96).
+{
+    Check(RefusalModel.DenyMoveText(0) == "Você não pode pegar isso.", "code 0 maps to cannot pick up");
+    Check(RefusalModel.DenyMoveText(1) == "Longe demais.", "code 1 maps to too far");
+    Check(RefusalModel.DenyMoveText(2) == "Fora de vista.", "code 2 maps to out of sight");
+    Check(RefusalModel.DenyMoveText(3) == "Pertence a outro.", "code 3 maps to not yours");
+    Check(RefusalModel.DenyMoveText(4) == "Você já está segurando algo.", "code 4 maps to already holding");
+    Check(RefusalModel.DenyMoveText(99) == "Não foi possível mover o item.", "unknown code uses generic Portuguese fallback");
+
+    var feed = new RefusalFeed();
+    Check(!feed.Push("   ", 100), "blank refusal is ignored");
+    Check(feed.Push("Longe demais.", 100) && feed.Entries.Count == 1, "first refusal is queued");
+    Check(!feed.Push("Longe demais.", 500) && feed.Entries.Count == 1, "duplicate inside dedup window is suppressed");
+    Check(feed.Push("Fora de vista.", 600) && feed.Entries.Count == 2, "distinct refusal stacks up to max");
+    Check(feed.Push("Pertence a outro.", 700) && feed.Entries.Count == RefusalModel.MaxEntries && feed.Entries[0].Text == "Fora de vista.",
+        "stack caps at MaxEntries and drops oldest");
+    Check(feed.Push("Longe demais.", 100 + RefusalModel.DedupWindowMs) && feed.Entries.Count == RefusalModel.MaxEntries,
+        "same refusal is accepted again after dedup window");
+
+    var entry = new RefusalEntry("Longe demais.", 1000);
+    Check(RefusalModel.Alpha(entry, 1000) == 1f, "full opacity on appearance");
+    Check(RefusalModel.Alpha(entry, 1000 + RefusalModel.LifetimeMs - RefusalModel.FadeMs) == 1f, "full opacity until fade starts");
+    float mid = RefusalModel.Alpha(entry, 1000 + RefusalModel.LifetimeMs - RefusalModel.FadeMs / 2);
+    Check(mid > 0.45f && mid < 0.55f, "halfway through fade alpha is ~0.5");
+    Check(RefusalModel.Alpha(entry, 1000 + RefusalModel.LifetimeMs) == 0f, "zero opacity at expiry");
+
+    Check(feed.Prune(100 + RefusalModel.DedupWindowMs + RefusalModel.LifetimeMs) && feed.Entries.Count == 0,
+        "prune removes expired refusals");
+}
+
 // HUD opponent frame: selection, status tags, normalized fill, and non-overlapping layout (#95).
 {
     const uint player = 0x00000001, mobA = 0x00000010, mobB = 0x00000020, item = 0x40000030;
@@ -1155,6 +1186,34 @@ DssTests.SightTests.Run(Check);
         Check(!fx.Overlaps(w - orb.Margin - orb.Side, orbTop, orb.Side, orb.Side, 4, scale), $"effects do not overlap right orb at {scale}x");
         Check(!fx.Overlaps(bar.X, bar.Y, barW, barH, 4, scale), $"effects do not overlap hotbar at {scale}x");
     }
+}
+
+// Journal speaker actions: system/no-serial/self rules, out-of-view gating, and reused entries (#97).
+{
+    const uint me = 0x00000001, alice = 0x00000010, bob = 0x00000020;
+    var sysLine = new JournalLine(1, "10:00", "Sistema", "Aviso.", null, JournalTone.System, JournalKind.System, alice);
+    var noSerial = new JournalLine(2, "10:01", "Aldous", "Olá.", null, JournalTone.Regular, JournalKind.Speech, 0);
+    var selfLine = new JournalLine(3, "10:02", "Eu", "Oi.", null, JournalTone.Regular, JournalKind.Speech, me);
+    var inView = new JournalLine(4, "10:03", "Alice", "Bom dia!", null, JournalTone.Regular, JournalKind.Speech, alice);
+
+    Check(!JournalModel.Offer(null, me, true).Visible, "null line offers nothing");
+    Check(!JournalModel.Offer(sysLine, me, true).Visible, "system line offers nothing even with serial");
+    Check(!JournalModel.Offer(noSerial, me, true).Visible, "line without serial offers nothing");
+    Check(!JournalModel.Offer(selfLine, me, true).Visible, "own speech offers nothing");
+
+    SpeakerOffer near = JournalModel.Offer(inView, me, inView: true);
+    Check(near.CanTarget && near.CanLook && near.CanReply && near.Status == "", "in-view speaker offers target, look, reply");
+
+    SpeakerOffer far = JournalModel.Offer(inView, me, inView: false);
+    Check(!far.CanTarget && !far.CanLook && far.CanReply && far.Status.Contains("fora de vista"),
+        "out-of-view speaker disables target/look and explains why");
+
+    // Reused entry cleared to serial 0 must never keep offering the old speaker.
+    var reused = inView with { Speaker = "Sistema", Text = "Novo aviso.", Tone = JournalTone.System, Kind = JournalKind.System, Serial = 0 };
+    Check(!JournalModel.Offer(reused, me, inView: true).Visible, "reused entry with cleared serial offers nothing");
+    var reusedOther = inView with { Speaker = "Bob", Text = "Ei!", Serial = bob };
+    Check(reusedOther.Serial == bob && JournalModel.Offer(reusedOther, me, inView: true).Visible,
+        "reused entry carries only the new speaker serial");
 }
 
 Console.WriteLine($"dss_tests: {checks} checks passed");

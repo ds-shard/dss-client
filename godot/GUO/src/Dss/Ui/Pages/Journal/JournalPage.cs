@@ -10,6 +10,7 @@ using GUO.Dss.ShardUi;
 using GUO.Dss.Ui.Kit;
 using GUO.Game;
 using GUO.Game.Data;
+using GUO.Game.GameObjects;
 using GUO.Game.Managers;
 using GUO.Game.UI.Gumps;
 using GUO.Input.Touch;
@@ -32,7 +33,7 @@ namespace GUO.Dss.Ui
         private LineEdit _search, _talk;
         private Label _count, _notice;
         private PartTabs _tabs;
-        private Button _copy, _channel, _send;
+        private Button _target, _look, _reply, _copy, _channel, _send;
         private ScrollContainer _scroll;
         private VBoxContainer _list, _empty;
         private Label _emptyHead, _emptyDetail;
@@ -69,6 +70,9 @@ namespace GUO.Dss.Ui
                 if (_tabs != null)
                     foreach (Button tab in _tabs.Tabs)
                         yield return tab;
+                if (_target != null && _target.Visible) yield return _target;
+                if (_look != null && _look.Visible) yield return _look;
+                if (_reply != null && _reply.Visible) yield return _reply;
                 if (_copy != null) yield return _copy;
                 if (_scroll != null) yield return _scroll.GetVScrollBar();
                 foreach (JournalRow row in _rows)
@@ -138,7 +142,15 @@ namespace GUO.Dss.Ui
             _notice.Visible = false;
             bar.AddChild(_notice);
 
-            _copy = Parts.Tip(Parts.Press("Copiar", CopySelected, 76), "Copia a linha selecionada (ou Enter na linha)");
+            _target = Parts.Tip(Parts.Press("Mirar", TargetSelected, 64), "Seleciona quem falou como alvo");
+            _look = Parts.Tip(Parts.Press("Olhar", LookSelected, 62), "Examina quem falou");
+            _reply = Parts.Tip(Parts.Press("Responder", FocusTalk, 84), "Responde no canal de quem falou");
+            _target.Visible = _look.Visible = _reply.Visible = false;
+            bar.AddChild(_target);
+            bar.AddChild(_look);
+            bar.AddChild(_reply);
+
+            _copy = Parts.Tip(Parts.Press("Copiar", CopySelected, 68), "Copia a linha selecionada (ou Enter na linha)");
             bar.AddChild(_copy);
             page.AddChild(bar);
 
@@ -197,7 +209,7 @@ namespace GUO.Dss.Ui
                     if (dy > 0)
                         return rowIndex + 1 < visible.Count ? visible[rowIndex + 1] : _talk;
                     if (dx > 0)
-                        return !_copy.Disabled ? _copy : from;
+                        return FirstActionButton() ?? from;
                     return null; // Left reaches the panel rail
                 }
             }
@@ -211,12 +223,21 @@ namespace GUO.Dss.Ui
                 return null;
             }
 
-            if (from == _copy)
+            if (from == _target || from == _look || from == _reply || from == _copy)
             {
                 if (dy > 0)
                     return SelectedRow() ?? visible.LastOrDefault() ?? (Control) _talk;
                 if (dy < 0)
                     return _search;
+                List<Button> actions = ActionButtons();
+                int idx = actions.IndexOf((Button) from);
+                if (idx >= 0)
+                {
+                    if (dx > 0 && idx + 1 < actions.Count)
+                        return actions[idx + 1];
+                    if (dx < 0 && idx > 0)
+                        return actions[idx - 1];
+                }
                 return null;
             }
 
@@ -310,7 +331,8 @@ namespace GUO.Dss.Ui
                     entry.Text ?? "",
                     entry.Translation,
                     tone,
-                    JournalModel.KindOf(tone, speaker)));
+                    JournalModel.KindOf(tone, speaker),
+                    entry.Serial));
             }
             _model.SetEntries(snapshot);
         }
@@ -337,6 +359,7 @@ namespace GUO.Dss.Ui
             _count.Text = _model.Summary();
             _channel.Text = $"Canal: {JournalModel.ChannelName(_model.Channel)}";
             _copy.Disabled = _model.SelectedLine == null;
+            UpdateSpeakerActions();
 
             IReadOnlyList<JournalLine> visible = _model.Visible;
             Parts.Fill(_list, _rows, visible, () => new JournalRow(OnRowPressed),
@@ -366,7 +389,7 @@ namespace GUO.Dss.Ui
             _search = _talk = null;
             _count = _notice = _emptyHead = _emptyDetail = null;
             _tabs = null;
-            _copy = _channel = _send = null;
+            _target = _look = _reply = _copy = _channel = _send = null;
             _scroll = null;
             _list = _empty = null;
             _drawnVersion = -1;
@@ -387,6 +410,78 @@ namespace GUO.Dss.Ui
             if (WindowKeys.Pressing || wasSelected)
                 CopySelected();
         }
+
+        private void UpdateSpeakerActions()
+        {
+            if (_target == null || _look == null || _reply == null)
+                return;
+            JournalLine? line = _model.SelectedLine;
+            World world = ShardPane.Staged == null ? Client.Game?.UO?.World : null;
+            uint playerSerial = world?.Player?.Serial ?? 0;
+            bool inView = line is { Serial: > 0 } l
+                && world != null
+                && world.Mobiles.TryGetValue(l.Serial, out Mobile mob)
+                && !mob.IsDestroyed;
+            SpeakerOffer offer = JournalModel.Offer(line, playerSerial, inView);
+
+            _target.Visible = _look.Visible = _reply.Visible = offer.Visible;
+            _target.Disabled = !offer.CanTarget;
+            _look.Disabled = !offer.CanLook;
+            _reply.Disabled = !offer.CanReply;
+
+            string targetTip = offer.CanTarget ? "Seleciona quem falou como alvo" : offer.Status;
+            string lookTip = offer.CanLook ? "Examina quem falou" : offer.Status;
+            Parts.Tip(_target, targetTip);
+            Parts.Tip(_look, lookTip);
+            if (offer.Visible && !string.IsNullOrEmpty(offer.Status) && Godot.Time.GetTicksMsec() >= _noticeUntil)
+            {
+                _notice.Text = offer.Status;
+                _notice.Visible = true;
+            }
+        }
+
+        private void TargetSelected()
+        {
+            if (_model.SelectedLine is not { Serial: > 0 } line || Client.Game?.UO?.World is not { InGame: true } world)
+                return;
+            if (!world.Mobiles.TryGetValue(line.Serial, out Mobile mob) || mob.IsDestroyed)
+            {
+                ShowNotice($"{line.Speaker.Trim()} está fora de vista.");
+                UpdateSpeakerActions();
+                return;
+            }
+            if (world.TargetManager.IsTargeting)
+                world.TargetManager.Target(line.Serial);
+            else
+                world.TargetManager.LastTargetInfo.SetEntity(line.Serial);
+            ShowNotice($"Alvo: {line.Speaker.Trim()}");
+        }
+
+        private void LookSelected()
+        {
+            if (_model.SelectedLine is not { Serial: > 0 } line || Client.Game?.UO?.World is not { InGame: true } world)
+                return;
+            if (!world.Mobiles.TryGetValue(line.Serial, out Mobile mob) || mob.IsDestroyed)
+            {
+                ShowNotice($"{line.Speaker.Trim()} está fora de vista.");
+                UpdateSpeakerActions();
+                return;
+            }
+            GameActions.SingleClick(world, line.Serial);
+            GameActions.RequestMobileStatus(world, line.Serial);
+        }
+
+        private List<Button> ActionButtons()
+        {
+            var buttons = new List<Button>(4);
+            if (_target is { Visible: true, Disabled: false }) buttons.Add(_target);
+            if (_look is { Visible: true, Disabled: false }) buttons.Add(_look);
+            if (_reply is { Visible: true, Disabled: false }) buttons.Add(_reply);
+            if (_copy is { Disabled: false }) buttons.Add(_copy);
+            return buttons;
+        }
+
+        private Control FirstActionButton() => ActionButtons().FirstOrDefault();
 
         private void CopySelected()
         {
