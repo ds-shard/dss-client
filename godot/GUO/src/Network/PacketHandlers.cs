@@ -3020,7 +3020,7 @@ namespace GUO.Network
             }
             else
             {
-                Dss.Sight.SightFades.Back(serial); // dss RFC-0066
+                Dss.Sight.SightFades.Back(world, serial, x, y); // dss RFC-0066
                 UpdateGameObject(world, serial, graphic, 0, 0, x, y, z, direction, hue, flags, 0, 0, 1,
                     header.SubX, header.SubY, header.Facing, remoteFine: incoming && _framing.Extended, mobileIncoming: incoming);
             }

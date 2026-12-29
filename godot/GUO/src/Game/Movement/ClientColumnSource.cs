@@ -166,7 +166,7 @@ namespace GUO.Game.Movement
                         continue;
                     }
 
-                    TileItemFlags mobileFlags = mobile.IsDead || mobile.IgnoreCharacters
+                    TileItemFlags mobileFlags = mobile.IsDead || mobile.IgnoreCharacters || Dss.Sight.SightFades.Lost(mobile.Serial) /* dss RFC-0066 */
                         ? TileItemFlags.IgnoreMobile : TileItemFlags.None;
 
                     if (!visitor.Visit(new TileItemSample(TileItemKind.Mobile, mobile.Graphic, mobile.Z,

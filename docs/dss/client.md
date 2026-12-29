@@ -403,9 +403,10 @@ does a touch screen, for now. The agent's `skills` and `useskill` follow what is
 On a shard with a field of view (dss RFC-0066, on by default there) the ground your character
 does not see is dark: what is behind its back, past the few tiles it notices all around, and what
 a wall, a closed door or a hill hides. The shard tells the client how wide one sees and sends
-nobody whom the character does not see. The client only darkens the ground (`Dss/Sight/`), fades
-whoever goes out of sight, and keeps the walls one sees light up to their top. A ghost sees
-everything. The darkness does not know yet of walls that stand as live structures.
+nobody whom the character does not see. The client only darkens the ground (`Dss/Sight/`) and
+keeps the walls one sees light up to their top. Whoever goes out of sight stays a moment where
+they were last seen and then fades; no key acts on them meanwhile. A ghost sees everything. The
+darkness does not know yet of walls that stand as live structures.
 
 ## The keyboard
 

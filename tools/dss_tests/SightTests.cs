@@ -18,6 +18,15 @@ internal static class SightTests
         Walls(check);
         Heights(check);
         Easing(check);
+        Leaving(check);
+    }
+
+    private static void Leaving(Action<bool, string> check)
+    {
+        const uint over = FieldOfView.Lingers + FieldOfView.Fades;
+        check(FieldOfView.Opacity(0) == 255 && FieldOfView.Opacity(FieldOfView.Lingers) == 255, "who goes out of sight lingers as they were");
+        check(FieldOfView.Opacity(FieldOfView.Lingers + FieldOfView.Fades / 2) is 127 or 128, "then fades little by little");
+        check(FieldOfView.Opacity(over - 1) < 2 && FieldOfView.Opacity(over) == 0 && FieldOfView.Opacity(uint.MaxValue) == 0, "and is gone");
     }
 
     // The bytes of dss's a_field_of_view_is_0xbf_0x4e5c_and_no_wider_than_all_around.

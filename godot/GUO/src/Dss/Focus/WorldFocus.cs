@@ -158,7 +158,7 @@ namespace GUO.Dss.Focus
         {
             Near.Clear();
             foreach (Mobile mobile in world.Mobiles.Values)
-                if (mobile != world.Player && !mobile.IsDestroyed && mobile.Distance <= Around)
+                if (mobile != world.Player && !mobile.IsDestroyed && mobile.Distance <= Around && !Sight.SightFades.Lost(mobile.Serial))
                     Near.Add(mobile);
             foreach (Item item in world.Items.Values)
                 if (item is { IsDestroyed: false, OnGround: true, IsMulti: false } && item.Distance <= Around && Interesting(item))
