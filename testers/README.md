@@ -134,6 +134,19 @@ stay and follow, mounts it, and dismounts cleanly (#37).
 `python3 -m testers mining_smithing` runs `crafting/mining_smithing/`: collects a pickaxe, hammer,
 ore, and ingots, visits Brom's post, and exercises the gathering/smithing tools cleanly (#37).
 
+## Shard extensions
+
+End-to-end coverage for the capability-gated extensions on `ds-shard/dss` (`--tag shard`, #93):
+
+- `skills_ext`: `shard/skills_ext/` verifies `0xBF 0x4E57` extended skills catalog/state delivery
+  (RFC-0017, RFC-0046).
+- `context_menus`: `shard/context_menus/` verifies `0xBF 0x13–0x15` Portuguese context menus on
+  the character (RFC-0017).
+- `tooltips`: `shard/tooltips/` verifies `0xD6` property list tooltips arrive for `self`
+  (RFC-0017).
+- `shard_ui`: `shard/shard_ui/` enables `DSS_SHARD_WINDOWS=1`, opens `[labirinto`, inspects it via
+  `shardui`, and closes it via `shardui-close` (`0xBF 0x4E58`/`0x4E59`, RFC-0017).
+
 ## Writing a tester
 
 A tester is a folder anywhere under `testers/` with a `tester.toml` (what it covers, its clients,

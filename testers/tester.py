@@ -55,6 +55,7 @@ class ClientSpec:
     account: str
     password: str
     character: str
+    env: Dict[str, str] = field(default_factory=dict)
 
 
 @dataclass
@@ -79,7 +80,13 @@ class Tester:
         if unknown:
             raise ValueError(f"{folder}/tester.toml: unknown keys {sorted(unknown)}")
         clients = [
-            ClientSpec(c["account"], c["password"], c["character"]) for c in raw.get("clients", [])
+            ClientSpec(
+                c["account"],
+                c["password"],
+                c["character"],
+                {str(k): str(v) for k, v in c.get("env", {}).items()},
+            )
+            for c in raw.get("clients", [])
         ]
         if not clients:
             raise ValueError(f"{folder}/tester.toml: a tester needs at least one [[clients]]")

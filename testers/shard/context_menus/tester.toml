@@ -1,0 +1,15 @@
+# Portuguese context menus routed through requests.rs (0xBF 0x13-0x15, dss-client#93).
+name = "context_menus"
+tags = ["shard"]
+rfcs = ["RFC-0017"]
+paths = [
+    "godot/GUO/src/Dss/Focus/",
+    "godot/GUO/src/Dss/Agent/Commands/CommandEngine.Context.cs",
+    "dss:crates/uo-world/src/context_menu.rs",
+]
+timeout = 90
+
+[[clients]]
+account = "ctx1"
+password = "ctx1"
+character = "Ctx One"
