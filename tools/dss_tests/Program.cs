@@ -941,6 +941,15 @@ foreach (Type tests in typeof(DssTests.Ui.PanelTests).Assembly.GetTypes()
     GUO.Dss.Bim.BimRenderPlanner.BuildFrame(
         store, 1, 1001, 1001, 0, 990, 990, 1020, 1020, draws, overlays);
     Check(draws.Count > 0, "BimRenderPlanner emits wall/portal draw commands in viewport");
+    Check(GUO.Dss.Bim.BimProjectionTable.ResolvePortalGraphic(
+            GUO.Dss.Bim.BimPortalKind.Window, GUO.Dss.Bim.BimPortalState.Open, true) == 0x001E
+        && GUO.Dss.Bim.BimProjectionTable.ResolvePortalGraphic(
+            GUO.Dss.Bim.BimPortalKind.Window, GUO.Dss.Bim.BimPortalState.Open, false) == 0x001F
+        && GUO.Dss.Bim.BimProjectionTable.ResolvePortalGraphic(
+            GUO.Dss.Bim.BimPortalKind.Window, GUO.Dss.Bim.BimPortalState.Destroyed, true) == 0
+        && GUO.Dss.Bim.BimProjectionTable.ResolvePortalGraphic(
+            GUO.Dss.Bim.BimPortalKind.Door, GUO.Dss.Bim.BimPortalState.Open, true) == 0,
+        "open BIM window retains sill/lintel graphic while destroyed window and open door clear (#131)");
     Check(draws.Exists(d => d.IsStair), "BimRenderPlanner emits stair draw commands from StairsSync");
     Check(
         GUO.Dss.Bim.BimRenderPlanner.CalculateTileDepthZ(1002, 1002, 0)

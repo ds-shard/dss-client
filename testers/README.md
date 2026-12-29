@@ -124,6 +124,11 @@ and checks that the knockout/return is handled cleanly without protocol errors (
 `python3 -m testers poison_cure` runs `combat/poison_cure/`: picks up a cure potion on the plaza,
 gets poisoned by a goblin on the first floor, drinks the potion, and checks that poison clears (#37).
 
+## Taming and mounts
+
+`python3 -m testers pets_mounts` runs `taming/pets_mounts/`: orders the tamed starter horse to
+stay and follow, mounts it, and dismounts cleanly (#37).
+
 ## Writing a tester
 
 A tester is a folder anywhere under `testers/` with a `tester.toml` (what it covers, its clients,
