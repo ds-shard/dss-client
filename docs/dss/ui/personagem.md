@@ -4,12 +4,13 @@
 paperdoll and the classic status window. With `--no-panel`, the classic paperdoll and status windows
 open instead.
 
-The person stands in the stone arch of the classic paperdoll, and a scroll beside it tells of the thing
-that was picked there and then of the person.
+The person stands in a clean native portrait frame (without the low-res classic grey stone gump `0x07D0`),
+and a scroll beside it tells of the thing that was picked there and then of the person.
 
-## The arch
+## The portrait frame
 
-`Arch.cs` draws it from the client's own gumps, every pixel of them a whole number of pixels of the screen.
+`Arch.cs` draws it in the panel's own dark bronze theme, capped at 1× art pixels so it stays crisp and compact
+instead of stretching across the whole window.
 
 - **On the body:** what is seen on the figure is picked on the figure. `Doll` puts the paperdoll's
   pictures on each other in the client's own order and remembers which piece each pixel is of, so a click
