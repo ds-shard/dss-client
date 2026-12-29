@@ -131,7 +131,7 @@ namespace GUO.Dss.Focus
         /// <summary>Over the thing's head, or beside it at the top of the screen, and always whole.</summary>
         private void Place(Entity thing)
         {
-            int scale = Math.Max(1, (int) MathF.Round(GUO.Client.Game.DpiScale));
+            float scale = Math.Max(0.5f, GUO.Client.Game.DpiScale);
             _card.Scale = new Vector2(scale, scale);
             _card.Size = Vector2.Zero;
             Vector2 size = _card.GetCombinedMinimumSize() * scale, screen = _card.GetViewportRect().Size;
