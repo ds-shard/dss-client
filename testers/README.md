@@ -113,6 +113,11 @@ until the first says `let go`. It needs a shard with that verb (dss #210).
 box, and every `/loot` must have the shard answer with the choice made on screen, in the next party
 and after a logout too (#41).
 
+## Combat
+
+`python3 -m testers poison_cure` runs `combat/poison_cure/`: picks up a cure potion on the plaza,
+gets poisoned by a goblin on the first floor, drinks the potion, and checks that poison clears (#37).
+
 ## Writing a tester
 
 A tester is a folder anywhere under `testers/` with a `tester.toml` (what it covers, its clients,

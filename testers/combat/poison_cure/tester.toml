@@ -1,0 +1,47 @@
+# Poison from a goblin cast and curing it with a potion (#37).
+name = "poison_cure"
+tags = ["combat", "poison"]
+rfcs = ["RFC-0029", "RFC-0033"]
+paths = [
+    "testers/rafdonia/explorer.py",
+    "testers/combat/poison_cure/",
+]
+timeout = 180
+
+[[clients]]
+account = "explorer"
+password = "explorer"
+character = "Explorer"
+
+[shard]
+config = '''
+rafdonia_seed = 20
+labyrinth_landing = [136, 140]
+
+[[item_types]]
+type = "CurePotion"
+name = "cure potion"
+graphic = 0x0F07
+weight = 1
+
+[[items]]
+type = "CurePotion"
+x = 3595
+y = 2076
+
+[[creatures]]
+key = "goblin"
+name = "a goblin"
+body = 0x11
+facet = 1
+x = 148
+y = 140
+range = 0
+count = 1
+temper = "aggressive"
+hits = 5
+str = 10
+dex = 10
+int = 10
+damage = [1, 1]
+'''
