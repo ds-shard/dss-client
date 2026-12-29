@@ -118,6 +118,9 @@ a deed; cancelling leaves it in Ann's backpack, and accepting on both sides tran
 
 ## Combat
 
+`python3 -m testers knockout` runs `combat/knockout/`: enters the first floor, meets a lethal ogre,
+and checks that the knockout/return is handled cleanly without protocol errors (#37).
+
 `python3 -m testers poison_cure` runs `combat/poison_cure/`: picks up a cure potion on the plaza,
 gets poisoned by a goblin on the first floor, drinks the potion, and checks that poison clears (#37).
 
@@ -159,3 +162,11 @@ Python, `TestClient(...).uo` is a `cli/uo` `Client` bound to that client's files
 ```bash
 python3 -m unittest discover -s testers -t . -p 'test_*.py'
 ```
+
+## In CI
+
+[`.github/workflows/testers.yml`](../.github/workflows/testers.yml) builds `uo-server` from
+`ds-shard/dss` `main`, fetches the pinned headless Godot binary, and runs the core, items, and
+Rafdonia testers with `--stand-in` on pull requests, nightly, and via `workflow_dispatch`. On
+failure, it uploads the `tester-runs` directory (`verdict.json`, client logs, and shard logs) as a
+build artifact.
