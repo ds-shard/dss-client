@@ -38,7 +38,7 @@ file that no longer differs. Keep each change as small as a hook into our own co
 | `godot/GUO/src/Game/GameActions.cs` | A click that asks for a thing's context menu lists what can be done with it (`Dss/Focus/WorldFocus`), and what opens the skills opens the shard's own (`Dss/Skills/SkillsWindow`, #52) |
 | `godot/GUO/src/Game/Managers/MacroManager.cs` | `Close` and `Minimize` macros for `MacroSubType.Skills` also close the shard's `SkillsWindow` or the panel when showing `PageId.Skills` (`Dss/Skills/SkillsWindow`, `Dss/Ui/Pages/Skills/`, #90) |
 | `godot/GUO/src/Game/Managers/UIManager.cs` | One hook in `Add` that opens a window of ours in the place of the client's (`Dss/Ui/Shell/ClassicWindows`, #69) |
-| `godot/GUO/src/Game/UI/Gumps/TopBarGump.cs` | A button "Painel" that opens our panel (`Dss/Ui/Shell/GamePanel`, #69) |
+| `godot/GUO/src/Game/UI/Gumps/TopBarGump.cs` | A button "Painel" that opens our panel (`Dss/Ui/Shell/GamePanel`, #69); Portuguese labels for the UOHD-only buttons ("Câmera", "Gestos", "Barco", #116) |
 | `godot/GUO/src/Game/UI/Gumps/TradingGump.cs` | Exposes the other trader's name to the agent (#4) |
 | `godot/GUO/src/Game/UI/Gumps/ShopGump.cs` | Exposes the wares it was given to our shop window (`Dss/Ui/Windows/Shop/`, #78) |
 | `godot/GUO/src/Game/UI/Gumps/SystemChatControl.cs` | `/loot` tells the shard, as the party window does (#41); messages start to the right of the life orb (`Dss/Hud/OrbHud`, #35) |

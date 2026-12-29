@@ -73,10 +73,28 @@ internal static class OptionsTests
         check(model.MatchingOptions().Count == 0 && model.MatchingKeys().Count == 0,
             "unmatched search returns empty for both options and keys");
         model.Search = "";
-        check(model.MatchingOptions().Count == OptionsModel.Definitions.Length
+        check(model.MatchingOptions().Count == model.AvailableOptions().Count
             && model.MatchingKeys().Count == KeyMap.Defaults.Length
             && model.SummaryText(0, 0) == "",
-            "clearing search restores all options and keybindings");
+            "clearing search restores all available options and keybindings");
+
+        // UOHD options stay hidden when WorldView is off and appear in Portuguese when enabled (#116).
+        check(OptionsModel.GroupName(OptionGroup.Uohd) == "Mundo 3D (UOHD)",
+            "UOHD group name is in Portuguese");
+        check(!model.UohdAvailable && model.MatchingOptions().All(d => d.Group != OptionGroup.Uohd),
+            "UOHD options are hidden by default");
+        model.Search = "uohd";
+        check(model.MatchingOptions().Count == 0, "searching uohd returns nothing when disabled");
+        model.UohdAvailable = true;
+        model.Search = "";
+        check(model.MatchingOptions().Count == OptionsModel.Definitions.Length
+            && model.MatchingOptions().Any(d => d.Group == OptionGroup.Uohd),
+            "UOHD options appear when enabled");
+        model.Search = "teto";
+        check(model.MatchingOptions().Any(d => d.Id == OptionId.RoomAwareRoofPeeling),
+            "accent-insensitive Portuguese search finds UOHD options");
+        model.Search = "";
+        model.UohdAvailable = false;
 
         // Key rebind state machine: start, cancel, accept, refuse, restore.
         check(model.PendingKey == KeyAction.None && !model.CancelRebind(),

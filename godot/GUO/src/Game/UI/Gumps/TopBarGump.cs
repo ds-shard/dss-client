@@ -79,9 +79,9 @@ namespace GUO.Game.UI.Gumps
             string[] texts =
             {
                 cliloc.GetString(3000430, ResGumps.Map),
-                "Camera",
-                "Emotes",
-                "Boat",
+                "Câmera",
+                "Gestos",
+                "Barco",
                 UohdMovement.OptionsSection,
                 cliloc.GetString(3000133, ResGumps.Paperdoll),
                 cliloc.GetString(3000431, ResGumps.Inventory),
