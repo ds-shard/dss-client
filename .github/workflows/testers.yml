@@ -99,8 +99,8 @@ jobs:
         run: |
           read -r -a selected <<< "$TESTERS"
           python3 -m testers --stand-in --no-build \
-            --server ../dss/target/debug/uo-server \
-            --dir ../tester-runs \
+            --server "$GITHUB_WORKSPACE/dss/target/debug/uo-server" \
+            --dir "$GITHUB_WORKSPACE/tester-runs" \
             "${selected[@]}"
 
       - name: Upload tester run artifacts on failure
