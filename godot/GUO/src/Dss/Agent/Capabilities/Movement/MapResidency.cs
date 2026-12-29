@@ -11,7 +11,7 @@ namespace GUO.Dss.Agent
     /// ClassicUO only loads terrain chunks as a side effect of building the render list
     /// (GameScene.FillGameObjectList, inside Draw). Everything that reasons about the map reads
     /// with load: false and simply sees nothing where a chunk is absent - Map.GetTile(x, y, false)
-    /// in Pathfinder.CreateItemList returns null, which A* treats as impassable. Two consequences:
+    /// in <see cref="PathGrid"/> is missing, which A* treats as needing a chunk fill. Two consequences:
     ///
     ///   - Headless, with drawing suppressed, nothing loads at all, so the client refuses to walk
     ///     a single tile. Hence the base residency around the player.
