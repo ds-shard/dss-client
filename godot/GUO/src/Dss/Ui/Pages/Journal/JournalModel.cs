@@ -54,7 +54,14 @@ namespace GUO.Dss.Ui
         string Text,
         string Translation,
         JournalTone Tone,
-        JournalKind Kind);
+        JournalKind Kind,
+        uint Serial = 0);
+
+    /// <summary>What can currently be done with the speaker of a selected journal line.</summary>
+    internal readonly record struct SpeakerOffer(bool CanTarget, bool CanLook, bool CanReply, string Status)
+    {
+        public bool Visible => CanTarget || CanLook || CanReply;
+    }
 
     /// <summary>
     /// State and pure logic for the journal and talking page: classification, filtering, accent-insensitive
@@ -150,6 +157,26 @@ namespace GUO.Dss.Ui
             string.IsNullOrWhiteSpace(speaker)
             || speaker.Equals("System", StringComparison.OrdinalIgnoreCase)
             || speaker.Equals("Sistema", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// Offers actions on a journal line's speaker: nothing for system lines, missing serials, or the
+        /// player themselves; otherwise Reply always, and Target/Look only while the speaker is in view.
+        /// </summary>
+        public static SpeakerOffer Offer(JournalLine? line, uint playerSerial, bool inView)
+        {
+            if (line is not JournalLine l)
+                return default;
+            if (l.Kind == JournalKind.System || IsSystemName(l.Speaker) || l.Serial == 0)
+                return default;
+            if (playerSerial != 0 && l.Serial == playerSerial)
+                return default;
+            string name = (l.Speaker ?? "").Trim();
+            return new SpeakerOffer(
+                CanTarget: inView,
+                CanLook: inView,
+                CanReply: true,
+                Status: inView ? "" : $"{name} está fora de vista.");
+        }
 
         public static JournalKind KindOf(JournalTone tone, string speaker) => tone switch
         {
