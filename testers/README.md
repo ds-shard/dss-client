@@ -129,6 +129,11 @@ gets poisoned by a goblin on the first floor, drinks the potion, and checks that
 `python3 -m testers pets_mounts` runs `taming/pets_mounts/`: orders the tamed starter horse to
 stay and follow, mounts it, and dismounts cleanly (#37).
 
+## Crafting
+
+`python3 -m testers mining_smithing` runs `crafting/mining_smithing/`: collects a pickaxe, hammer,
+ore, and ingots, visits Brom's post, and exercises the gathering/smithing tools cleanly (#37).
+
 ## Writing a tester
 
 A tester is a folder anywhere under `testers/` with a `tester.toml` (what it covers, its clients,
