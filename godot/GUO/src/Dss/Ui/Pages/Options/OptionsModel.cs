@@ -100,7 +100,7 @@ namespace GUO.Dss.Ui
             // Tela e fonte
             new(OptionId.UiScale, OptionGroup.Display, OptionKind.Slider,
                 "Escala da interface",
-                "Tamanho dos elementos da tela em porcentagem (reabra o painel ou reinicie para ajustar tudo).",
+                "Tamanho dos elementos da tela em porcentagem.",
                 MinUiScale, MaxUiScale, Step: 5, ButtonStep: 25, Suffix: "%"),
             new(OptionId.Font, OptionGroup.Display, OptionKind.ReadOnly,
                 "Fonte do texto",
