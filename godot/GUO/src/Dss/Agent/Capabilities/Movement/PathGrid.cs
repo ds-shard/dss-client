@@ -9,7 +9,10 @@ using GUO.Game;
 using GUO.Game.Data;
 using GUO.Game.GameObjects;
 using GUO.Game.Managers;
+using GUO.Game.Movement;
 using GUO.Compat;
+using Uohd.Movement;
+using Uohd.WorldModels;
 
 namespace GUO.Dss.Agent.Capabilities
 {
@@ -24,13 +27,13 @@ namespace GUO.Dss.Agent.Capabilities
     /// the frame: the game thread copies each chunk's tile objects into plain structs once
     /// (<see cref="Fill"/>), and the search reads the copies.
     ///
-    /// What is copied is exactly what <see cref="Pathfinder.CalculateNewZ"/> looks at when it
-    /// builds its object list - land, statics, items, house multis, mobiles, and the tiledata flags
-    /// of each - so <see cref="Walkability"/> can be a line-for-line port of that engine logic
-    /// over the copy rather than a re-derivation of it. The port is the whole correctness story:
-    /// the old planner asked the engine directly precisely because a bespoke walkability check
-    /// had disagreed with it (shard-scripted stairs built from stacked items), and this keeps
-    /// asking the same questions of the same data, only against a snapshot.
+    /// What is copied is what the shared client movement solver
+    /// (<see cref="ClientSurfaceSolver.EvaluateStep{TSource,TFootprints}"/>) inspects over
+    /// <see cref="IColumnSource"/> - land, statics, items, house multis, mobiles, and the tiledata
+    /// flags of each - so <see cref="Walkability"/> calls the exact same solver as
+    /// <see cref="Pathfinder"/> over this snapshot instead of maintaining a private copy. This
+    /// eliminates silent rule drift between agent planning and client walking while keeping route
+    /// search off the game thread.
     ///
     /// Two layers, because they change on different clocks. Land and statics are build-time data
     /// (map0.mul / statics0.mul): a chunk's copy is made once, on the game thread, and kept, so a
@@ -404,7 +407,7 @@ namespace GUO.Dss.Agent.Capabilities
             PlayerZ = pz;
         }
 
-        /// <summary>Game thread only. Mirrors the top of CalculateNewZ and CreateItemList.</summary>
+        /// <summary>Game thread only. Mirrors the capability facts captured by Pathfinder.</summary>
         public static PlanContext Capture(World world)
         {
             var p = world.Player;
@@ -445,10 +448,10 @@ namespace GUO.Dss.Agent.Capabilities
     }
 
     /// <summary>
-    /// <see cref="Pathfinder.CalculateNewZ"/>, <c>CalculateMinMaxZ</c> and <c>CreateItemList</c>
-    /// ported to run over <see cref="PathGrid"/> copies instead of live objects. Kept structurally
-    /// identical to the engine so a diff against Pathfinder.cs is the review: same flags, same
-    /// ordering, same magic graphics. Any thread.
+    /// Runs the shared <see cref="ClientSurfaceSolver.EvaluateStep{TSource,TFootprints}"/> over
+    /// <see cref="PathGrid"/>'s immutable static/dynamic snapshots so agent planning shares the
+    /// exact same walkability rules as <see cref="Pathfinder"/> on a stock connection without
+    /// touching live world state. Any thread.
     /// </summary>
     internal static class Walkability
     {
@@ -460,444 +463,229 @@ namespace GUO.Dss.Agent.Capabilities
             Missing
         }
 
-        private const uint POF_IMPASSABLE_OR_SURFACE = 1, POF_SURFACE = 2, POF_BRIDGE = 4, POF_NO_DIAGONAL = 8;
+        [ThreadStatic] private static ClientSurfaceWorkspace _workspace;
 
-        private static readonly int[] _offsetX = { 0, 1, 1, 1, 0, -1, -1, -1 };
-        private static readonly int[] _offsetY = { -1, -1, 0, 1, 1, 1, 0, -1 };
-
-        private struct PathObj : IComparable<PathObj>
+        private struct EmptyFootprints : IFootprintSource
         {
-            public uint Flags;
-            public int Z, AverageZ, Height;
-            public bool StretchedLand;
-            public int YRight, YBottom, YLeft, LandZ;
-
-            public int CompareTo(PathObj other)
+            public int WalkOverhangTiles => 0;
+            public bool ModelsLoaded => false;
+            public bool TryGetModel(int graphic, out CompiledWorldModel model)
             {
-                int c = Z - other.Z;
-
-                return c != 0 ? c : Height - other.Height;
+                model = null;
+                return false;
             }
+            public uint[] GetCollisionRows(int graphic) => null;
         }
 
-        [ThreadStatic] private static List<PathObj> _listA;
-        [ThreadStatic] private static List<PathObj> _listB;
-
-        /// <summary>
-        /// Port of Pathfinder.CreateItemList over the static layer and the plan's dynamic
-        /// snapshot. Returns false when the list is empty.
-        ///
-        /// Order: statics first, then dynamics. The engine walks the tile's own list, where the
-        /// two are interleaved by the chunk's sort; the only place order can matter afterwards is
-        /// the (Z, Height) sort in CalculateNewZ, and then only for exact ties between a static
-        /// and a dynamic object at the same height - accepted.
-        /// </summary>
-        private static bool CreateItemList(List<PathObj> list, ReadOnlySpan<PathGrid.TileObj> statics,
-                                           ReadOnlySpan<PathGrid.TileObj> dynamics, in PlanContext c)
+        private struct PathGridColumnSource : IColumnSource
         {
-            list.Clear();
-            Append(list, statics, c);
-            Append(list, dynamics, c);
+            private readonly int _map;
+            private readonly PathGrid.DynamicSnapshot _dyn;
+            private readonly bool _deadOrGm;
+            private readonly bool _gm;
+            private readonly bool _houseEditing;
+            public bool MissingChunk;
 
-            return list.Count != 0;
-        }
-
-        private static void Append(List<PathObj> list, ReadOnlySpan<PathGrid.TileObj> objs, in PlanContext c)
-        {
-            foreach (ref readonly var obj in objs)
+            public PathGridColumnSource(int map, PathGrid.DynamicSnapshot dyn, bool deadOrGm, bool gm, bool houseEditing)
             {
-                if (c.InCustomHouse && obj.Z < c.PlayerZ)
+                _map = map;
+                _dyn = dyn;
+                _deadOrGm = deadOrGm;
+                _gm = gm;
+                _houseEditing = houseEditing;
+                MissingChunk = false;
+            }
+
+            public bool TryGetColumn(int x, int y, out TileColumn column)
+            {
+                PathGrid.TileObj[] statics = PathGrid.TryGetStatic(_map, x, y);
+                if (statics == null)
                 {
-                    continue;
+                    MissingChunk = true;
+                    column = default;
+                    return false;
                 }
 
-                ushort graphicHelper = obj.Graphic;
-
-                switch (obj.Kind)
+                for (int i = 0; i < statics.Length; i++)
                 {
-                    case PathGrid.TileObj.KIND_LAND:
-                        if (graphicHelper < 0x01AE && graphicHelper != 2 || graphicHelper > 0x01B5 && graphicHelper != 0x01DB)
+                    ref readonly PathGrid.TileObj o = ref statics[i];
+                    if (o.Kind != PathGrid.TileObj.KIND_LAND)
+                        continue;
+
+                    LandFlags flags = LandFlags.Available | LandFlags.HasLand;
+                    if (ClientColumnSource.IsIgnoredLand(o.Graphic)) flags |= LandFlags.Ignored;
+                    if (o.Is(PathGrid.TileObj.F_LAND_STRETCHED)) flags |= LandFlags.Stretched;
+                    if (o.Has(PathGrid.TileObj.TD_IMPASSABLE)) flags |= LandFlags.Impassable;
+                    if (o.Has(PathGrid.TileObj.TD_WET)) flags |= LandFlags.Wet;
+                    if (o.Has(PathGrid.TileObj.TD_NO_DIAGONAL)) flags |= LandFlags.NoDiagonal;
+
+                    int right = o.YRight >> 2;
+                    int bottom = o.YBottom >> 2;
+                    int left = o.YLeft >> 2;
+                    int top = Math.Max(Math.Max(o.Z, right), Math.Max(bottom, left));
+                    column = new TileColumn(x, y, flags, o.Graphic, o.Z, o.LandMinZ, o.LandAvgZ, top, right, bottom, left);
+                    return true;
+                }
+
+                column = new TileColumn(x, y);
+                return true;
+            }
+
+            public void Visit<TVisitor>(in TileColumn column, ColumnPass pass, ref TVisitor visitor)
+                where TVisitor : struct, ITileVisitor
+            {
+                PathGrid.TileObj[] statics = PathGrid.TryGetStatic(_map, column.X, column.Y);
+                if (statics == null)
+                {
+                    MissingChunk = true;
+                    return;
+                }
+
+                if (!VisitSpan(statics, pass, ref visitor))
+                    return;
+
+                VisitSpan(_dyn.At(column.X, column.Y), pass, ref visitor);
+            }
+
+            private bool VisitSpan<TVisitor>(ReadOnlySpan<PathGrid.TileObj> objs, ColumnPass pass, ref TVisitor visitor)
+                where TVisitor : struct, ITileVisitor
+            {
+                for (int i = 0; i < objs.Length; i++)
+                {
+                    ref readonly PathGrid.TileObj o = ref objs[i];
+                    if (o.Kind == PathGrid.TileObj.KIND_LAND)
+                        continue;
+
+                    if (o.Kind == PathGrid.TileObj.KIND_MOBILE)
+                    {
+                        if (pass != ColumnPass.MobileBlocking && pass != ColumnPass.WetLanding)
+                            continue;
+
+                        TileItemFlags mobFlags = o.Is(PathGrid.TileObj.F_MOB_DEAD) || o.Is(PathGrid.TileObj.F_MOB_IGNORE_CHARS)
+                            ? TileItemFlags.IgnoreMobile
+                            : TileItemFlags.None;
+                        if (!visitor.Visit(new TileItemSample(TileItemKind.Mobile, o.Graphic, o.Z,
+                                Constants.DEFAULT_CHARACTER_HEIGHT, mobFlags)))
+                            return false;
+                        continue;
+                    }
+
+                    if (pass == ColumnPass.MobileBlocking)
+                        continue;
+
+                    if (!visitor.Visit(Convert(in o, pass)))
+                        return false;
+                }
+
+                return true;
+            }
+
+            private TileItemSample Convert(in PathGrid.TileObj o, ColumnPass pass)
+            {
+                TileItemKind kind;
+                TileItemFlags flags = TileItemFlags.None;
+
+                switch (o.Kind)
+                {
+                    case PathGrid.TileObj.KIND_ITEM:
+                        if (o.Is(PathGrid.TileObj.F_IS_MULTI))
                         {
-                            uint flags = POF_IMPASSABLE_OR_SURFACE;
-
-                            if (c.StepState == PlanContext.PSS_ON_SEA_HORSE)
-                            {
-                                if (obj.Has(PathGrid.TileObj.TD_WET))
-                                {
-                                    flags = POF_IMPASSABLE_OR_SURFACE | POF_SURFACE | POF_BRIDGE;
-                                }
-                            }
-                            else
-                            {
-                                if (!obj.Has(PathGrid.TileObj.TD_IMPASSABLE))
-                                {
-                                    flags = POF_IMPASSABLE_OR_SURFACE | POF_SURFACE | POF_BRIDGE;
-                                }
-
-                                if (c.StepState == PlanContext.PSS_FLYING && obj.Has(PathGrid.TileObj.TD_NO_DIAGONAL))
-                                {
-                                    flags |= POF_NO_DIAGONAL;
-                                }
-                            }
-
-                            int landMinZ = obj.LandMinZ;
-                            int landAverageZ = obj.LandAvgZ;
-
-                            list.Add(new PathObj
-                            {
-                                Flags = flags, Z = landMinZ, AverageZ = landAverageZ, Height = landAverageZ - landMinZ,
-                                StretchedLand = obj.Is(PathGrid.TileObj.F_LAND_STRETCHED),
-                                YRight = obj.YRight, YBottom = obj.YBottom, YLeft = obj.YLeft, LandZ = obj.Z
-                            });
+                            bool structure = pass == ColumnPass.Support || pass == ColumnPass.Clearance;
+                            kind = structure ? TileItemKind.Multi : TileItemKind.Item;
+                            flags |= TileItemFlags.Visible;
+                            if (!structure)
+                                flags |= TileItemFlags.MultiRoot;
                         }
+                        else
+                        {
+                            kind = TileItemKind.Item;
+                            flags |= TileItemFlags.Visible;
+                            if (!o.Has(PathGrid.TileObj.TD_INTERNAL) && _deadOrGm
+                                && (o.Has(PathGrid.TileObj.TD_DOOR) || o.Weight <= 0x5A
+                                    || (_gm && !o.Is(PathGrid.TileObj.F_IS_LOCKED))))
+                                flags |= TileItemFlags.PassableDoor;
+                        }
+                        break;
 
+                    case PathGrid.TileObj.KIND_MULTI:
+                        kind = TileItemKind.Multi;
+                        if (pass == ColumnPass.Support
+                            && ((_houseEditing && o.Is(PathGrid.TileObj.F_CUSTOM) && !o.Is(PathGrid.TileObj.F_GENERIC_INTERNAL))
+                                || o.Is(PathGrid.TileObj.F_HOUSE_PREVIEW)))
+                            flags |= TileItemFlags.Ignored;
+                        if (o.Is(PathGrid.TileObj.F_IGNORE_IN_RENDER))
+                            flags |= TileItemFlags.PassableDoor;
                         break;
 
                     default:
-                    {
-                        bool canBeAdd = true;
-                        bool dropFlags = false;
-
-                        switch (obj.Kind)
-                        {
-                            case PathGrid.TileObj.KIND_MOBILE:
-                                if (!c.IgnoreGameCharacters && !obj.Is(PathGrid.TileObj.F_MOB_DEAD) && !obj.Is(PathGrid.TileObj.F_MOB_IGNORE_CHARS))
-                                {
-                                    list.Add(new PathObj
-                                    {
-                                        Flags = POF_IMPASSABLE_OR_SURFACE, Z = obj.Z,
-                                        AverageZ = obj.Z + Constants.DEFAULT_CHARACTER_HEIGHT,
-                                        Height = Constants.DEFAULT_CHARACTER_HEIGHT
-                                    });
-                                }
-
-                                canBeAdd = false;
-
-                                break;
-
-                            case PathGrid.TileObj.KIND_ITEM when obj.Is(PathGrid.TileObj.F_IS_MULTI) || obj.Has(PathGrid.TileObj.TD_INTERNAL):
-                                break;
-
-                            case PathGrid.TileObj.KIND_ITEM:
-                                if (c.StepState == PlanContext.PSS_DEAD_OR_GM && (obj.Has(PathGrid.TileObj.TD_DOOR) || obj.Weight <= 0x5A || c.IsGM && !obj.Is(PathGrid.TileObj.F_IS_LOCKED)))
-                                {
-                                    dropFlags = true;
-                                }
-                                else if (c.SmoothDoors && obj.Has(PathGrid.TileObj.TD_DOOR))
-                                {
-                                    dropFlags = true;
-                                }
-                                else
-                                {
-                                    dropFlags = graphicHelper >= 0x3946 && graphicHelper <= 0x3964 || graphicHelper == 0x0082;
-                                }
-
-                                break;
-
-                            case PathGrid.TileObj.KIND_MULTI:
-                                if (c.InCustomHouse && obj.Is(PathGrid.TileObj.F_CUSTOM) && !obj.Is(PathGrid.TileObj.F_GENERIC_INTERNAL) || obj.Is(PathGrid.TileObj.F_HOUSE_PREVIEW))
-                                {
-                                    canBeAdd = false;
-                                }
-
-                                if (obj.Is(PathGrid.TileObj.F_IGNORE_IN_RENDER))
-                                {
-                                    dropFlags = true;
-                                }
-
-                                break;
-                        }
-
-                        if (canBeAdd)
-                        {
-                            uint flags = 0;
-
-                            if (c.StepState == PlanContext.PSS_ON_SEA_HORSE)
-                            {
-                                if (obj.Has(PathGrid.TileObj.TD_WET))
-                                {
-                                    flags = POF_SURFACE | POF_BRIDGE;
-                                }
-                            }
-                            else
-                            {
-                                if (obj.Has(PathGrid.TileObj.TD_IMPASSABLE) || obj.Has(PathGrid.TileObj.TD_SURFACE))
-                                {
-                                    flags = POF_IMPASSABLE_OR_SURFACE;
-                                }
-
-                                if (!obj.Has(PathGrid.TileObj.TD_IMPASSABLE))
-                                {
-                                    if (obj.Has(PathGrid.TileObj.TD_SURFACE))
-                                    {
-                                        flags |= POF_SURFACE;
-                                    }
-
-                                    if (obj.Has(PathGrid.TileObj.TD_BRIDGE))
-                                    {
-                                        flags |= POF_BRIDGE;
-                                    }
-                                }
-
-                                if (c.StepState == PlanContext.PSS_DEAD_OR_GM)
-                                {
-                                    if (graphicHelper <= 0x0846)
-                                    {
-                                        if (!(graphicHelper != 0x0846 && graphicHelper != 0x0692 && (graphicHelper <= 0x06F4 || graphicHelper > 0x06F6)))
-                                        {
-                                            dropFlags = true;
-                                        }
-                                    }
-                                    else if (graphicHelper == 0x0873)
-                                    {
-                                        dropFlags = true;
-                                    }
-                                }
-
-                                if (dropFlags)
-                                {
-                                    flags &= 0xFFFFFFFE;
-                                }
-
-                                if (c.StepState == PlanContext.PSS_FLYING && obj.Has(PathGrid.TileObj.TD_NO_DIAGONAL))
-                                {
-                                    flags |= POF_NO_DIAGONAL;
-                                }
-                            }
-
-                            if (flags != 0)
-                            {
-                                int objZ = obj.Z;
-                                int staticHeight = obj.Height;
-                                int staticAverageZ = staticHeight;
-
-                                if (obj.Has(PathGrid.TileObj.TD_BRIDGE))
-                                {
-                                    staticAverageZ /= 2;
-                                }
-
-                                list.Add(new PathObj
-                                {
-                                    Flags = flags, Z = objZ, AverageZ = staticAverageZ + objZ, Height = staticHeight
-                                });
-                            }
-                        }
-
+                        kind = TileItemKind.Static;
                         break;
-                    }
                 }
+
+                if (o.Has(PathGrid.TileObj.TD_SURFACE)) flags |= TileItemFlags.Surface;
+                if (o.Has(PathGrid.TileObj.TD_IMPASSABLE)) flags |= TileItemFlags.Impassable;
+                if (o.Has(PathGrid.TileObj.TD_BRIDGE)) flags |= TileItemFlags.Bridge;
+                if (o.Has(PathGrid.TileObj.TD_WET)) flags |= TileItemFlags.Wet;
+                if (o.Has(PathGrid.TileObj.TD_DOOR)) flags |= TileItemFlags.Door;
+                if (o.Has(PathGrid.TileObj.TD_NO_DIAGONAL)) flags |= TileItemFlags.NoDiagonal;
+
+                return new TileItemSample(kind, o.Graphic, o.Z, o.Height, flags);
             }
-        }
-
-        private static int DirectionZ(in PathObj land, int d) => d switch
-        {
-            1 => land.YRight >> 2,
-            2 => land.YBottom >> 2,
-            3 => land.YLeft >> 2,
-            _ => land.LandZ
-        };
-
-        /// <summary>Port of Land.CalculateCurrentAverageZ over the copied offsets.</summary>
-        private static int CurrentAverageZ(in PathObj land, int direction)
-        {
-            int result = DirectionZ(land, ((byte)(direction >> 1) + 1) & 3);
-
-            if ((direction & 1) != 0)
-            {
-                return result;
-            }
-
-            return (result + DirectionZ(land, direction >> 1)) >> 1;
-        }
-
-        /// <summary>Port of Pathfinder.CalculateMinMaxZ. Returns Missing when the tile behind is not copied.</summary>
-        private static Probe CalculateMinMaxZ(ref int minZ, ref int maxZ, int newX, int newY, int currentZ,
-                                              int newDirection, in PlanContext c, PathGrid.DynamicSnapshot dyn,
-                                              List<PathObj> list)
-        {
-            minZ = -128;
-            maxZ = currentZ;
-            newDirection &= 7;
-            int direction = newDirection ^ 4;
-            newX += _offsetX[direction];
-            newY += _offsetY[direction];
-
-            var statics = PathGrid.TryGetStatic(c.Map, newX, newY);
-
-            if (statics == null)
-            {
-                return Probe.Missing;
-            }
-
-            if (!CreateItemList(list, statics, dyn.At(newX, newY), c) || list.Count == 0)
-            {
-                return Probe.Ok;
-            }
-
-            foreach (var obj in list)
-            {
-                int averageZ = obj.AverageZ;
-
-                if (averageZ <= currentZ && obj.StretchedLand)
-                {
-                    int avgZ = CurrentAverageZ(obj, newDirection);
-
-                    if (minZ < avgZ)
-                    {
-                        minZ = avgZ;
-                    }
-
-                    if (maxZ < avgZ)
-                    {
-                        maxZ = avgZ;
-                    }
-                }
-                else
-                {
-                    if ((obj.Flags & POF_IMPASSABLE_OR_SURFACE) != 0 && averageZ <= currentZ && minZ < averageZ)
-                    {
-                        minZ = averageZ;
-                    }
-
-                    if ((obj.Flags & POF_BRIDGE) != 0 && currentZ == averageZ)
-                    {
-                        int z = obj.Z;
-                        int height = z + obj.Height;
-
-                        if (maxZ < height)
-                        {
-                            maxZ = height;
-                        }
-
-                        if (minZ > z)
-                        {
-                            minZ = z;
-                        }
-                    }
-                }
-            }
-
-            maxZ += 2;
-
-            return Probe.Ok;
         }
 
         /// <summary>
-        /// Port of Pathfinder.CalculateNewZ: can a character at height <paramref name="z"/> step
-        /// onto (x, y) arriving from <paramref name="direction"/>, and at what height. Any thread.
+        /// Evaluates stepping onto (<paramref name="x"/>, <paramref name="y"/>) arriving from
+        /// <paramref name="direction"/> using the shared <see cref="ClientSurfaceSolver"/> over
+        /// <see cref="PathGrid"/> snapshots. Any thread.
         /// </summary>
         public static Probe CalculateNewZ(int x, int y, ref sbyte z, int direction, in PlanContext c,
                                           PathGrid.DynamicSnapshot dyn)
         {
-            var listA = _listA ??= new List<PathObj>(16);
-            var listB = _listB ??= new List<PathObj>(16);
+            int sx = x;
+            int sy = y;
+            Pathfinder.GetNewXY((byte)((direction & 7) ^ 4), ref sx, ref sy);
 
-            int minZ = -128;
-            int maxZ = z;
-
-            var probe = CalculateMinMaxZ(ref minZ, ref maxZ, x, y, z, direction, c, dyn, listA);
-
-            if (probe == Probe.Missing)
-            {
-                return probe;
-            }
-
-            if (c.InCustomHouse && !c.CustomHouseRect.Contains(x, y))
-            {
-                return Probe.Blocked;
-            }
-
-            var statics = PathGrid.TryGetStatic(c.Map, x, y);
-
-            if (statics == null)
-            {
+            if (PathGrid.TryGetStatic(c.Map, sx, sy) == null || PathGrid.TryGetStatic(c.Map, x, y) == null)
                 return Probe.Missing;
-            }
 
-            var list = listB;
+            bool deadOrGm = c.StepState == PlanContext.PSS_DEAD_OR_GM;
+            var source = new PathGridColumnSource(c.Map, dyn, deadOrGm, c.IsGM, c.InCustomHouse);
+            var footprints = new EmptyFootprints();
+            ClientSurfaceWorkspace scratch = _workspace ??= new ClientSurfaceWorkspace();
 
-            if (!CreateItemList(list, statics, dyn.At(x, y), c) || list.Count == 0)
-            {
+            ClientHouseBounds house = c.InCustomHouse
+                ? new ClientHouseBounds(
+                    c.CustomHouseRect.X,
+                    c.CustomHouseRect.Y,
+                    c.CustomHouseRect.X + c.CustomHouseRect.Width,
+                    c.CustomHouseRect.Y + c.CustomHouseRect.Height,
+                    c.PlayerZ)
+                : default;
+
+            var caps = new WalkerCapabilities(
+                MoveProfile.ClientStock,
+                stepHeight: Pathfinder.MaxStepHeight,
+                personHeight: Constants.DEFAULT_BLOCK_HEIGHT,
+                swimState: default,
+                ignoreSpellFields: true,
+                inFelucca: false,
+                checkMobiles: !c.IgnoreGameCharacters,
+                isFlying: c.StepState == PlanContext.PSS_FLYING,
+                isDeadOrGhost: deadOrGm,
+                onSeaHorse: c.StepState == PlanContext.PSS_ON_SEA_HORSE,
+                smoothDoors: c.SmoothDoors,
+                house: house);
+
+            var request = new MoveRequest(sx, sy, z, direction, false, FineTarget.None, scratch);
+            MoveEvalResult result = ClientSurfaceSolver.EvaluateStep(ref source, ref footprints, request, caps);
+
+            if (source.MissingChunk)
+                return Probe.Missing;
+            if (!result.Success)
                 return Probe.Blocked;
-            }
 
-            list.Sort();
-            list.Add(new PathObj { Flags = POF_IMPASSABLE_OR_SURFACE, Z = 128, AverageZ = 128, Height = 128 });
-
-            int resultZ = -128;
-
-            if (z < minZ)
-            {
-                z = (sbyte)minZ;
-            }
-
-            int currentTempObjZ = 1000000;
-            int currentZ = -128;
-
-            for (int i = 0; i < list.Count; i++)
-            {
-                var obj = list[i];
-
-                if ((obj.Flags & POF_NO_DIAGONAL) != 0 && c.StepState == PlanContext.PSS_FLYING)
-                {
-                    int objAverageZ = obj.AverageZ;
-                    int delta = Math.Abs(objAverageZ - z);
-
-                    if (delta <= 25)
-                    {
-                        resultZ = objAverageZ != -128 ? objAverageZ : currentZ;
-
-                        break;
-                    }
-                }
-
-                if ((obj.Flags & POF_IMPASSABLE_OR_SURFACE) != 0)
-                {
-                    int objZ = obj.Z;
-
-                    if (objZ - minZ >= Constants.DEFAULT_BLOCK_HEIGHT)
-                    {
-                        for (int j = i - 1; j >= 0; j--)
-                        {
-                            var tempObj = list[j];
-
-                            if ((tempObj.Flags & (POF_SURFACE | POF_BRIDGE)) != 0)
-                            {
-                                int tempAverageZ = tempObj.AverageZ;
-
-                                if (tempAverageZ >= currentZ && objZ - tempAverageZ >= Constants.DEFAULT_BLOCK_HEIGHT &&
-                                    (tempAverageZ <= maxZ && (tempObj.Flags & POF_SURFACE) != 0 ||
-                                     (tempObj.Flags & POF_BRIDGE) != 0 && tempObj.Z <= maxZ))
-                                {
-                                    int delta = Math.Abs(z - tempAverageZ);
-
-                                    if (delta < currentTempObjZ)
-                                    {
-                                        currentTempObjZ = delta;
-                                        resultZ = tempAverageZ;
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    int averageZ = obj.AverageZ;
-
-                    if (minZ < averageZ)
-                    {
-                        minZ = averageZ;
-                    }
-
-                    if (currentZ < averageZ)
-                    {
-                        currentZ = averageZ;
-                    }
-                }
-            }
-
-            z = (sbyte)resultZ;
-
-            return resultZ != -128 ? Probe.Ok : Probe.Blocked;
+            z = (sbyte)result.StandingZ;
+            return Probe.Ok;
         }
     }
 }

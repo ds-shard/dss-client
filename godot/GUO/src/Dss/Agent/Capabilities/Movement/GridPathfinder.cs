@@ -610,12 +610,10 @@ namespace GUO.Dss.Agent.Capabilities
         /// <paramref name="fromZ"/>) can step to (<paramref name="toX"/>, <paramref name="toY"/>),
         /// and at what Z they would end up. Any thread; reads <see cref="PathGrid"/> only.
         ///
-        /// The answer comes from <see cref="Walkability.CalculateNewZ"/>, a port of the same
-        /// walkability engine the game window uses, over the grid copy. A bespoke surface walk
-        /// used to live here and disagreed with the engine on anything unusual - a shard-scripted
-        /// staircase built from stacked dynamic Items planned as blocked while `canwalk`, which
-        /// asked the real engine, showed it walkable - so the planner asks the engine's logic and
-        /// nothing else.
+        /// The answer comes from <see cref="Walkability.CalculateNewZ"/>, which runs the shared
+        /// <c>ClientSurfaceSolver.EvaluateStep</c> over the <see cref="PathGrid"/> snapshot — the
+        /// exact same solver <see cref="Pathfinder"/> uses on a stock connection — so the planner
+        /// cannot drift from client movement rules on stairs, stacked items, or water.
         ///
         /// The one deliberate difference is preserved: a closed door is skipped past rather than
         /// asked about, since the real engine treats it as an ordinary blocking object (right for
