@@ -113,6 +113,9 @@ until the first says `let go`. It needs a shard with that verb (dss #210).
 box, and every `/loot` must have the shard answer with the choice made on screen, in the next party
 and after a logout too (#41).
 
+`python3 -m testers secure_trade` runs `social/secure_trade/`: two players open a secure trade with
+a deed; cancelling leaves it in Ann's backpack, and accepting on both sides transfers it to Bob (#37).
+
 ## Taming and mounts
 
 `python3 -m testers pets_mounts` runs `taming/pets_mounts/`: orders the tamed starter horse to

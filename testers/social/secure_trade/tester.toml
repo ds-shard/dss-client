@@ -1,0 +1,36 @@
+# Secure trade between two players: cancel keeps the item, dual accept transfers it (#37).
+name = "secure_trade"
+tags = ["social", "trade"]
+rfcs = ["RFC-0030"]
+paths = [
+    "godot/GUO/src/Dss/Agent/Commands/CommandEngine.Actions.cs",
+    "godot/GUO/src/Game/UI/Gumps/TradingGump.cs",
+    "dss:crates/uo-world/src/",
+]
+timeout = 180
+
+[[clients]]
+account = "ann"
+password = "ann"
+character = "Ann"
+
+[[clients]]
+account = "bob"
+password = "bob"
+character = "Bob"
+
+[shard]
+config = '''
+rafdonia_seed = 24301
+
+[[item_types]]
+type = "TradeDeed"
+name = "trade deed"
+graphic = 0x14EF
+weight = 1
+
+[[items]]
+type = "TradeDeed"
+x = 3580
+y = 2060
+'''
