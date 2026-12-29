@@ -169,7 +169,9 @@ namespace GUO.Dss.Ui.Kit
 
         public override void _Draw()
         {
-            float scale = Math.Max(1f, MathF.Round(Client.Game.DpiScale));
+            if (_name == null && _picture == null)
+                return;
+            float scale = Math.Max(1f, MathF.Round(Client.Game?.DpiScale ?? 1f));
             if (_name != null)
             {
                 Font font = UoTheme.Font;
