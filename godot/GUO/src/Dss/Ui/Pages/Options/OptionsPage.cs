@@ -405,6 +405,7 @@ namespace GUO.Dss.Ui
             }
 
             _model.SetBool(OptionId.ShowOpponentFrame, GUO.Dss.Hud.OpponentView.Enabled);
+            _model.SetBool(OptionId.ShowEffectsHud, GUO.Dss.Hud.EffectsView.Enabled);
             _model.UohdAvailable = GUO.Renderer.Uohd.WorldView.Available;
             if (profile != null)
             {
@@ -647,6 +648,9 @@ namespace GUO.Dss.Ui
                     break;
                 case OptionId.ShowOpponentFrame:
                     GUO.Dss.Hud.OpponentView.Enabled = value;
+                    return;
+                case OptionId.ShowEffectsHud:
+                    GUO.Dss.Hud.EffectsView.Enabled = value;
                     return;
                 case OptionId.UohdSubTileMovement when profile != null:
                     profile.UohdSubTileMovement = value;

@@ -29,6 +29,7 @@ namespace GUO.Dss.Ui
             Over(HandLayer, new HandView());
             AddChild(new OpponentView { Name = "DssOpponent" });
             AddChild(new RefusalView { Name = "DssRefusals" });
+            AddChild(new EffectsView { Name = "DssEffects" });
         }
 
         private void Over(int layer, Control view)
