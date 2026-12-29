@@ -57,12 +57,13 @@ namespace GUO.Dss.Bim
         /// <summary>
         /// Resolves the fallback UO art graphic for a BIM-lite portal according to its kind,
         /// live state, and wall orientation. Returns <c>0</c> when the opening should be left clear
-        /// (open archway, open door, breach, or destroyed portal).
+        /// (open archway, open door, breach, or destroyed portal). Open windows keep their sill and
+        /// lintel graphic because the server never treats a window as passable (#131).
         /// </summary>
         public static ushort ResolvePortalGraphic(BimPortalKind kind, BimPortalState state, bool horizontal)
         {
             if (kind == BimPortalKind.Archway || kind == BimPortalKind.Breach
-                || state == BimPortalState.Open || state == BimPortalState.Destroyed)
+                || state == BimPortalState.Destroyed)
             {
                 return 0;
             }
@@ -70,6 +71,11 @@ namespace GUO.Dss.Bim
             if (kind == BimPortalKind.Window)
             {
                 return horizontal ? (ushort) 0x001E : (ushort) 0x001F;
+            }
+
+            if (state == BimPortalState.Open)
+            {
+                return 0;
             }
 
             // Closed / Locked / Barricaded door leaf (swap with 88x88 sprite atlas when ready).

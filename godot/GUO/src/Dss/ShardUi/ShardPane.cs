@@ -314,6 +314,24 @@ namespace GUO.Dss.ShardUi
 
             switch (e)
             {
+                case InputEventScreenTouch touch:
+                    using (var button = new InputEventMouseButton
+                    {
+                        ButtonIndex = MouseButton.Left,
+                        Pressed = touch.Pressed,
+                        Position = touch.Position,
+                        GlobalPosition = touch.Position,
+                    })
+                        return HandleInput(button);
+                case InputEventScreenDrag drag:
+                    using (var motion = new InputEventMouseMotion
+                    {
+                        Position = drag.Position,
+                        GlobalPosition = drag.Position,
+                        Relative = drag.Relative,
+                        ButtonMask = MouseButtonMask.Left,
+                    })
+                        return HandleInput(motion);
                 case InputEventKey key:
                     return Panes.Count > 0 && HandleKey(key);
                 case InputEventMouseMotion motion:

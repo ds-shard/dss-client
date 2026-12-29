@@ -42,6 +42,7 @@ namespace GUO.Dss.Ui
         Font,
         Fps,
         ReduceFpsWhenInactive,
+        ReduceMotion,
         EnableSound,
         SoundVolume,
         EnableMusic,
@@ -123,6 +124,9 @@ namespace GUO.Dss.Ui
             new(OptionId.ReduceFpsWhenInactive, OptionGroup.Display, OptionKind.Toggle,
                 "Reduzir FPS em segundo plano",
                 "Diminui o consumo do computador quando a janela do jogo não está em foco."),
+            new(OptionId.ReduceMotion, OptionGroup.Display, OptionKind.Toggle,
+                "Reduzir movimento",
+                "Desliga deslizes e esmaecimentos nas janelas e na barra de comandos."),
 
             // Áudio
             new(OptionId.EnableSound, OptionGroup.Audio, OptionKind.Toggle,

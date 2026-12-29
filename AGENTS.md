@@ -61,7 +61,10 @@ for engine work, except where this file says otherwise.
 3. **No unlicensed code.** Code from a repository with no license is never copied, read for
    translation, or paraphrased line by line.
 4. **No game data in the repo.** EA client files (`*.mul`, `*.uop`, `*.idx`, `*.def`) are never
-   committed. GUO reads your own install in place.
+   committed. GUO reads your own install in place. Derived geometric/topological metadata
+   (`shapes.jsonl`, `shapes.overrides.jsonl`, `topology.uoma`) may remain in git only inside
+   `godot/GUO/src/Game/Shapes/` and `godot/GUO/src/Game/Enclosures/data/` (policy and provenance
+   in `docs/upstream/UOHD_WORLD.md`, enforced by `scripts/check.sh guards`).
 5. **Capability-gated.** A shard feature that changes what the client sends or expects is off
    until the server announces its capability bit.
 6. **No secrets or personal paths.** Machine settings stay in gitignored local configuration.

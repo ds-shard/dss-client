@@ -116,3 +116,23 @@ Both are project artwork. Players supply their own UO installation and model pac
 Keep FlightWire.cs and BodyWire.cs identical to UltimateProtocol/shared/physics
 and FixtureWire.cs identical to UltimateProtocol/shared/movement. The client
 accepts flight snapshots only after the server enables the flight policy.
+
+## Derived geometry and topology data policy
+
+Per owner decision (`ds-shard/dss-client#115`):
+
+- Original Electronic Arts client files (`*.mul`, `*.uop`, `*.idx`, `*.def`)
+  and baked asset packs remain strictly forbidden in git. Players supply
+  their own UO installation.
+- Derived geometric and topological metadata that does not bundle original
+  EA art, audio, or binary client assets may remain committed in git solely
+  in these scoped directories (enforced by `scripts/check.sh guards`):
+  - `godot/GUO/src/Game/Shapes/shapes.jsonl` and `shapes.overrides.jsonl`
+    (wall/tile shape classifications used by the shape solver)
+  - `godot/GUO/src/Game/Enclosures/data/{0..5}/topology.uoma`
+    (derived enclosure topology archives for facets 0–5)
+- Code provenance and license attribution for UltimateProtocol are listed in
+  `NOTICE` and `docs/upstream/LICENSE-UltimateProtocol-BSD-2`. Any update to
+  these derived files must be regenerated from a player-owned UO install
+  using the repository's shape/enclosure tools rather than hand-patching
+  original client bytes.

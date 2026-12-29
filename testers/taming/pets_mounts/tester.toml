@@ -1,0 +1,19 @@
+# Tamed starter horse: stay/follow orders, mounting and dismounting (#37).
+name = "pets_mounts"
+tags = ["taming", "mounts"]
+rfcs = ["RFC-0033"]
+paths = [
+    "testers/taming/pets_mounts/",
+    "godot/GUO/src/Dss/Agent/Commands/CommandEngine.Extras.cs",
+]
+timeout = 180
+
+[[clients]]
+account = "rider"
+password = "rider"
+character = "Rider"
+
+[shard]
+config = '''
+rafdonia_seed = 20
+'''

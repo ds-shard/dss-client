@@ -941,6 +941,24 @@ foreach (Type tests in typeof(DssTests.Ui.PanelTests).Assembly.GetTypes()
     GUO.Dss.Bim.BimRenderPlanner.BuildFrame(
         store, 1, 1001, 1001, 0, 990, 990, 1020, 1020, draws, overlays);
     Check(draws.Count > 0, "BimRenderPlanner emits wall/portal draw commands in viewport");
+    {
+        var zs = new List<int>();
+        GUO.Dss.Bim.BimRenderPlanner.CollectWallCourseZs(10, 2000, zs);
+        Check(zs.SequenceEqual(new[] { 10 }), "2000mm wall emits one course at base Z (#132)");
+        GUO.Dss.Bim.BimRenderPlanner.CollectWallCourseZs(10, 3500, zs);
+        Check(zs.SequenceEqual(new[] { 10, 25 }), "3500mm wall stacks a second course to Z+35 with no gap (#132)");
+        GUO.Dss.Bim.BimRenderPlanner.CollectWallCourseZs(10, 5000, zs);
+        Check(zs.SequenceEqual(new[] { 10, 30, 40 }), "5000mm wall stacks three courses to Z+50 with no gap (#132)");
+    }
+    Check(GUO.Dss.Bim.BimProjectionTable.ResolvePortalGraphic(
+            GUO.Dss.Bim.BimPortalKind.Window, GUO.Dss.Bim.BimPortalState.Open, true) == 0x001E
+        && GUO.Dss.Bim.BimProjectionTable.ResolvePortalGraphic(
+            GUO.Dss.Bim.BimPortalKind.Window, GUO.Dss.Bim.BimPortalState.Open, false) == 0x001F
+        && GUO.Dss.Bim.BimProjectionTable.ResolvePortalGraphic(
+            GUO.Dss.Bim.BimPortalKind.Window, GUO.Dss.Bim.BimPortalState.Destroyed, true) == 0
+        && GUO.Dss.Bim.BimProjectionTable.ResolvePortalGraphic(
+            GUO.Dss.Bim.BimPortalKind.Door, GUO.Dss.Bim.BimPortalState.Open, true) == 0,
+        "open BIM window retains sill/lintel graphic while destroyed window and open door clear (#131)");
     Check(draws.Exists(d => d.IsStair), "BimRenderPlanner emits stair draw commands from StairsSync");
     Check(
         GUO.Dss.Bim.BimRenderPlanner.CalculateTileDepthZ(1002, 1002, 0)
@@ -1075,6 +1093,7 @@ foreach (Type tests in typeof(DssTests.Ui.PanelTests).Assembly.GetTypes()
 }
 
 DssTests.SightTests.Run(Check);
+DssTests.Ui.LayoutPresetTests.Run(Check);
 
 // Refused action feedback near the character: 0x27 text, dedup, max stack, TTL and fade (#96).
 {
@@ -1272,6 +1291,40 @@ DssTests.SightTests.Run(Check);
         "TryBuildClose emits exact 0xBF 0x4E59 close event");
     Check(store.ApplyUpdate(42, new UiUpdate { Op = UiOp.Close, Window = 42 }) && store.All().Count == 0,
         "ShardUiStore removes window on close");
+}
+
+// Item comparison tooltips beside worn item (#100).
+{
+    Check(GUO.Dss.Ui.Kit.TipModel.WornTag == "em uso", "worn comparison card uses Portuguese badge 'em uso'");
+    Check(GUO.Dss.Ui.Kit.TipModel.CompareLayers(0x01, false).SequenceEqual(new byte[] { 0x01, 0x02 }),
+        "one-handed item compares against one-handed and two-handed layers");
+    Check(GUO.Dss.Ui.Kit.TipModel.CompareLayers(0x02, false).SequenceEqual(new byte[] { 0x02, 0x01 }),
+        "two-handed item compares against two-handed and one-handed layers");
+    Check(GUO.Dss.Ui.Kit.TipModel.CompareLayers(0x08, false).SequenceEqual(new byte[] { 0x08 }),
+        "ring compares against worn ring layer");
+    Check(GUO.Dss.Ui.Kit.TipModel.CompareLayers(0x06, true).Length == 0
+        && GUO.Dss.Ui.Kit.TipModel.CompareLayers(0x15, false).Length == 0
+        && GUO.Dss.Ui.Kit.TipModel.CompareLayers(0x00, false).Length == 0,
+        "equipped items, backpacks and non-wearable items skip comparison");
+
+    foreach (float scale in new[] { 1f, 2f })
+    {
+        var it = (300f * scale, 200f * scale, 326f * scale, 222f * scale);
+        var a = (180f * scale, 100f * scale);
+        var b = (180f * scale, 100f * scale);
+        var screen = (1280f * scale, 720f * scale);
+        var (first, second) = GUO.Dss.Ui.Kit.TipModel.BesidePair(it, a, b, screen, 4f * scale);
+        bool clearOfIt(float x, float y, (float X, float Y) s) =>
+            x >= it.Item3 || x + s.X <= it.Item1 || y >= it.Item4 || y + s.Y <= it.Item2;
+        bool onScreen(float x, float y, (float X, float Y) s) =>
+            x >= 0 && y >= 0 && x + s.X <= screen.Item1 && y + s.Y <= screen.Item2;
+        Check(clearOfIt(first.X, first.Y, a) && clearOfIt(second.X, second.Y, b),
+            $"pair stays clear of focused item at {scale}x");
+        Check(onScreen(first.X, first.Y, a) && onScreen(second.X, second.Y, b),
+            $"pair stays whole on screen at {scale}x");
+        Check(first.X + a.Item1 <= second.X || second.X + b.Item1 <= first.X,
+            $"pair stands side by side at {scale}x");
+    }
 }
 
 Console.WriteLine($"dss_tests: {checks} checks passed");

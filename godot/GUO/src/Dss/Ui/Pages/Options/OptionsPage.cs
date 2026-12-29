@@ -39,7 +39,11 @@ namespace GUO.Dss.Ui
         private ScrollContainer _scroll;
         private VBoxContainer _generalBox, _keysBox, _fixedSection, _emptyBox;
         private HBoxContainer _keysColumns;
-        private VBoxContainer _keysLeft, _keysRight;
+        private VBoxContainer _keysLeft, _keysRight, _layoutsList;
+        private LineEdit _layoutName;
+        private Label _layoutFeedback;
+        private LayoutPresetStore _layouts = new();
+        private readonly List<Control> _layoutControls = new();
         private Label _feedback;
 
         private sealed record OptionRow(
@@ -86,7 +90,7 @@ namespace GUO.Dss.Ui
 
         public override LineEdit Search => _search;
 
-        public override IEnumerable<Control> Controls => _controls.Concat(new Control[] { _search, _classicBtn }.Where(control => control != null));
+        public override IEnumerable<Control> Controls => _controls.Concat(_layoutControls).Concat(new Control[] { _search, _classicBtn }.Where(control => control != null));
 
         public override Control Start
         {
@@ -142,6 +146,7 @@ namespace GUO.Dss.Ui
         public override Control Build()
         {
             _controls.Clear();
+            _layoutControls.Clear();
             _optionRows.Clear();
             _optionSections.Clear();
             _keyRows.Clear();
@@ -217,7 +222,135 @@ namespace GUO.Dss.Ui
                 _optionSections[group] = section;
                 box.AddChild(section);
             }
+
+            box.AddChild(BuildLayouts());
             return box;
+        }
+
+        private VBoxContainer BuildLayouts()
+        {
+            VBoxContainer section = Parts.Column(4);
+            section.AddChild(Parts.Heading("Layouts de janela"));
+            section.AddChild(new HSeparator { MouseFilter = Control.MouseFilterEnum.Ignore });
+
+            HBoxContainer create = Parts.Row(6);
+            _layoutName = new LineEdit
+            {
+                PlaceholderText = "Nome (ex.: Cidade, Labirinto)",
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                MaxLength = 32,
+            };
+            _controls.Add(_layoutName);
+            Button saveBtn = Parts.Press("Salvar", () =>
+            {
+                string name = _layoutName?.Text ?? "";
+                if (ShardPane.Staged != null)
+                {
+                    if (_layouts.Save(name, 1280, 720, LayoutPresetStore.Default.Panel))
+                        SetLayoutFeedback($"Layout \"{name.Trim()}\" salvo.");
+                    else
+                        SetLayoutFeedback("Informe um nome para o layout.");
+                    FillLayouts();
+                    return;
+                }
+                LayoutPreset captured = GamePanel.CapturePreset(name);
+                if (_layouts.Save(name, captured.ScreenWidth, captured.ScreenHeight, captured.Panel))
+                {
+                    GamePanel.SavePresets(_layouts);
+                    if (_layoutName != null)
+                        _layoutName.Text = "";
+                    SetLayoutFeedback($"Layout \"{name.Trim()}\" salvo.");
+                }
+                else
+                {
+                    SetLayoutFeedback("Informe um nome para o layout.");
+                }
+                FillLayouts();
+            }, 68);
+            Button resetBtn = Parts.Press("Restaurar padrão", () =>
+            {
+                if (ShardPane.Staged == null)
+                    GamePanel.ApplyPreset(LayoutPresetStore.Default);
+                SetLayoutFeedback("Layout padrão restaurado.");
+            }, 126);
+            _controls.Add(saveBtn);
+            _controls.Add(resetBtn);
+            create.AddChild(_layoutName);
+            create.AddChild(saveBtn);
+            create.AddChild(resetBtn);
+            section.AddChild(create);
+
+            _layoutFeedback = Parts.Prose("", UoTheme.Muted);
+            _layoutFeedback.Visible = false;
+            section.AddChild(_layoutFeedback);
+
+            _layoutsList = Parts.Column(4);
+            section.AddChild(_layoutsList);
+            return section;
+        }
+
+        private void SetLayoutFeedback(string message)
+        {
+            if (_layoutFeedback == null)
+                return;
+            _layoutFeedback.Text = message;
+            _layoutFeedback.Visible = !string.IsNullOrEmpty(message);
+        }
+
+        private void FillLayouts()
+        {
+            if (_layoutsList == null)
+                return;
+            _layoutControls.Clear();
+            Parts.Clear(_layoutsList);
+            if (_layouts.Presets.Count == 0)
+            {
+                _layoutsList.AddChild(Parts.Text("Nenhum layout salvo para este personagem.", UoTheme.Muted));
+                return;
+            }
+            foreach (LayoutPreset preset in _layouts.Presets.ToArray())
+            {
+                string currentName = preset.Name;
+                HBoxContainer row = Parts.Row(6);
+                Label label = Parts.Text(currentName, UoTheme.Ink);
+                label.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                Button applyBtn = Parts.Press("Aplicar", () =>
+                {
+                    if (ShardPane.Staged == null)
+                        GamePanel.ApplyPreset(preset);
+                    SetLayoutFeedback($"Layout \"{currentName}\" aplicado.");
+                }, 70);
+                Button renameBtn = Parts.Press("Renomear", () =>
+                {
+                    string target = _layoutName?.Text?.Trim() ?? "";
+                    if (!_layouts.Rename(currentName, target))
+                    {
+                        SetLayoutFeedback("Digite um novo nome livre no campo acima.");
+                        return;
+                    }
+                    if (ShardPane.Staged == null)
+                        GamePanel.SavePresets(_layouts);
+                    if (_layoutName != null)
+                        _layoutName.Text = "";
+                    SetLayoutFeedback($"Layout renomeado para \"{target}\".");
+                    FillLayouts();
+                }, 80);
+                Button deleteBtn = Parts.Press("Excluir", () =>
+                {
+                    if (_layouts.Delete(currentName) && ShardPane.Staged == null)
+                        GamePanel.SavePresets(_layouts);
+                    SetLayoutFeedback($"Layout \"{currentName}\" removido.");
+                    FillLayouts();
+                }, 66, danger: true);
+                _layoutControls.Add(applyBtn);
+                _layoutControls.Add(renameBtn);
+                _layoutControls.Add(deleteBtn);
+                row.AddChild(label);
+                row.AddChild(applyBtn);
+                row.AddChild(renameBtn);
+                row.AddChild(deleteBtn);
+                _layoutsList.AddChild(row);
+            }
         }
 
         private OptionRow MakeOptionRow(OptionDef def)
@@ -385,6 +518,7 @@ namespace GUO.Dss.Ui
             if (profile != null)
             {
                 _model.SetBool(OptionId.ReduceFpsWhenInactive, profile.ReduceFPSWhenInactive);
+                _model.SetBool(OptionId.ReduceMotion, profile.TouchReduceMotion);
                 _model.SetBool(OptionId.EnableSound, profile.EnableSound);
                 _model.SetInt(OptionId.SoundVolume, profile.SoundVolume);
                 _model.SetBool(OptionId.EnableMusic, profile.EnableMusic);
@@ -419,6 +553,7 @@ namespace GUO.Dss.Ui
                 _model.SetBool(OptionId.UohdFollowHeading, profile.UohdFollowHeading);
             }
             _model.Keys = GameKeys.Map;
+            _layouts = GamePanel.LoadPresets();
         }
 
         public override void Sample() => _model.Sample();
@@ -450,7 +585,10 @@ namespace GUO.Dss.Ui
             _emptyBox.Visible = none;
 
             if (showGeneral)
+            {
                 FillOptions(matchedOptions);
+                FillLayouts();
+            }
 
             if (showKeys)
                 FillKeys(matchedKeys, searching);
@@ -594,6 +732,9 @@ namespace GUO.Dss.Ui
                     return;
                 case OptionId.ReduceFpsWhenInactive when profile != null:
                     profile.ReduceFPSWhenInactive = value;
+                    break;
+                case OptionId.ReduceMotion when profile != null:
+                    profile.TouchReduceMotion = value;
                     break;
                 case OptionId.EnableSound when profile != null:
                     profile.EnableSound = value;
@@ -763,6 +904,7 @@ namespace GUO.Dss.Ui
         {
             _model.ClearPending();
             _controls.Clear();
+            _layoutControls.Clear();
             _optionRows.Clear();
             _optionSections.Clear();
             _keyRows.Clear();
@@ -778,6 +920,9 @@ namespace GUO.Dss.Ui
             _fixedSection = null;
             _emptyBox = null;
             _feedback = null;
+            _layoutsList = null;
+            _layoutName = null;
+            _layoutFeedback = null;
         }
     }
 }

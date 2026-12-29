@@ -6,7 +6,6 @@ using GUO.Configuration;
 using GUO.Game;
 using GUO.Game.Managers;
 using GUO.Game.UI.Gumps;
-using GUO.Input.Touch;
 using GUO.IO;
 using GUO.Network;
 using GUO.Dss.Capabilities;
@@ -21,8 +20,8 @@ namespace GUO.Dss.Skills
     /// </summary>
     /// <remarks>
     /// When it is off the client does not announce <c>skills_ext</c>, and the shard sends the classic list
-    /// that the client's own window shows. So it is on a touch screen, whose events do not reach
-    /// <see cref="SkillsWindow"/>.
+    /// that the client's own window shows. Touch screens get <see cref="SkillsWindow"/> through
+    /// <c>ShardPane.HandleInput</c>.
     /// </remarks>
     internal sealed partial class SkillSheet : Node
     {
@@ -32,7 +31,7 @@ namespace GUO.Dss.Skills
         private static bool _asked, _changed;
 
         /// <summary>Whether to announce the bit. Read once, at the first connection.</summary>
-        public static bool Enabled => _enabled ??= !TouchInput.Enabled && PlayerOption.Read(
+        public static bool Enabled => _enabled ??= PlayerOption.Read(
             OS.GetCmdlineUserArgs(), "skills", System.Environment.GetEnvironmentVariable("DSS_SKILLS"), byDefault: true);
 
         /// <summary>Whether the shard tells this client its own skills, in place of the classic ones.</summary>
