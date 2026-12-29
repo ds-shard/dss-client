@@ -1,0 +1,36 @@
+# Combat knockout: lethal blow on the first floor triggers downed/return cleanly (#37).
+name = "knockout"
+tags = ["combat", "rafdonia"]
+rfcs = ["RFC-0033"]
+paths = [
+    "testers/rafdonia/explorer.py",
+    "testers/combat/knockout/",
+]
+timeout = 180
+
+[[clients]]
+account = "explorer"
+password = "explorer"
+character = "Explorer"
+
+[shard]
+config = '''
+rafdonia_seed = 20
+labyrinth_landing = [136, 140]
+
+[[creatures]]
+key = "executioner"
+name = "a fierce ogre"
+body = 0x01
+facet = 1
+x = 144
+y = 140
+range = 0
+count = 1
+temper = "aggressive"
+hits = 500
+str = 120
+dex = 40
+int = 20
+damage = [80, 120]
+'''

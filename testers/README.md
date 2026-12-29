@@ -116,6 +116,11 @@ and after a logout too (#41).
 `python3 -m testers secure_trade` runs `social/secure_trade/`: two players open a secure trade with
 a deed; cancelling leaves it in Ann's backpack, and accepting on both sides transfers it to Bob (#37).
 
+## Combat
+
+`python3 -m testers knockout` runs `combat/knockout/`: enters the first floor, meets a lethal ogre,
+and checks that the knockout/return is handled cleanly without protocol errors (#37).
+
 ## Writing a tester
 
 A tester is a folder anywhere under `testers/` with a `tester.toml` (what it covers, its clients,
