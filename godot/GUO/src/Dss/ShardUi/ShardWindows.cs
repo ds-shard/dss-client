@@ -25,6 +25,9 @@ namespace GUO.Dss.ShardUi
     {
         private static bool? _enabled;
 
+        /// <summary>Model mirror of every open shard window for headless agent inspection (#91).</summary>
+        public static readonly ShardUiStore Store = new();
+
         /// <summary>Whether to announce the bit. Read once, at the first connection.</summary>
         public static bool Enabled => _enabled ??= !TouchInput.Enabled && PlayerOption.Read(
             OS.GetCmdlineUserArgs(),
@@ -51,19 +54,24 @@ namespace GUO.Dss.ShardUi
                 return;
             }
 
+            ShardWindow window = ShardWindow.Find(number);
+            if (update == null)
+            {
+                Refuse(number, window, "it is malformed");
+                return;
+            }
+
             if (GamePanel.On && LabyrinthPage.Handles(number))
             {
+                Store.ApplyUpdate(number, update);
                 LabyrinthPage.OnServerUpdate(number, update, Send);
                 return;
             }
 
-            ShardWindow window = ShardWindow.Find(number);
-            switch (update?.Op)
+            switch (update.Op)
             {
-                case null:
-                    Refuse(number, window, "it is malformed");
-                    break;
                 case UiOp.Open when UiTree.Open(update.Root) is { } tree:
+                    Store.ApplyUpdate(number, update);
                     ShardWindow.Open(number, update.Title, tree, Send);
                     break;
                 case UiOp.Open:
@@ -72,7 +80,11 @@ namespace GUO.Dss.ShardUi
                 case UiOp.Change when window != null && !window.Apply(update.Changes):
                     Refuse(number, window, "a change does not fit it");
                     break;
+                case UiOp.Change:
+                    Store.ApplyUpdate(number, update);
+                    break;
                 case UiOp.Close:
+                    Store.Close(number);
                     window?.Remove();
                     break;
             }
@@ -82,9 +94,12 @@ namespace GUO.Dss.ShardUi
         private static void Refuse(uint number, ShardWindow window, string why)
         {
             Log.Warn($"Refused shard window {number}: {why}");
+            Store.Close(number);
             window?.Remove();
             Send(UiWire.CloseEvent(number));
         }
+
+        public static void SendEvent(byte[] packet) => Send(packet);
 
         private static void Send(byte[] packet) => NetClient.Socket.Send(packet);
     }

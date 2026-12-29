@@ -67,6 +67,7 @@ namespace GUO.Dss.ShardUi
         {
             if (Gone)
                 return;
+            ShardWindows.Store.Close(Number);
             Remove();
             _send(UiWire.CloseEvent(Number));
         }

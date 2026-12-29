@@ -31,6 +31,7 @@ namespace GUO.Dss.Agent
             RegisterDiagnostics();
             RegisterMounts();
             RegisterContextMenus();
+            RegisterShardUi();
         }
 
         private void RegisterPoi()
