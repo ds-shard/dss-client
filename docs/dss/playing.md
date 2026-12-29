@@ -290,6 +290,7 @@ scripts; the default stops it.
 | `use` / `target` | `use` opens a target cursor about 33 ms later; a `target` sent before it arrives is discarded with "nothing is asking for a target" and the cursor stays open until it times out. `uo.use_on()` waits for it; by hand, wait between them. |
 | `drop` / `get` | Confirm by listing the **destination**, not the source: an item is briefly absent from the source in transit, so a move that bounces back still looks like it left. |
 | `gumps` / `gumpresponse` / `contextmenu` / `contextpick` / `prompt` | Server gumps, right-click menus and text prompts; everything in the game that is a dialog rather than an action goes through these. |
+| `shardui` / `shardui-click` / `shardui-close` | Inspect, press buttons on, and close server-driven `ShardUi` (`0xBF 0x4E58`/`0x4E59`) windows such as `[labirinto` or `[progresso` (pass `--shard-windows` or `DSS_SHARD_WINDOWS=1` under `--agent` to negotiate `ui_tree`). |
 | `state` / `world` | The state file's path and current contents; login state, map and entity counts. |
 
 `[CMD-END]` means **the handler returned**, not that the server has finished reacting. Everything

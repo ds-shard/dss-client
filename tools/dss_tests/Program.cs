@@ -1181,4 +1181,62 @@ DssTests.SightTests.Run(Check);
         "reused entry carries only the new speaker serial");
 }
 
+// Agent ShardUi store, formatter, and event validation (#91).
+{
+    var store = new ShardUiStore();
+    Check(store.All().Count == 0, "ShardUiStore starts empty");
+    Check(ShardUiModel.TryParseWindowId("0x0000002A", out uint hexId) && hexId == 42, "parses hex window id");
+    Check(ShardUiModel.TryParseWindowId("42", out uint decId) && decId == 42, "parses decimal window id");
+    Check(!ShardUiModel.TryParseWindowId("not-a-num", out _), "rejects invalid window id");
+
+    var root = new UiNode
+    {
+        Id = 1,
+        Kind = UiKind.Column,
+        Held = new List<UiNode>
+        {
+            new() { Id = 2, Kind = UiKind.Text, Text = "Labirinto" },
+            new() { Id = 3, Kind = UiKind.Bar, Value = 3, Max = 10 },
+            new() { Id = 4, Kind = UiKind.Countdown, Value = 45 },
+            new() { Id = 5, Kind = UiKind.Button, Text = "Abrir" },
+        },
+    };
+    Check(store.ApplyUpdate(42, new UiUpdate { Op = UiOp.Open, Window = 42, Title = "Painel", Root = root }),
+        "ShardUiStore opens valid window");
+    List<string> lines = ShardUiModel.FormatWindow(store.Find(42));
+    Check(lines.Count == 5
+        && lines[0] == "[SHARDUI] window=0x0000002A title=\"Painel\""
+        && lines[1].Contains("[text #2] Labirinto")
+        && lines[2].Contains("[bar #3] 3/10")
+        && lines[3].Contains("[countdown #4] 45s")
+        && lines[4].Contains("[button #5] Abrir"),
+        "FormatWindow prints header, text, bar, countdown and button");
+
+    Check(ShardUiModel.TryBuildClick(store, 42, 5, out byte[] clickPkt, out string clickErr)
+        && clickErr == null
+        && clickPkt.SequenceEqual(UiWire.PressEvent(42, 5)),
+        "TryBuildClick emits exact 0xBF 0x4E59 press event");
+    Check(!ShardUiModel.TryBuildClick(store, 42, 2, out _, out string notBtnErr) && notBtnErr.Contains("not a Button"),
+        "TryBuildClick rejects non-button widget");
+    Check(!ShardUiModel.TryBuildClick(store, 99, 5, out _, out _), "TryBuildClick rejects closed window");
+
+    // Change updates widget in place.
+    var change = new UiUpdate
+    {
+        Op = UiOp.Change,
+        Window = 42,
+        Changes = new List<UiChange>
+        {
+            new() { Kind = UiChangeKind.Replace, Id = 2, Node = new UiNode { Id = 2, Kind = UiKind.Text, Text = "Atualizado" } },
+        },
+    };
+    Check(store.ApplyUpdate(42, change) && store.Find(42).Tree.Find(2).Text == "Atualizado",
+        "ShardUiStore applies UiOp.Change");
+
+    Check(ShardUiModel.TryBuildClose(store, 42, out byte[] closePkt, out _) && closePkt.SequenceEqual(UiWire.CloseEvent(42)),
+        "TryBuildClose emits exact 0xBF 0x4E59 close event");
+    Check(store.ApplyUpdate(42, new UiUpdate { Op = UiOp.Close, Window = 42 }) && store.All().Count == 0,
+        "ShardUiStore removes window on close");
+}
+
 Console.WriteLine($"dss_tests: {checks} checks passed");

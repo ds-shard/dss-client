@@ -631,6 +631,18 @@ class Client:
         """
         return self.commands.call(line, timeout=timeout)
 
+    def shardui(self, timeout: float = 5.0) -> List[str]:
+        """List open server-driven ShardUi (0xBF 0x4E58) windows and their widget ids."""
+        return self.call("shardui", timeout=timeout)
+
+    def shardui_click(self, window: Serial, widget: int) -> None:
+        """Click a button widget in an open ShardUi window (sends 0xBF 0x4E59)."""
+        self.commands.send(f"shardui-click {serial_of(window)} {int(widget)}")
+
+    def shardui_close(self, window: Serial) -> None:
+        """Close an open ShardUi window (sends 0xBF 0x4E59)."""
+        self.commands.send(f"shardui-close {serial_of(window)}")
+
     def container(self, serial: Serial, timeout: float = 5.0) -> List[Item]:
         """Contents of any container. Your own backpack is free via `backpack` instead."""
         lines = self.call(f"container {serial_of(serial)}", timeout=timeout)
