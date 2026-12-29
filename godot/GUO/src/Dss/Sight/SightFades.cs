@@ -27,7 +27,7 @@ namespace GUO.Dss.Sight
         /// </summary>
         public static bool Keep(Mobile mobile)
         {
-            if (!FieldOfView.Active || ProfileManager.CurrentProfile is not { UseObjectsFading: true })
+            if (!FieldOfView.Active || ProfileManager.CurrentProfile is not { UseObjectsFading: true, TouchReduceMotion: false })
             {
                 return false;
             }
