@@ -1052,4 +1052,51 @@ foreach (Type tests in typeof(DssTests.Ui.PanelTests).Assembly.GetTypes()
 
 DssTests.SightTests.Run(Check);
 
+// HUD opponent frame: selection, status tags, normalized fill, and non-overlapping layout (#95).
+{
+    const uint player = 0x00000001, mobA = 0x00000010, mobB = 0x00000020, item = 0x40000030;
+    Check(OpponentModel.PickSerial(player, mobA, mobB, true, false, false) == mobA, "LastAttack takes priority");
+    Check(OpponentModel.PickSerial(player, player, mobB, true, true, false) == mobB, "never targets self as opponent");
+    Check(OpponentModel.PickSerial(player, 0, mobB, true, true, false) == mobB, "LastTarget mobile shown in war mode");
+    Check(OpponentModel.PickSerial(player, 0, mobB, true, false, true) == mobB, "LastTarget mobile shown while targeting");
+    Check(OpponentModel.PickSerial(player, 0, mobB, true, false, false) == 0, "LastTarget ignored out of combat");
+    Check(OpponentModel.PickSerial(player, 0, item, false, true, true) == 0, "item LastTarget ignored");
+    Check(OpponentModel.ShouldShow(true, false, false, false), "living mobile is shown");
+    Check(!OpponentModel.ShouldShow(false, false, false, false), "missing mobile is hidden");
+    Check(!OpponentModel.ShouldShow(true, true, false, false), "destroyed mobile is hidden");
+    Check(!OpponentModel.ShouldShow(true, false, true, false), "dead mobile is hidden");
+    Check(!OpponentModel.ShouldShow(true, false, false, true), "self is hidden");
+
+    var (fullFill, hasFull) = OpponentModel.LifeFill(25, 25);
+    var (halfFill, hasHalf) = OpponentModel.LifeFill(12, 25);
+    var (noFill, hasNone) = OpponentModel.LifeFill(10, 0);
+    Check(hasFull && MathF.Abs(fullFill - 1f) < 0.001f, "full life fill is 1");
+    Check(hasHalf && halfFill > 0.47f && halfFill < 0.49f, "scaled life fill is normalized without raw numbers");
+    Check(!hasNone && noFill == 0f, "unknown max hits hides meter");
+    Check(OpponentModel.LifeFill(40, 25).Fill == 1f && OpponentModel.LifeFill(-5, 25).Fill == 0f, "life fill clamps to [0, 1]");
+
+    var rPlain = new OpponentReading(mobA, "Orc", Standing.Enemy, 0.5f, true, false, false, false);
+    var rPoison = new OpponentReading(mobA, "Orc", Standing.Enemy, 0.5f, true, true, false, false);
+    var rBoth = new OpponentReading(mobA, "Orc", Standing.Enemy, 0.5f, true, true, true, false);
+    var rInvul = new OpponentReading(mobA, "Lorde", Standing.Invulnerable, 1f, true, true, true, true);
+    Check(rPlain.StatusTag == "", "no raw numbers on opponent meter");
+    Check(rPoison.StatusTag == "Envenenado", "poisoned status tag shown");
+    Check(rBoth.StatusTag == "Veneno · Paralisado", "combined status tag shown");
+    Check(rInvul.StatusTag == "Invulnerável", "invulnerable status tag takes precedence");
+
+    foreach (float scale in new[] { 1f, 2f })
+    {
+        int w = 1920, h = 1080;
+        var opp = OpponentLayout.For(w, h, scale);
+        var orb = OrbLayout.For(w, h, scale);
+        var bar = HotbarLayout.For(w, h, orb.Clear(0, scale), (int) MathF.Round(22 * scale), 1f / scale);
+        int orbTop = h - orb.Bottom - orb.Side;
+        int barW = (int) MathF.Ceiling(HotbarLayout.Wide(bar.Side) * scale);
+        int barH = (int) MathF.Ceiling(HotbarLayout.High(bar.Side) * scale);
+        Check(!opp.Overlaps(orb.Margin, orbTop, orb.Side, orb.Side), $"opponent does not overlap left orb at {scale}x");
+        Check(!opp.Overlaps(w - orb.Margin - orb.Side, orbTop, orb.Side, orb.Side), $"opponent does not overlap right orb at {scale}x");
+        Check(!opp.Overlaps(bar.X, bar.Y, barW, barH), $"opponent does not overlap hotbar at {scale}x");
+    }
+}
+
 Console.WriteLine($"dss_tests: {checks} checks passed");
