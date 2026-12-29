@@ -1093,6 +1093,7 @@ foreach (Type tests in typeof(DssTests.Ui.PanelTests).Assembly.GetTypes()
 }
 
 DssTests.SightTests.Run(Check);
+DssTests.Ui.LayoutPresetTests.Run(Check);
 
 // Refused action feedback near the character: 0x27 text, dedup, max stack, TTL and fade (#96).
 {
