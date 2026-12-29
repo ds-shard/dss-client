@@ -11,42 +11,44 @@ using GUO.Input.Touch;
 namespace GUO.Dss.Ui
 {
     /// <summary>
-    /// The stone arch of the classic paperdoll with the person in it. What is seen on the body is picked on
-    /// the body; what is worn but covered lies on the stone beside it, and the backpack under that. The
-    /// person's name is on the slab.
+    /// The character portrait frame with the person in it (no classic low-res grey stone gump). What is seen on the body is picked on
+    /// the body; what is worn but covered lies in the column beside it, and the backpack under that. The
+    /// person's name is on the plate below.
     /// </summary>
     internal sealed partial class Arch : Control
     {
-        private const ushort Stone = 0x07D0, Pack = 0x0050;
+        private const ushort Pack = 0x0050;
 
-        // Where things are in that picture, in its own pixels.
+        // Where things are in the portrait layout, in art pixels.
         private static readonly Vector2I Whole = new(262, 324), Feet = new(8, 19);
         private static readonly Rect2 Void = new(23, 38, 148, 209), Strip = new(181, 44, 70, 196), Slab = new(18, 262, 206, 44);
 
         private const int Between = 4;
 
         private static readonly Color Dark = new("08060a"), Hole = new("14100c", 0.80f), Shade = new("1a100e");
+        private static readonly Color FrameFill = new("14100c"), FrameEdge = new("6d5a35"), AlcoveEdge = new("5c4a2b", 0.7f), PlateFill = new("1c1610", 0.92f), PlateEdge = new("6d5a35", 0.65f);
 
         private readonly float _scale;
         private readonly Action<EquipLayer> _picks, _uses, _drags;
         private readonly List<ItemCell> _cells = new();
         private readonly Dictionary<EquipLayer, BodySpot> _spots = new();
         private readonly Dictionary<uint, EquipLayer> _layers = new();
-        private readonly Texture2D _stone = Opened(), _glow = Glow();
+        private readonly Texture2D _glow = Glow();
         private readonly PackSpot _pack;
         private Doll _doll;
         private IReadOnlyList<DollPiece> _pieces = Array.Empty<DollPiece>();
         private string _name = "", _title = "";
 
         /// <summary>
-        /// It is drawn as large as goes into <paramref name="room"/>, in art pixels, with every pixel of the stone a
-        /// whole number of pixels of the screen: <paramref name="art"/> of those are one of the pane's.
+        /// Drawn in a clean native frame capped at 1x art pixels (shrinking only when <paramref name="room"/>
+        /// is smaller than <see cref="Whole"/>) so the paperdoll stays crisp and compact.
         /// </summary>
         public Arch(Vector2 room, int art, Action<EquipLayer> picks, Action<EquipLayer> uses, Action<EquipLayer> drags, Action opensPack)
         {
             (_picks, _uses, _drags) = (picks, uses, drags);
-            _scale = Math.Max(1, (int) Math.Min(room.X * art / Whole.X, room.Y * art / Whole.Y)) / (float) art;
-            CustomMinimumSize = (Vector2) Whole * _scale;
+            _ = art;
+            _scale = Math.Min(1f, Math.Min(room.X / Whole.X, room.Y / Whole.Y));
+            CustomMinimumSize = ((Vector2) Whole * _scale).Round();
             SizeFlagsVertical = SizeFlags.ShrinkBegin;
             MouseFilter = MouseFilterEnum.Ignore;
             AddChild(_pack = new PackSpot(opensPack));
@@ -133,14 +135,22 @@ namespace GUO.Dss.Ui
 
         public override void _Draw()
         {
-            DrawRect(Part(Void), Dark);
-            DrawTextureRect(_glow, Part(Void), false);
+            var outer = new Rect2(Vector2.Zero, (Vector2) Whole * _scale);
+            DrawRect(outer, FrameFill);
+            DrawRect(outer, FrameEdge, filled: false, width: 1f);
+
+            Rect2 alcove = Part(Void);
+            DrawRect(alcove, Dark);
+            DrawTextureRect(_glow, alcove, false);
             if (_doll != null)
                 DrawTextureRect(_doll.Picture, new Rect2((Vector2) Feet * _scale, _doll.Picture.GetSize() * _scale), false);
-            if (_stone != null)
-                DrawTextureRect(_stone, new Rect2(Vector2.Zero, (Vector2) Whole * _scale), false);
-            Engrave(_name, GameFont.Display, _title.Length > 0 ? 0.52f : 0.66f, 30);
-            Engrave(_title, GameFont.Text, 0.88f, 16);
+            DrawRect(alcove, AlcoveEdge, filled: false, width: 1f);
+
+            Rect2 slab = Part(Slab);
+            DrawRect(slab, PlateFill);
+            DrawLine(slab.Position, new Vector2(slab.End.X, slab.Position.Y), PlateEdge, 1f);
+            Engrave(_name, GameFont.Display, _title.Length > 0 ? 0.46f : 0.62f, 22);
+            Engrave(_title, GameFont.Text, 0.84f, 14);
         }
 
         /// <summary>Writes a line on the slab, smaller until it goes in.</summary>
@@ -154,19 +164,6 @@ namespace GUO.Dss.Ui
             foreach (Vector2 way in new[] { Vector2.Right, Vector2.Left, Vector2.Down, Vector2.Up, Vector2.One })
                 this.Write(font, at + way, text, HorizontalAlignment.Center, slab.Size.X, size, Shade);
             this.Write(font, at, text, HorizontalAlignment.Center, slab.Size.X, size, UoTheme.Cream);
-        }
-
-        /// <summary>The arch with nothing in it: its black is a part of the picture, and the person stands behind the stone.</summary>
-        private static Texture2D Opened()
-        {
-            if (UoTheme.GumpImage(Stone) is not { } whole || whole.GetSize() != Whole)
-                return UoTheme.GumpTexture(Stone);
-            var open = (Image) whole.Duplicate();
-            for (int y = (int) Void.Position.Y; y < Void.End.Y; y++)
-                for (int x = (int) Void.Position.X; x < Void.End.X; x++)
-                    if (open.GetPixel(x, y) is { R: < 0.06f, G: < 0.06f, B: < 0.06f })
-                        open.SetPixel(x, y, Colors.Transparent);
-            return ImageTexture.CreateFromImage(open);
         }
 
         /// <summary>The light of a torch behind the person.</summary>

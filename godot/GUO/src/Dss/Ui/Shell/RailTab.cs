@@ -11,7 +11,7 @@ namespace GUO.Dss.Ui
     /// <summary>A page's name on the rail of the panel, with its key at the end; the open one is lit.</summary>
     internal sealed partial class RailTab : Button, IReadOut
     {
-        public const int Height = 30;
+        public const int Height = 24;
 
         private static readonly Color Lit = new("e0b050", 0.22f), Over = new("eeeade", 0.10f), Plate = new("eeeade", 0.14f);
 
@@ -53,15 +53,16 @@ namespace GUO.Dss.Ui
 
             Color ink = _open ? UoTheme.Gold : UoTheme.Cream;
             Font font = _open && !PlayerFont.Classic ? GameFont.Bold.Open() : UoTheme.Font;
-            float line = MathF.Round((Size.Y - font.GetHeight(UoTheme.FontSize)) / 2f + font.GetAscent(UoTheme.FontSize));
-            this.Write(font, new Vector2(12, line), _name, HorizontalAlignment.Left, -1, UoTheme.FontSize, ink);
+            const int textSize = 13, capSize = 11, capHeight = 15;
+            float line = MathF.Round((Size.Y - font.GetHeight(textSize)) / 2f + font.GetAscent(textSize));
+            this.Write(font, new Vector2(8, line), _name, HorizontalAlignment.Left, -1, textSize, ink);
             if (_key.Length == 0)
                 return;
-            float wide = MathF.Max(18, UoTheme.Font.GetStringSize(_key, HorizontalAlignment.Left, -1, 14).X + 8);
-            var cap = new Rect2(Size.X - 8 - wide, MathF.Round(Size.Y / 2f) - 9, wide, 18);
+            float wide = MathF.Max(15, UoTheme.Font.GetStringSize(_key, HorizontalAlignment.Left, -1, capSize).X + 6);
+            var cap = new Rect2(Size.X - 6 - wide, MathF.Round((Size.Y - capHeight) / 2f), wide, capHeight);
             DrawRect(cap, Plate);
-            float small = MathF.Round(cap.Position.Y + (18 - UoTheme.Font.GetHeight(14)) / 2f + UoTheme.Font.GetAscent(14));
-            this.Write(UoTheme.Font, new Vector2(cap.Position.X, small), _key, HorizontalAlignment.Center, wide, 14, new Color(UoTheme.Cream, 0.85f));
+            float small = MathF.Round(cap.Position.Y + (capHeight - UoTheme.Font.GetHeight(capSize)) / 2f + UoTheme.Font.GetAscent(capSize));
+            this.Write(UoTheme.Font, new Vector2(cap.Position.X, small), _key, HorizontalAlignment.Center, wide, capSize, new Color(UoTheme.Cream, 0.85f));
         }
     }
 }

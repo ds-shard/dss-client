@@ -171,11 +171,11 @@ namespace GUO.Dss.Ui.Kit
         {
             if (_name == null && _picture == null)
                 return;
-            float scale = Math.Max(1f, MathF.Round(Client.Game?.DpiScale ?? 1f));
+            float scale = Math.Max(0.5f, Client.Game?.DpiScale ?? 1f);
             if (_name != null)
             {
                 Font font = UoTheme.Font;
-                int letters = (int) (UoTheme.FontSize * scale);
+                int letters = Math.Max(1, (int) MathF.Round(UoTheme.FontSize * scale));
                 Vector2 wide = font.GetStringSize(_name, HorizontalAlignment.Left, -1, letters) + new Vector2(12, 4) * scale;
                 var plate = new Rect2((_at - wide / 2f).Round(), wide.Round());
                 DrawRect(plate, new Color("14100bF0"));

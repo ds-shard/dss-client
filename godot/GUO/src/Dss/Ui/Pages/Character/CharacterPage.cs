@@ -18,7 +18,7 @@ using GUO.Input.Touch;
 namespace GUO.Dss.Ui
 {
     /// <summary>
-    /// The character page: the person in the stone arch of the classic paperdoll (<see cref="Arch"/>), and on
+    /// The character page: the person in a clean native portrait frame (<see cref="Arch"/>), and on
     /// the scroll beside it what there is to know of the thing picked there, then the person's numbers and
     /// effects. It takes the place of the player's own classic paperdoll and status windows.
     /// </summary>

@@ -667,6 +667,7 @@ namespace GUO.Dss.Ui
                     settings.ScreenScale = scale;
                     if (Client.Game != null && Math.Abs(Client.Game.ScreenScale - scale) > 0.001f)
                         Client.Game.ScreenScale = scale;
+                    ShardPane.RescaleAll();
                     settings.Save();
                     return;
                 }

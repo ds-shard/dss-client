@@ -33,8 +33,8 @@ namespace GUO.Dss.Focus
     /// </remarks>
     internal sealed partial class WorldFocus : Node
     {
-        /// <summary>How far Tab reaches, and how near a thing must be to come into focus by itself, in tiles.</summary>
-        private const int Around = 14, Beside = 2;
+        /// <summary>How far Tab reaches, and how near a thing must be to show interaction on hover or proximity (1–3 tiles).</summary>
+        private const int Around = 14, Beside = 3;
 
         /// <summary>
         /// How old an answer may be, in milliseconds: of the thing in focus, and of one the shard had
@@ -222,7 +222,10 @@ namespace GUO.Dss.Focus
                 TextObject { Owner: Entity speaker } => speaker,
                 _ => null,
             };
-            return over is { IsDestroyed: false } && over != world.Player && (over is Mobile || over is Item item && !IsScenery(item)) ? over : null;
+            return over is { IsDestroyed: false }
+                && over != world.Player
+                && over.Distance <= Beside
+                && (over is Mobile || over is Item item && !IsScenery(item)) ? over : null;
         }
 
         /// <summary>A thing the shard was asked about and offers nothing for.</summary>
