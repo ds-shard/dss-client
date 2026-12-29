@@ -1,0 +1,63 @@
+# Gathering and crafting: pickaxe, ore, forge smelting and smithing hammer near Brom (#37).
+name = "mining_smithing"
+tags = ["crafting"]
+rfcs = ["RFC-0021", "RFC-0033"]
+paths = [
+    "testers/rafdonia/explorer.py",
+    "testers/crafting/mining_smithing/",
+]
+timeout = 180
+
+[[clients]]
+account = "smith"
+password = "smith"
+character = "Smith"
+
+[shard]
+config = '''
+rafdonia_seed = 20
+
+[[item_types]]
+type = "TestPickaxe"
+name = "pickaxe"
+graphic = 0x0E86
+weight = 1
+
+[[item_types]]
+type = "TestHammer"
+name = "smith's hammer"
+graphic = 0x13E3
+weight = 1
+
+[[item_types]]
+type = "TestOre"
+name = "iron ore"
+graphic = 0x19B9
+weight = 1
+
+[[item_types]]
+type = "TestIngots"
+name = "iron ingots"
+graphic = 0x1BF2
+weight = 1
+
+[[items]]
+type = "TestPickaxe"
+x = 3580
+y = 2060
+
+[[items]]
+type = "TestHammer"
+x = 3581
+y = 2060
+
+[[items]]
+type = "TestOre"
+x = 3580
+y = 2061
+
+[[items]]
+type = "TestIngots"
+x = 3581
+y = 2061
+'''
