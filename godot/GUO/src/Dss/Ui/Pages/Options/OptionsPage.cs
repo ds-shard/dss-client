@@ -201,7 +201,7 @@ namespace GUO.Dss.Ui
         private VBoxContainer BuildGeneral()
         {
             VBoxContainer box = Parts.Column(8);
-            foreach (OptionGroup group in new[] { OptionGroup.Display, OptionGroup.Audio, OptionGroup.Gameplay })
+            foreach (OptionGroup group in new[] { OptionGroup.Display, OptionGroup.Audio, OptionGroup.Gameplay, OptionGroup.Uohd })
             {
                 VBoxContainer section = Parts.Column(4);
                 section.AddChild(Parts.Heading(OptionsModel.GroupName(group)));
@@ -405,6 +405,18 @@ namespace GUO.Dss.Ui
             }
 
             _model.SetBool(OptionId.ShowOpponentFrame, GUO.Dss.Hud.OpponentView.Enabled);
+            _model.UohdAvailable = GUO.Renderer.Uohd.WorldView.Available;
+            if (profile != null)
+            {
+                _model.SetBool(OptionId.UohdSubTileMovement, profile.UohdSubTileMovement);
+                _model.SetBool(OptionId.UohdRelativeArrows, profile.UohdRelativeArrows);
+                _model.SetBool(OptionId.UohdWorldModels, profile.UohdWorldModels);
+                _model.SetBool(OptionId.UohdProps, profile.UohdProps);
+                _model.SetBool(OptionId.UohdMobileModels, profile.UohdMobileModels);
+                _model.SetBool(OptionId.UohdLighting, profile.UohdLighting);
+                _model.SetBool(OptionId.RoomAwareRoofPeeling, profile.RoomAwareRoofPeeling);
+                _model.SetBool(OptionId.UohdFollowHeading, profile.UohdFollowHeading);
+            }
             _model.Keys = GameKeys.Map;
         }
 
@@ -446,7 +458,7 @@ namespace GUO.Dss.Ui
         private void FillOptions(IReadOnlyList<OptionDef> matched)
         {
             var visibleIds = new HashSet<OptionId>(matched.Select(d => d.Id));
-            foreach (OptionGroup group in new[] { OptionGroup.Display, OptionGroup.Audio, OptionGroup.Gameplay })
+            foreach (OptionGroup group in new[] { OptionGroup.Display, OptionGroup.Audio, OptionGroup.Gameplay, OptionGroup.Uohd })
             {
                 bool anyInGroup = false;
                 foreach (OptionDef def in OptionsModel.Definitions.Where(d => d.Group == group))
@@ -636,6 +648,30 @@ namespace GUO.Dss.Ui
                 case OptionId.ShowOpponentFrame:
                     GUO.Dss.Hud.OpponentView.Enabled = value;
                     return;
+                case OptionId.UohdSubTileMovement when profile != null:
+                    profile.UohdSubTileMovement = value;
+                    break;
+                case OptionId.UohdRelativeArrows when profile != null:
+                    profile.UohdRelativeArrows = value;
+                    break;
+                case OptionId.UohdWorldModels when profile != null:
+                    profile.UohdWorldModels = value;
+                    break;
+                case OptionId.UohdProps when profile != null:
+                    profile.UohdProps = value;
+                    break;
+                case OptionId.UohdMobileModels when profile != null:
+                    profile.UohdMobileModels = value;
+                    break;
+                case OptionId.UohdLighting when profile != null:
+                    profile.UohdLighting = value;
+                    break;
+                case OptionId.RoomAwareRoofPeeling when profile != null:
+                    profile.RoomAwareRoofPeeling = value;
+                    break;
+                case OptionId.UohdFollowHeading when profile != null:
+                    profile.UohdFollowHeading = value;
+                    break;
                 default:
                     return;
             }

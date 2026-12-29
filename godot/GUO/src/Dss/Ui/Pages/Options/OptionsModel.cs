@@ -21,6 +21,7 @@ namespace GUO.Dss.Ui
         Display,
         Audio,
         Gameplay,
+        Uohd,
     }
 
     /// <summary>Control style for an option entry.</summary>
@@ -60,6 +61,14 @@ namespace GUO.Dss.Ui
         EnableBlackWhiteEffect,
         SaveJournalToFile,
         ShowOpponentFrame,
+        UohdSubTileMovement,
+        UohdRelativeArrows,
+        UohdWorldModels,
+        UohdProps,
+        UohdMobileModels,
+        UohdLighting,
+        RoomAwareRoofPeeling,
+        UohdFollowHeading,
     }
 
     /// <summary>Tone of the feedback message shown for keybinding changes.</summary>
@@ -176,6 +185,32 @@ namespace GUO.Dss.Ui
             new(OptionId.ShowOpponentFrame, OptionGroup.Gameplay, OptionKind.Toggle,
                 "Quadro do oponente",
                 "Mostra o nome, a reputação e a barra de vida de quem você está enfrentando."),
+
+            // Mundo 3D (UOHD) — exibidas somente quando GUO_UOHD_WORLD está ativo
+            new(OptionId.UohdSubTileMovement, OptionGroup.Uohd, OptionKind.Toggle,
+                "Movimento suave (sub-tile)",
+                "Usa movimento contínuo dentro do tile quando o servidor UOHD permitir."),
+            new(OptionId.UohdRelativeArrows, OptionGroup.Uohd, OptionKind.Toggle,
+                "Setas relativas à câmera",
+                "Faz as teclas de direção acompanharem a rotação atual da câmera 3D."),
+            new(OptionId.UohdWorldModels, OptionGroup.Uohd, OptionKind.Toggle,
+                "Modelos 3D do mundo",
+                "Desenha terreno e estruturas com modelos 3D do modo UOHD."),
+            new(OptionId.UohdProps, OptionGroup.Uohd, OptionKind.Toggle,
+                "Objetos 3D",
+                "Exibe adereços e objetos de cenário em 3D no modo UOHD."),
+            new(OptionId.UohdMobileModels, OptionGroup.Uohd, OptionKind.Toggle,
+                "Personagens e criaturas 3D",
+                "Usa modelos 3D para personagens e criaturas quando disponíveis."),
+            new(OptionId.UohdLighting, OptionGroup.Uohd, OptionKind.Toggle,
+                "Iluminação 3D",
+                "Ativa a iluminação dinâmica do renderizador 3D UOHD."),
+            new(OptionId.RoomAwareRoofPeeling, OptionGroup.Uohd, OptionKind.Toggle,
+                "Recorte de teto por cômodo",
+                "Esconde apenas o teto do cômodo em que o personagem está."),
+            new(OptionId.UohdFollowHeading, OptionGroup.Uohd, OptionKind.Toggle,
+                "Câmera acompanha direção",
+                "Gira a câmera 3D suavemente para acompanhar o rumo do personagem."),
         };
 
         public static readonly (string What, string Key)[] FixedKeys =
@@ -196,6 +231,7 @@ namespace GUO.Dss.Ui
         public bool Searching => !string.IsNullOrWhiteSpace(Search);
 
         public string FontModeText { get; set; } = "Fonte do servidor (padrão)";
+        public bool UohdAvailable { get; set; }
 
         public KeyMap Keys { get; set; } = new();
         public KeyAction PendingKey { get; private set; } = KeyAction.None;
@@ -209,6 +245,7 @@ namespace GUO.Dss.Ui
             OptionGroup.Display => "Tela e fonte",
             OptionGroup.Audio => "Áudio",
             OptionGroup.Gameplay => "Jogo",
+            OptionGroup.Uohd => "Mundo 3D (UOHD)",
             _ => "",
         };
 
@@ -241,13 +278,18 @@ namespace GUO.Dss.Ui
             _ => "",
         };
 
+        /// <summary>Options currently exposed on this client (UOHD controls stay hidden unless enabled).</summary>
+        public IReadOnlyList<OptionDef> AvailableOptions() =>
+            UohdAvailable ? Definitions : Definitions.Where(d => d.Group != OptionGroup.Uohd).ToList();
+
         /// <summary>Options matching the current search text (accent- and case-insensitive).</summary>
         public IReadOnlyList<OptionDef> MatchingOptions()
         {
+            IReadOnlyList<OptionDef> available = AvailableOptions();
             if (!Searching)
-                return Definitions;
+                return available;
             var matched = new List<OptionDef>();
-            foreach (OptionDef def in Definitions)
+            foreach (OptionDef def in available)
             {
                 string haystack = def.Id == OptionId.Font
                     ? $"{GroupName(def.Group)} {def.Name} {def.Description} {FontModeText}"
@@ -376,6 +418,14 @@ namespace GUO.Dss.Ui
             SetBool(OptionId.EnableBlackWhiteEffect, true);
             SetBool(OptionId.SaveJournalToFile, true);
             SetBool(OptionId.ShowOpponentFrame, true);
+            SetBool(OptionId.UohdSubTileMovement, true);
+            SetBool(OptionId.UohdRelativeArrows, true);
+            SetBool(OptionId.UohdWorldModels, true);
+            SetBool(OptionId.UohdProps, true);
+            SetBool(OptionId.UohdMobileModels, true);
+            SetBool(OptionId.UohdLighting, true);
+            SetBool(OptionId.RoomAwareRoofPeeling, false);
+            SetBool(OptionId.UohdFollowHeading, false);
 
             Keys = new KeyMap();
             Keys.Give(KeyAction.Attack, "Z");
