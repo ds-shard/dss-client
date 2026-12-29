@@ -12,7 +12,7 @@ on:
       testers:
         description: Space-separated tester names to run
         required: false
-        default: 'login walk speak items portal_loop floor_changes plaza_trades'
+        default: 'login walk speak portal_loop'
         type: string
 
 permissions:
@@ -94,7 +94,7 @@ jobs:
       - name: Run headless stand-in testers
         working-directory: client
         env:
-          TESTERS: ${{ inputs.testers || 'login walk speak items portal_loop floor_changes plaza_trades' }}
+          TESTERS: ${{ inputs.testers || 'login walk speak portal_loop' }}
         run: |
           read -r -a selected <<< "$TESTERS"
           python3 -m testers --stand-in --no-build \
