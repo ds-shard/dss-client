@@ -110,3 +110,17 @@ gold caption; lit means a gold caption for 140 ms.
 Captions are short, in sentence case, and say what happens: "Save",
 "Move to top screen", "Reset size". Use the client's clilocs where it has the
 word. A string that is not localised yet goes on `unlocalized_strings.md`.
+
+## Readability adjustments (dss-client#136)
+
+- **Button plate (`UoTheme.PlateTexture`).** The marble plate's interior pixels are calmed toward
+  warm parchment (`#e4d9c0`, 62%) while keeping the outer rim intact, so both `Ink` and darkened
+  `Danger` (`#78140c`) captions stay crisp over the plate.
+- **Disabled buttons (`UoTheme.Build`).** Raised plate shade from `0.55` to `0.78` with solid
+  `#4c4438` text so disabled controls remain muted yet legible.
+- **Page titles (`GameFont.Name`).** Uses the cleaner `Title` serif at 22 px with a light parchment
+  shadow instead of blackletter over grey stone.
+- **Scrollbar thumb (`UoTheme.Build`).** Uses `AxisStretchVertical = Tile` so the middle repeats
+  instead of stretching into bands.
+- **Stamina meter.** Darkened from `#8f6a14` to `#5d4309` so `Cream` text reads clearly over
+  "Fôlego".
