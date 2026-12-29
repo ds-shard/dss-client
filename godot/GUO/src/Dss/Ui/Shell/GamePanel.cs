@@ -22,12 +22,12 @@ namespace GUO.Dss.Ui
     /// </summary>
     internal sealed partial class GamePanel : ShardPane
     {
-        private const int Wide = 1120, High = 664, RailWidth = 158, Margin = 16, Apart = 6;
+        private const int Wide = PanelSizeModel.FullWide, High = PanelSizeModel.FullHigh, RailWidth = 158, Margin = 16, Apart = 6;
 
         /// <summary>How often a page reads the world, in seconds: the client tells nobody when something changes in it.</summary>
         private const double ReadEvery = 0.25;
 
-        private const string PageKept = "painel.pagina", XKept = "painel.x", YKept = "painel.y";
+        private const string PageKept = "painel.pagina", XKept = "painel.x", YKept = "painel.y", CompactKept = "painel.compacto";
 
         private static bool? _on;
 
@@ -52,7 +52,8 @@ namespace GUO.Dss.Ui
 
         private PanelPage _page;
         private Label _name;
-        private Button _close;
+        private Button _close, _compactBtn;
+        private bool _compact;
         private Control _bodies, _heads, _marks, _side, _all;
         private PanelContainer _sheet;
         private StyleBox _book;
@@ -145,6 +146,22 @@ namespace GUO.Dss.Ui
             return true;
         }
 
+        /// <summary>Ctrl+M: toggles between the full panel and its compact form (issue #135).</summary>
+        public static bool ToggleCompact()
+        {
+            if (!On && Staged == null)
+                return false;
+            bool next = Remembered.Get(CompactKept, 0) == 0;
+            Remembered.Set(CompactKept, next ? 1 : 0);
+            if (Current is { } open)
+            {
+                PageId id = open._page.Id;
+                open.Remove();
+                Open(id);
+            }
+            return true;
+        }
+
         /// <summary>Ctrl+F: the search of the open page. False when there is none.</summary>
         public static bool Look()
         {
@@ -168,11 +185,15 @@ namespace GUO.Dss.Ui
 
         // --- the pane ------------------------------------------------------------------------------------
 
-        protected override IEnumerable<Control> Controls => _page.Controls.Where(control => control != null).Concat(_rail).Append(_close);
+        protected override IEnumerable<Control> Controls => _page.Controls
+            .Where(control => control != null)
+            .Concat(_compact ? Enumerable.Empty<Control>() : _rail.Cast<Control>())
+            .Append(_compactBtn)
+            .Append(_close);
 
         /// <summary>The rail, the page, its bookmarks and what stands between them are things of their own: around them is the world.</summary>
         protected override bool Covers(Vector2 at) =>
-            new[] { _side, _sheet, _built[_page.Id].Beside, _built[_page.Id].Marks }.Any(part => part?.GetGlobalRect().HasPoint(at) == true);
+            new[] { _side.Visible ? _side : null, _sheet, _built[_page.Id].Beside, _built[_page.Id].Marks }.Any(part => part?.GetGlobalRect().HasPoint(at) == true);
 
         /// <summary>In the page, and not on the rail or on the button that closes it all.</summary>
         public override Control Start => _page.Start ?? Spots.FirstOrDefault(spot => _page.Controls.Contains(spot));
@@ -191,11 +212,11 @@ namespace GUO.Dss.Ui
 
         public override void Stood(Control on)
         {
-            if (on is not RailTab && on != _close)
+            if (on is not RailTab && on != _close && on != _compactBtn)
                 _page.Stood(on);
         }
 
-        protected override bool RightClicked(Control on) => on is not RailTab && on != _close && _page.RightClicked(on);
+        protected override bool RightClicked(Control on) => on is not RailTab && on != _close && on != _compactBtn && _page.RightClicked(on);
 
         protected override bool Dropped(Control on) => _page.Dropped(on);
 
@@ -259,8 +280,10 @@ namespace GUO.Dss.Ui
 
             VBoxContainer page = Parts.Column(6);
             HBoxContainer head = Parts.Row(10);
+            _compact = Remembered.Get(CompactKept, 0) != 0;
             head.AddChild(_name = GameFont.Name(""));
             head.AddChild(_heads = Parts.Row(0));
+            head.AddChild(_compactBtn = Parts.Press(_compact ? "Expandir" : "Compacto", () => ToggleCompact(), 78));
             head.AddChild(_close = Parts.Press("Fechar", Remove, 70));
             page.AddChild(head);
             page.AddChild(_bodies = new MarginContainer
@@ -282,9 +305,13 @@ namespace GUO.Dss.Ui
             card.AddChild(all);
 
             Vector2 room = Screen * ClientToArt;
-            var size = new Vector2I(Math.Min(Wide, (int) room.X - Margin), Math.Min(High, (int) room.Y - Margin));
+            int targetWide = _compact ? PanelSizeModel.CompactWide : Wide;
+            int targetHigh = _compact ? PanelSizeModel.CompactHigh : High;
+            _side.Visible = !_compact;
+            float railRoom = _compact ? 0 : RailWidth + Apart;
+            var size = new Vector2I(Math.Min(targetWide, (int) room.X - Margin), Math.Min(targetHigh, (int) room.Y - Margin));
             card.Size = size;
-            _room = new Vector2(size.X - RailWidth - 2 * Apart, size.Y);
+            _room = new Vector2(size.X - railRoom - Apart, size.Y);
             Turn(id);
             Compat.Point middle = Centred(size);
             Show(card, size, new Compat.Point(Remembered.Get(XKept, middle.X), Remembered.Get(YKept, middle.Y)));
@@ -375,6 +402,7 @@ namespace GUO.Dss.Ui
             _hints.Visible = hints.Count > 0;
             Parts.Clear(_always);
             _always.AddChild(Parts.Hint("Ctrl+Tab", "Próxima", UoTheme.Cream));
+            _always.AddChild(Parts.Hint("Ctrl+M", _compact ? "Expandir" : "Compacto", UoTheme.Cream));
             _always.AddChild(Parts.Hint("Esc", leaves, UoTheme.Cream));
         }
     }

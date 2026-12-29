@@ -197,6 +197,7 @@ namespace GUO.Dss.Keys
             {
                 Key.Tab => GamePanel.Step(key.ShiftPressed ? -1 : 1),
                 Key.F => GamePanel.Look(),
+                Key.M => GamePanel.ToggleCompact(),
                 Key.K => PaletteWindow.Toggle(),
                 _ => false,
             };

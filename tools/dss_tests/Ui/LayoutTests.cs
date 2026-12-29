@@ -99,5 +99,10 @@ internal static class LayoutTests
         check(WalkModel.Nearest(grid, 1, 1, 0) == 0 && WalkModel.Nearest(grid, 1, 0, 1) == 2 && WalkModel.Nearest(grid, 1, 0, -1) == WalkModel.Stays,
             "an arrow goes to the nearest that way, or nowhere");
         check(WalkModel.Nearest(new[] { Box.Of(0, 0, 10, 10), Box.Of(100, 20, 10, 10), Box.Of(0, 60, 10, 10) }, 0, 0, 1) == 2, "what is straight ahead comes before what is off to the side");
+
+        check(PanelSizeModel.CompactWide < PanelSizeModel.FullWide && PanelSizeModel.CompactHigh < PanelSizeModel.FullHigh,
+            "compact panel is strictly smaller than full panel");
+        check(PanelSizeModel.Coverage(PanelSizeModel.CompactWide, PanelSizeModel.CompactHigh, 2, 1920, 1080) <= 0.60,
+            "compact panel covers at most 60% of 1920x1080 at scale 2");
     }
 }
