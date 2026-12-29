@@ -59,6 +59,7 @@ namespace GUO.Dss.Ui
         HoldShiftForContext,
         EnableBlackWhiteEffect,
         SaveJournalToFile,
+        ShowOpponentFrame,
     }
 
     /// <summary>Tone of the feedback message shown for keybinding changes.</summary>
@@ -172,6 +173,9 @@ namespace GUO.Dss.Ui
             new(OptionId.SaveJournalToFile, OptionGroup.Gameplay, OptionKind.Toggle,
                 "Salvar diário em arquivo",
                 "Grava o histórico do diário em um arquivo local no computador."),
+            new(OptionId.ShowOpponentFrame, OptionGroup.Gameplay, OptionKind.Toggle,
+                "Quadro do oponente",
+                "Mostra o nome, a reputação e a barra de vida de quem você está enfrentando."),
         };
 
         public static readonly (string What, string Key)[] FixedKeys =
@@ -371,6 +375,7 @@ namespace GUO.Dss.Ui
             SetBool(OptionId.HoldShiftForContext, false);
             SetBool(OptionId.EnableBlackWhiteEffect, true);
             SetBool(OptionId.SaveJournalToFile, true);
+            SetBool(OptionId.ShowOpponentFrame, true);
 
             Keys = new KeyMap();
             Keys.Give(KeyAction.Attack, "Z");

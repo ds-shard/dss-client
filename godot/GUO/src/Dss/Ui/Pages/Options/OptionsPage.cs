@@ -404,6 +404,7 @@ namespace GUO.Dss.Ui
                 _model.SetBool(OptionId.SaveJournalToFile, profile.SaveJournalToFile);
             }
 
+            _model.SetBool(OptionId.ShowOpponentFrame, GUO.Dss.Hud.OpponentView.Enabled);
             _model.Keys = GameKeys.Map;
         }
 
@@ -632,6 +633,9 @@ namespace GUO.Dss.Ui
                 case OptionId.SaveJournalToFile when profile != null:
                     profile.SaveJournalToFile = value;
                     break;
+                case OptionId.ShowOpponentFrame:
+                    GUO.Dss.Hud.OpponentView.Enabled = value;
+                    return;
                 default:
                     return;
             }
