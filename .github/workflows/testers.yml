@@ -87,8 +87,7 @@ jobs:
       - name: Build client and import Godot resources
         working-directory: client
         run: |
-          dotnet build godot/GUO/GUO.csproj -c Release --nologo
-          dotnet build cli/Dss.Cli.csproj --nologo
+          dotnet build godot/GUO/GUO.csproj --nologo
           . launchers/_shared/common.sh
           "$GODOT_EXE" --headless --path godot/GUO --import
 
