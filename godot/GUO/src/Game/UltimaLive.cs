@@ -762,7 +762,7 @@ namespace GUO.Game
 
             public override void Load()
             {
-                if (Client.Game.UO.FileManager.Maps is ULMapLoader)
+                if (ReferenceEquals(Client.Game.UO.FileManager.Maps, this))
                 {
                     return;
                 }
