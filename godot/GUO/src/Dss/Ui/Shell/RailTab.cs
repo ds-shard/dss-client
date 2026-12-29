@@ -17,7 +17,7 @@ namespace GUO.Dss.Ui
 
         private readonly string _name;
         private string _key = "";
-        private bool _open;
+        private bool _open, _out;
 
         public RailTab(PageId id, Action does)
         {
@@ -35,11 +35,12 @@ namespace GUO.Dss.Ui
 
         public string ReadOut => _name;
 
-        public void Fill(string key, bool open)
+        /// <param name="outside">Whether the page has a window of its own: its name is fainter then.</param>
+        public void Fill(string key, bool open, bool outside)
         {
-            if ((key, open) == (_key, _open))
+            if ((key, open, outside) == (_key, _open, _out))
                 return;
-            (_key, _open) = (key, open);
+            (_key, _open, _out) = (key, open, outside);
             QueueRedraw();
         }
 
@@ -51,7 +52,7 @@ namespace GUO.Dss.Ui
             if (_open)
                 DrawRect(new Rect2(0, 0, 3, Size.Y), UoTheme.Gold);
 
-            Color ink = _open ? UoTheme.Gold : UoTheme.Cream;
+            Color ink = _open ? UoTheme.Gold : new Color(UoTheme.Cream, _out ? 0.6f : 1f);
             Font font = _open && !PlayerFont.Classic ? GameFont.Bold.Open() : UoTheme.Font;
             const int textSize = 13, capSize = 11, capHeight = 15;
             float line = MathF.Round((Size.Y - font.GetHeight(textSize)) / 2f + font.GetAscent(textSize));

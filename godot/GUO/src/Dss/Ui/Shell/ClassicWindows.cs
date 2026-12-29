@@ -60,7 +60,7 @@ namespace GUO.Dss.Ui
         {
             if (Client.Game?.UO?.World is not { InGame: true } world)
                 return;
-            GamePanel.Shut(); // it would lie over the window
+            GamePanel.Shut(page.Id); // it would lie over the window
             (_asked, _until) = (page, Godot.Time.GetTicksMsec() + ComesWithin);
             page.OpenClassic(world);
         }

@@ -30,6 +30,14 @@ internal static class LayoutPresetTests
         check(reloaded.TryLoad(json, out string warn) && warn == null && reloaded.Presets.Count == 2,
             "roundtrips saved layouts through JSON cleanly");
 
+        // Pages in windows of their own go along; a layout from before them has none.
+        var apart = new WindowPlacement(PageId.Map, Open: true, 500, 60, 420, 400);
+        store.Save("Janelas", 1920, 1080, town with { Windows = new[] { apart } });
+        check(reloaded.TryLoad(store.ToJson(), out _)
+            && reloaded.Find("Janelas")?.Panel.Windows?.Single() == apart
+            && reloaded.Find("Oficina")?.Panel.Windows == null,
+            "a layout keeps the windows that pages have of their own");
+
         // Damaged JSON falls back to default and reports a warning.
         check(!reloaded.TryLoad("{broken json", out string badWarn)
             && !string.IsNullOrEmpty(badWarn)

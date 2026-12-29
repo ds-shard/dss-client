@@ -38,6 +38,8 @@ namespace GUO.Dss.Ui
             ["quebrada"] = Broken.Open,
         };
 
+        private const string Loose = "solta", Least = "menor", Drill = "janelas";
+
         private readonly string _to;
 
         public Rehearsal(string to) => _to = to;
@@ -60,7 +62,9 @@ namespace GUO.Dss.Ui
         {
             string[] args = OS.GetCmdlineUserArgs();
             string Said(string flag, string otherwise) => args.LastOrDefault(arg => arg.StartsWith(flag, StringComparison.Ordinal))?[flag.Length..] ?? otherwise;
-            IEnumerable<string> every = PanelMap.All.Select(entry => PanelMap.Slug(entry.Id)).Concat(Others.Keys);
+            IEnumerable<string> every = PanelMap.All.Select(entry => PanelMap.Slug(entry.Id)).Concat(Others.Keys)
+                .Append(Drill)
+                .Concat(PanelMap.All.SelectMany(entry => new[] { $"{Loose}-{PanelMap.Slug(entry.Id)}", $"{Least}-{PanelMap.Slug(entry.Id)}" }));
             string[] names = Said("--dss-pages=", "") is { Length: > 0 } some ? some.Split(',') : every.ToArray();
             float[] scales = Said("--dss-scales=", "1,2").Split(',').Select(s => float.Parse(s, CultureInfo.InvariantCulture)).ToArray();
             // The screen that goes with each scale.
@@ -88,8 +92,28 @@ namespace GUO.Dss.Ui
 
         private async Task<bool> Draw(string name, float scale)
         {
+            if (name == Drill)
+            {
+                string at = $"@{scale.ToString(CultureInfo.InvariantCulture)}";
+                List<string> wrong = await WindowDrill.Run(Frame, async called =>
+                {
+                    await Frame();
+                    using Image screen = GetViewport().GetTexture().GetImage();
+                    screen.SavePng($"{_to}/{called}{at}.png");
+                });
+                foreach (string fault in wrong)
+                    GD.PrintErr($"[cards] FAILED: {name}{at}: {fault}");
+                Lettering.Forget();
+                return wrong.Count == 0;
+            }
             ShardPane pane;
-            if (PanelMap.Named(name) is PageId id)
+            // A page in a window of its own, at its first size or at its least.
+            string[] own = name.Split('-', 2);
+            if (own.Length == 2 && own[0] is Loose or Least && PanelMap.Named(own[1]) is PageId single)
+            {
+                pane = GamePanel.Alone(single, least: own[0] == Least);
+            }
+            else if (PanelMap.Named(name) is PageId id)
             {
                 GamePanel.Open(id);
                 pane = ShardPane.Open.First();

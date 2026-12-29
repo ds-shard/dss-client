@@ -72,7 +72,7 @@ namespace GUO.Dss.Ui
 
         public override void OpenClassic(World world) => GameActions.OpenWorldMap(world);
 
-        public override LineEdit Search => _search;
+        public override LineEdit Search => _narrow ? null : _search;
 
         public override IEnumerable<Control> Controls
         {
@@ -135,6 +135,8 @@ namespace GUO.Dss.Ui
             {
                 if (_addingMarker)
                     return _markName;
+                if (_narrow)
+                    return _zoomIn;
                 if (_model.Tab == MapTab.Markers)
                     return (Control) _markerRows.FirstOrDefault(r => r.Visible) ?? _addButton;
                 if (_model.Tab == MapTab.Party)
@@ -152,9 +154,34 @@ namespace GUO.Dss.Ui
 
         public override IEnumerable<(string Key, string Does)> Hints => _addingMarker
             ? new[] { ("Enter", "Salvar marcador"), ("Esc", "Cancelar") }
+            : _narrow ? new[] { ("Home", "Centralizar") }
             : new[] { ("+/-", "Zoom"), ("Shift+Setas", "Mover"), ("Home", "Centralizar") };
 
         // --- building controls --------------------------------------------------------------------------
+
+        /// <summary>From how wide on there is room for the search and the list beside the map.</summary>
+        private const float WideFrom = 580, LabelFrom = 344;
+
+        private bool _narrow;
+        private Control _frame, _side;
+
+        public override void Fit(float wide)
+        {
+            _narrow = wide < WideFrom;
+            _zoomLabel.Visible = wide >= LabelFrom;
+            Divide();
+        }
+
+        /// <summary>A narrow page is all map, or all of the form while a marker is made.</summary>
+        private void Divide()
+        {
+            if (_frame == null)
+                return;
+            _frame.Visible = !_narrow || !_addingMarker;
+            _side.Visible = !_narrow || _addingMarker;
+            _side.SizeFlagsHorizontal = _narrow ? Control.SizeFlags.ExpandFill : Control.SizeFlags.Fill;
+            _tabs.Visible = _search.Visible = _center.Visible = !_narrow;
+        }
 
         public override Control Head()
         {
@@ -199,7 +226,7 @@ namespace GUO.Dss.Ui
             frame.AddThemeStyleboxOverride("panel", UoTheme.Frame(UoTheme.DarkFrame, 4));
             _canvas = new MapCanvas(_model, OnCanvasChanged, OpenAddFormAt);
             frame.AddChild(_canvas);
-            body.AddChild(frame);
+            body.AddChild(_frame = frame);
 
             // Right: tabbed sidebar for markers, party companions and display options.
             VBoxContainer side = Parts.Column(6);
@@ -217,7 +244,7 @@ namespace GUO.Dss.Ui
             side.AddChild(_markersPane = BuildMarkersPane());
             side.AddChild(_partyPane = BuildPartyPane());
             side.AddChild(_optionsPane = BuildOptionsPane());
-            body.AddChild(side);
+            body.AddChild(_side = side);
             return body;
         }
 
@@ -415,6 +442,7 @@ namespace GUO.Dss.Ui
 
             Texture2D texture = _model.IsSample ? _surface.SampleTexture() : _surface.Texture;
             _canvas.Present(texture, !_model.IsSample && _surface.IsLoading);
+            Divide();
         }
 
         // --- input & navigation -------------------------------------------------------------------------
@@ -496,6 +524,7 @@ namespace GUO.Dss.Ui
         public override void Closed()
         {
             _addingMarker = false;
+            _frame = _side = null;
             Client.Game?.UO?.World?.WMapManager.SetEnable(false);
         }
 

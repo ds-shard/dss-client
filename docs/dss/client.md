@@ -320,6 +320,14 @@ a step and in the end shuts it; the foot of a page says which keys do something 
 of it works with the mouse alone and with the keyboard alone. Ctrl+F goes to the search of a page that
 has one.
 
+Any page can have a window of its own, to stand beside the others: press the button with the arrow beside
+"Fechar", or drag the page's name out of the menu. The map has one from the start, so M does not close the
+page you are on. The same button, or dropping the window on the menu, puts the page back into the panel.
+Windows stick to each other and to the edges of the screen when they come near. Drag one with Shift held
+and all that stick to it go along. The lower right corner makes a window larger or smaller. Where each was
+and how large is kept for the next time, and goes into the layouts you save in the options. A page's key
+opens and closes its window, and Esc closes the one in front.
+
 A page that is still to be made says so, and has a button for the window you know; until then its key
 opens that window too. A page that is done opens in place of the client's window, whoever asks for it.
 What each does is in [`ui/`](ui/README.md).

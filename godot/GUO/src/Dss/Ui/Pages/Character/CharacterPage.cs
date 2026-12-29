@@ -114,6 +114,8 @@ namespace GUO.Dss.Ui
             return head;
         }
 
+        public override int SheetWidth => 336;
+
         public override Control Beside(Vector2 room, int scale) => _arch = new Arch(room, scale, OnPicked, OnUsed, OnDragged, OpenBag);
 
         public override Control Build()
