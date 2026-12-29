@@ -43,16 +43,17 @@ file that no longer differs. Keep each change as small as a hook into our own co
 | `godot/GUO/src/Game/UI/Gumps/TopBarGump.cs` | A button "Painel" that opens our panel (`Dss/Ui/Shell/GamePanel`, #69); Portuguese labels for the UOHD-only buttons ("Câmera", "Gestos", "Barco", #116) |
 | `godot/GUO/src/Game/UI/Gumps/TradingGump.cs` | Exposes the other trader's name to the agent (#4) |
 | `godot/GUO/src/Game/UI/Gumps/ShopGump.cs` | Exposes the wares it was given to our shop window (`Dss/Ui/Windows/Shop/`, #78) |
-| `godot/GUO/src/Game/UI/Gumps/SystemChatControl.cs` | `/loot` tells the shard, as the party window does (#41); messages start to the right of the life orb (`Dss/Hud/OrbHud`, #35) |
+| `godot/GUO/src/Game/UI/Gumps/SystemChatControl.cs` | `/loot` tells the shard, as the party window does (#41); messages start to the right of the life orb (`Dss/Hud/OrbHud`, #35); its lines have a font and a size of their own (`Dss/Text/WorldText`) |
 | `godot/GUO/src/UI/Authoring/AuthoredGumpView.cs` | A `resizepic`'s nine pieces in the order the client data has them; GUO tiled the bottom right corner over the middle (#33) |
 | `godot/GUO/src/Game/World.cs` | A logout switches the party's loot choice off, as the shard does (#41); one line in `Update` that takes away who has faded out of sight (`Dss/Sight/SightFades`, dss RFC-0066) |
 | `godot/GUO/src/Network/OutgoingPackets.cs` | Gump replies with no switches or text entries send zero counts instead of crashing (#4) |
 | `godot/GUO/src/Automation/McpHost.cs` | Lists and dispatches the `dss_command` MCP tool (`Dss/Mcp/AgentCommandTool`, #6); `guo_ui` tells the words of a control that draws them itself (`Dss/Ui/Kit/IReadOut`, #69) |
 | `godot/GUO/src/Game/GameObjects/Views/MobileView.cs` | Draws, bounds and picks a mobile at its body scale, around the feet, through the helpers in `Dss/Body/Mobile.BodyScale.cs` (#20); who is faint, going out of sight or coming into it, casts no shadow (`Dss/Sight/SightFades`, dss RFC-0066) |
-| `godot/GUO/src/Game/GameObjects/EntityTextContainer.cs` | Shifts overhead damage above a mobile's scaled head through `Dss/Body/Mobile.BodyScale.cs` (#27) |
+| `godot/GUO/src/Game/Managers/MessageManager.cs` | Text over the world has a font and a size of its own (`Dss/Text/WorldText`) |
+| `godot/GUO/src/Game/GameObjects/EntityTextContainer.cs` | Shifts overhead damage above a mobile's scaled head through `Dss/Body/Mobile.BodyScale.cs` (#27); its numbers are written by `Dss/Text/WorldText` |
 | `godot/GUO/src/Game/GameObjects/Mobile.cs` | Shifts overhead speech above a mobile's scaled head through `Dss/Body/Mobile.BodyScale.cs` (#27) |
 | `godot/GUO/src/Game/Managers/HealthLinesManager.cs` | Scales overhead health percentage and target brackets around a mobile's feet through `Dss/Body/Mobile.BodyScale.cs` (#27) |
-| `godot/GUO/src/Game/UI/Gumps/NameOverheadGump.cs` | Shifts overhead name plates above a mobile's scaled head through `Dss/Body/Mobile.BodyScale.cs` (#27) |
+| `godot/GUO/src/Game/UI/Gumps/NameOverheadGump.cs` | Shifts overhead name plates above a mobile's scaled head through `Dss/Body/Mobile.BodyScale.cs` (#27); their font is that of `Dss/Text/WorldText` |
 | `godot/GUO/src/Render/PostFx/PostFxStack.cs` | Runs the shard's grey pass from `Dss/Miasma/` after the player's look, when the server asks (#21) |
 | `godot/GUO/src/Render/UltimaBatcher2D.cs` | An optional `scale` on `DrawShadow` and `DrawCharacterSitted`, as `Draw` has (#20) |
 | `godot/GUO/src/Render/shaders/uo_hue_core.gdshaderinc` | Includes `Dss/Body/sharp_bilinear.gdshaderinc` and skips hueing a sprite it already hued (#20) |
@@ -89,3 +90,4 @@ file that no longer differs. Keep each change as small as a hook into our own co
 | `godot/GUO/src/Game/Occlusion/RoomPeeling.cs` | Asks `BimStructureStore.ShouldCutObject` for authoritative 3D BIM room cutaway before classic heuristics (`Dss/Bim/BimRenderPlanner`, #127 cycle 13) |
 | `godot/GUO/src/Game/Scenes/GameScene.cs` | Initializes and renders the BIM-lite pass via `GameScene.BimStructures.cs` (`Dss/Bim/BimRenderPlanner`, #127 cycle 13); one line that darkens what the player does not see over the drawn world (`Dss/Sight/FieldOfView`, dss RFC-0066) |
 | `godot/GUO/src/Game/Scenes/GameSceneDrawingSorting.cs` | One line that draws who goes out of sight as faint as it has become (`Dss/Sight/SightFades`, dss RFC-0066) |
+| `tools/privacy_scan/allow.txt` | The address in the copyright notice of a font of ours, which its license asks to keep |

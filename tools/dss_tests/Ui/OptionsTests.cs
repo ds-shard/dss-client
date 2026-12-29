@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using GUO.Dss.Keys;
+using GUO.Dss.Text;
 using GUO.Dss.Ui;
 
 namespace DssTests.Ui;
@@ -43,6 +44,19 @@ internal static class OptionsTests
         check(model.GetInt(OptionId.SoundVolume) == 0, "sound volume clamps at 0");
         model.SetInt(OptionId.MusicVolume, 150);
         check(model.GetInt(OptionId.MusicVolume) == 100, "music volume clamps at 100");
+
+        // Speech and the chat each have three sizes, told by name.
+        model.SetInt(OptionId.SpeechSize, 9);
+        model.SetInt(OptionId.ChatSize, -1);
+        check(model.FormatValue(OptionsModel.Def(OptionId.SpeechSize)) == "Grande"
+            && model.FormatValue(OptionsModel.Def(OptionId.ChatSize)) == "Pequeno",
+            "the sizes of speech and chat clamp and are told by name");
+        int[] sizes = { TextSize.Small, TextSize.Medium, TextSize.Large };
+        check(sizes.Select(TextSize.Speech).SequenceEqual(sizes.Select(TextSize.Speech).Order())
+            && sizes.Select(TextSize.Chat).SequenceEqual(sizes.Select(TextSize.Chat).Order())
+            && sizes.Select(TextSize.Page).Distinct().Count() == 3
+            && TextSize.Known(7) == TextSize.Large && TextSize.Speech(-3) == TextSize.Speech(TextSize.Small),
+            "a larger size is larger, and one nobody knows is the nearest");
 
         model.FontModeText = "Clássica (arquivos do jogo)";
         check(model.FormatValue(OptionsModel.Def(OptionId.Font)) == "Clássica (arquivos do jogo)",

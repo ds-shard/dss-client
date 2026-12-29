@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using GUO.Dss.Keys;
+using GUO.Dss.Text;
 using GUO.Dss.Ui.Kit;
 
 namespace GUO.Dss.Ui
@@ -40,6 +41,8 @@ namespace GUO.Dss.Ui
     {
         UiScale,
         Font,
+        SpeechSize,
+        ChatSize,
         Fps,
         ReduceFpsWhenInactive,
         ReduceMotion,
@@ -93,7 +96,8 @@ namespace GUO.Dss.Ui
         int Max = 100,
         int Step = 1,
         int ButtonStep = 10,
-        string Suffix = "");
+        string Suffix = "",
+        string[] Steps = null);
 
     /// <summary>
     /// What the options and keys page shows and decides, without Godot or the world, so
@@ -117,6 +121,14 @@ namespace GUO.Dss.Ui
             new(OptionId.Font, OptionGroup.Display, OptionKind.ReadOnly,
                 "Fonte do texto",
                 "Fonte usada nas janelas do jogo (pode ser escolhida nas opções de inicialização)."),
+            new(OptionId.SpeechSize, OptionGroup.Display, OptionKind.Slider,
+                "Tamanho das falas",
+                "Letras do que se diz sobre as cabeças. Vale para a próxima fala.",
+                TextSize.Small, TextSize.Large, ButtonStep: 1, Steps: TextSize.Called),
+            new(OptionId.ChatSize, OptionGroup.Display, OptionKind.Slider,
+                "Tamanho do chat",
+                "Letras das mensagens no canto da tela e no Diário.",
+                TextSize.Small, TextSize.Large, ButtonStep: 1, Steps: TextSize.Called),
             new(OptionId.Fps, OptionGroup.Display, OptionKind.Slider,
                 "Limite de FPS",
                 "Taxa máxima de quadros desenhados por segundo.",
@@ -281,6 +293,7 @@ namespace GUO.Dss.Ui
 
         public string FormatValue(OptionDef def) => def.Kind switch
         {
+            OptionKind.Slider when def.Steps != null => def.Steps[GetInt(def.Id) - def.Min],
             OptionKind.Slider => $"{GetInt(def.Id)}{def.Suffix}",
             OptionKind.ReadOnly when def.Id == OptionId.Font => FontModeText,
             _ => "",
@@ -402,6 +415,8 @@ namespace GUO.Dss.Ui
         public void Sample()
         {
             SetInt(OptionId.UiScale, 125);
+            SetInt(OptionId.SpeechSize, TextSize.Medium);
+            SetInt(OptionId.ChatSize, TextSize.Large);
             SetInt(OptionId.Fps, 60);
             SetBool(OptionId.ReduceFpsWhenInactive, true);
             FontModeText = "Fonte do servidor (padrão)";

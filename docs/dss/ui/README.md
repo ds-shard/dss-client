@@ -68,7 +68,8 @@ The marble plate of a button has a calm middle, for its stains swallow the lette
 writes in `Ink`, or in `Muted` for what matters less, and headings are red (`Guise.Rubric`), as in a manuscript.
 Over black it is `Cream`, and `Gold` for what is lit.
 Letters come from `GameFont`: `Name` for the name of a window, `Heading` over a part, running text for the
-rest, `Bold` to stress. Words are Brazilian Portuguese, in the source beside what they are about.
+rest, `Bold` to stress. A key and what it does (`Parts.Hint`) is smaller and fainter than the text, as it
+is there for who looks for it. Words are Brazilian Portuguese, in the source beside what they are about.
 
 Look at it at a scale of 2 before anything else: a screen of 1920x1080 has only 960x540 of these pixels.
 
