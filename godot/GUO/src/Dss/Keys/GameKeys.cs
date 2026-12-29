@@ -12,6 +12,7 @@ using GUO.Game.Managers;
 using GUO.Game.UI.Gumps;
 using GUO.Input;
 using GUO.Input.Touch;
+using GUO.Network;
 using GUO.Dss.Focus;
 using GUO.Dss.Hud;
 using GUO.Dss.ShardUi;
@@ -229,6 +230,20 @@ namespace GUO.Dss.Keys
 
             KeyAction action = Map.ActionOf(name, key.ShiftPressed);
             if (action == KeyAction.None)
+                return false;
+            if (key.Keycode == Key.Space && JumpKeyModel.ShouldPassSpaceToJump(
+                    usesUohdProtocol: NetClient.Socket?.PacketsTable?.UsesUohdProtocol == true,
+                    uohdWorldAvailable: GUO.Renderer.Uohd.WorldView.Available,
+                    inGame: world.InGame,
+                    flightActive: world.Player?.Flight.Active == true,
+                    isTargeting: world.TargetManager.IsTargeting,
+                    isModalOpen: UIManager.IsModalOpen,
+                    chatActive: chat.IsActive,
+                    typingInWindow: TypesInWindow(chat),
+                    hasModifiers: key.CtrlPressed || key.AltPressed || key.MetaPressed || key.ShiftPressed,
+                    hasMacro: HasMacro(world, key),
+                    windowKeysActive: WindowKeys.Active,
+                    mappedAction: action))
                 return false;
             if (ArrowOf(action) is Key to)
             {
