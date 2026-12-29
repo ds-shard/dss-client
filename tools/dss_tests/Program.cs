@@ -941,6 +941,15 @@ foreach (Type tests in typeof(DssTests.Ui.PanelTests).Assembly.GetTypes()
     GUO.Dss.Bim.BimRenderPlanner.BuildFrame(
         store, 1, 1001, 1001, 0, 990, 990, 1020, 1020, draws, overlays);
     Check(draws.Count > 0, "BimRenderPlanner emits wall/portal draw commands in viewport");
+    {
+        var zs = new List<int>();
+        GUO.Dss.Bim.BimRenderPlanner.CollectWallCourseZs(10, 2000, zs);
+        Check(zs.SequenceEqual(new[] { 10 }), "2000mm wall emits one course at base Z (#132)");
+        GUO.Dss.Bim.BimRenderPlanner.CollectWallCourseZs(10, 3500, zs);
+        Check(zs.SequenceEqual(new[] { 10, 25 }), "3500mm wall stacks a second course to Z+35 with no gap (#132)");
+        GUO.Dss.Bim.BimRenderPlanner.CollectWallCourseZs(10, 5000, zs);
+        Check(zs.SequenceEqual(new[] { 10, 30, 40 }), "5000mm wall stacks three courses to Z+50 with no gap (#132)");
+    }
     Check(draws.Exists(d => d.IsStair), "BimRenderPlanner emits stair draw commands from StairsSync");
     Check(
         GUO.Dss.Bim.BimRenderPlanner.CalculateTileDepthZ(1002, 1002, 0)

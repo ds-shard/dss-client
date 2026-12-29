@@ -73,8 +73,31 @@ namespace GUO.Dss.Bim
     /// </summary>
     internal static class BimRenderPlanner
     {
+        public const int WallPieceHeightZ = 20;
         private const int DefaultStoreyStepZ = 35; // 3500 mm / 100 mm per UO Z
         private const ushort DamagedWallHue = 0x0386;
+
+        /// <summary>
+        /// Computes the stacked wall-course Z elevations needed to fill <paramref name="heightMm"/>
+        /// starting at <paramref name="baseZ"/> with <see cref="WallPieceHeightZ"/>-tall art pieces
+        /// (100 mm = 1 Z), leaving no vertical gap and never overshooting the storey top (#132).
+        /// </summary>
+        public static void CollectWallCourseZs(int baseZ, uint heightMm, List<int> outZs)
+        {
+            outZs.Clear();
+            outZs.Add(baseZ);
+            int wallHeightZ = Math.Max(WallPieceHeightZ, (int) (heightMm / 100));
+            int topZ = baseZ + wallHeightZ;
+            int lastZ = baseZ;
+            while (lastZ + WallPieceHeightZ < topZ)
+            {
+                int nextZ = Math.Min(lastZ + WallPieceHeightZ, topZ - WallPieceHeightZ);
+                if (nextZ <= lastZ)
+                    break;
+                outZs.Add(nextZ);
+                lastZ = nextZ;
+            }
+        }
 
         /// <summary>
         /// Exact GUO isometric tile depth matching <c>GameObject.CalculateDepthZ() + 0.5f</c> so BIM
@@ -170,6 +193,8 @@ namespace GUO.Dss.Bim
 
                     ushort wallHue = (wall.MaxHp > 0 && wall.Hp < wall.MaxHp) ? DamagedWallHue : (ushort) 0;
                     portalsByWall.TryGetValue(wall.Serial, out List<BimPortal> wallPortals);
+                    var courseZs = new List<int>(4);
+                    CollectWallCourseZs(tileZ, wall.HeightMm, courseZs);
 
                     if (horizontal)
                     {
@@ -184,7 +209,7 @@ namespace GUO.Dss.Bim
                             }
                             int offsetQ = i * BimStructureStore.TileQ;
                             EmitWallOrPortalTile(
-                                structure.Serial, tx, ty, tileZ, offsetQ,
+                                structure.Serial, tx, ty, tileZ, courseZs, offsetQ,
                                 isCorner: i == 0, horizontal: true,
                                 visual, wallHue, wallPortals, drawCommands);
                         }
@@ -202,7 +227,7 @@ namespace GUO.Dss.Bim
                             }
                             int offsetQ = i * BimStructureStore.TileQ;
                             EmitWallOrPortalTile(
-                                structure.Serial, tx, ty, tileZ, offsetQ,
+                                structure.Serial, tx, ty, tileZ, courseZs, offsetQ,
                                 isCorner: i == 0, horizontal: false,
                                 visual, wallHue, wallPortals, drawCommands);
                         }
@@ -294,6 +319,7 @@ namespace GUO.Dss.Bim
             int tx,
             int ty,
             int tileZ,
+            List<int> courseZs,
             int offsetQ,
             bool isCorner,
             bool horizontal,
@@ -302,6 +328,9 @@ namespace GUO.Dss.Bim
             List<BimPortal> wallPortals,
             List<BimDrawCommand> drawCommands)
         {
+            BimJunctionKind junction = isCorner ? BimJunctionKind.L : BimJunctionKind.I;
+            ushort wallGraphic = isCorner ? visual.CornerGraphic : visual.StraightGraphic;
+
             if (wallPortals != null)
             {
                 for (int p = 0; p < wallPortals.Count; p++)
@@ -318,16 +347,27 @@ namespace GUO.Dss.Bim
                                 structureSerial, tx, ty, tileZ, portalGraphic, 0,
                                 visual.AssemblyId, BimJunctionKind.I, isPortal: true, isStair: false));
                         }
+                        // Keep upper lintel courses above the opening up to the next storey (#132).
+                        for (int c = 0; c < courseZs.Count; c++)
+                        {
+                            if (courseZs[c] > tileZ)
+                            {
+                                drawCommands.Add(new BimDrawCommand(
+                                    structureSerial, tx, ty, courseZs[c], wallGraphic, wallHue,
+                                    visual.AssemblyId, junction, isPortal: false, isStair: false));
+                            }
+                        }
                         return;
                     }
                 }
             }
 
-            BimJunctionKind junction = isCorner ? BimJunctionKind.L : BimJunctionKind.I;
-            ushort wallGraphic = isCorner ? visual.CornerGraphic : visual.StraightGraphic;
-            drawCommands.Add(new BimDrawCommand(
-                structureSerial, tx, ty, tileZ, wallGraphic, wallHue,
-                visual.AssemblyId, junction, isPortal: false, isStair: false));
+            for (int c = 0; c < courseZs.Count; c++)
+            {
+                drawCommands.Add(new BimDrawCommand(
+                    structureSerial, tx, ty, courseZs[c], wallGraphic, wallHue,
+                    visual.AssemblyId, junction, isPortal: false, isStair: false));
+            }
         }
     }
 }
