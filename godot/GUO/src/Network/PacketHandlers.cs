@@ -1816,15 +1816,21 @@ namespace GUO.Network
 
             if (code < 5)
             {
+                string message = ServerErrorMessages.GetError(p[0], code);
                 world.MessageManager.HandleMessage(
                     null,
-                    ServerErrorMessages.GetError(p[0], code),
+                    message,
                     string.Empty,
                     0x03b2,
                     MessageType.System,
                     3,
                     TextType.SYSTEM
                 );
+                Dss.Hud.RefusalView.Tell(code, message);
+            }
+            else
+            {
+                Dss.Hud.RefusalView.Tell(code);
             }
         }
 

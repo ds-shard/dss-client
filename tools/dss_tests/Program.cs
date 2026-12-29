@@ -1075,6 +1075,36 @@ foreach (Type tests in typeof(DssTests.Ui.PanelTests).Assembly.GetTypes()
 
 DssTests.SightTests.Run(Check);
 
+// Refused action feedback near the character: 0x27 text, dedup, max stack, TTL and fade (#96).
+{
+    Check(RefusalModel.DenyMoveText(0) == "Você não pode pegar isso.", "code 0 maps to cannot pick up");
+    Check(RefusalModel.DenyMoveText(1) == "Longe demais.", "code 1 maps to too far");
+    Check(RefusalModel.DenyMoveText(2) == "Fora de vista.", "code 2 maps to out of sight");
+    Check(RefusalModel.DenyMoveText(3) == "Pertence a outro.", "code 3 maps to not yours");
+    Check(RefusalModel.DenyMoveText(4) == "Você já está segurando algo.", "code 4 maps to already holding");
+    Check(RefusalModel.DenyMoveText(99) == "Não foi possível mover o item.", "unknown code uses generic Portuguese fallback");
+
+    var feed = new RefusalFeed();
+    Check(!feed.Push("   ", 100), "blank refusal is ignored");
+    Check(feed.Push("Longe demais.", 100) && feed.Entries.Count == 1, "first refusal is queued");
+    Check(!feed.Push("Longe demais.", 500) && feed.Entries.Count == 1, "duplicate inside dedup window is suppressed");
+    Check(feed.Push("Fora de vista.", 600) && feed.Entries.Count == 2, "distinct refusal stacks up to max");
+    Check(feed.Push("Pertence a outro.", 700) && feed.Entries.Count == RefusalModel.MaxEntries && feed.Entries[0].Text == "Fora de vista.",
+        "stack caps at MaxEntries and drops oldest");
+    Check(feed.Push("Longe demais.", 100 + RefusalModel.DedupWindowMs) && feed.Entries.Count == RefusalModel.MaxEntries,
+        "same refusal is accepted again after dedup window");
+
+    var entry = new RefusalEntry("Longe demais.", 1000);
+    Check(RefusalModel.Alpha(entry, 1000) == 1f, "full opacity on appearance");
+    Check(RefusalModel.Alpha(entry, 1000 + RefusalModel.LifetimeMs - RefusalModel.FadeMs) == 1f, "full opacity until fade starts");
+    float mid = RefusalModel.Alpha(entry, 1000 + RefusalModel.LifetimeMs - RefusalModel.FadeMs / 2);
+    Check(mid > 0.45f && mid < 0.55f, "halfway through fade alpha is ~0.5");
+    Check(RefusalModel.Alpha(entry, 1000 + RefusalModel.LifetimeMs) == 0f, "zero opacity at expiry");
+
+    Check(feed.Prune(100 + RefusalModel.DedupWindowMs + RefusalModel.LifetimeMs) && feed.Entries.Count == 0,
+        "prune removes expired refusals");
+}
+
 // HUD opponent frame: selection, status tags, normalized fill, and non-overlapping layout (#95).
 {
     const uint player = 0x00000001, mobA = 0x00000010, mobB = 0x00000020, item = 0x40000030;
