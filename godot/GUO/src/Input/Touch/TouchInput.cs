@@ -300,7 +300,7 @@ namespace GUO.Input.Touch
             if (e is InputEventMouse && e.Device != -1 && !Godot.Input.EmulateTouchFromMouse
                 && InputMode.Current == InputKind.KeyboardMouse) return false;
             // The second screen's fingers come here directly (DualScreen.Deliver).
-            if (Modern.ModernGump.HandleInput(e) || BarEditor.HandleInput(e) || WindowMenu.HandleInput(e))
+            if (Modern.ModernGump.HandleInput(e) || BarEditor.HandleInput(e) || WindowMenu.HandleInput(e) || GUO.Dss.ShardUi.ShardPane.HandleInput(e))
             {
                 return true;
             }
