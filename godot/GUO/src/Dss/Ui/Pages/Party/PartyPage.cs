@@ -21,12 +21,15 @@ namespace GUO.Dss.Ui
     /// </summary>
     internal sealed partial class PartyPage : PanelPage
     {
-        private static readonly Color HitsColour = new("b8483e"), StaminaColour = new("8f6a14"), ManaColour = new("3f6fc4"),
+        private static readonly Color HitsColour = new("b8483e"), StaminaColour = new("5d4309"), ManaColour = new("3f6fc4"),
             PoisonInk = new("245e1e"), WhisperTint = new("e0b050", 0.20f);
 
+        private const ulong ConfirmMs = 3500;
         private readonly PartyModel _model = new();
         private readonly List<PartyCompanion> _buffer = new(PartyModel.MaxMembers);
         private readonly List<CompanionRow> _rows = new(PartyModel.MaxMembers);
+        private uint _confirmKickSerial;
+        private ulong _confirmKickUntil, _confirmDisbandUntil;
 
         private Label _summary, _inviteLabel;
         private Button _invite, _accept, _decline, _leave, _recipient, _send;
@@ -237,14 +240,25 @@ namespace GUO.Dss.Ui
 
             if (inParty)
             {
+                ulong now = Godot.Time.GetTicksMsec();
+                if (_confirmKickSerial != 0 && now >= _confirmKickUntil)
+                    _confirmKickSerial = 0;
+                if (_confirmDisbandUntil != 0 && now >= _confirmDisbandUntil)
+                    _confirmDisbandUntil = 0;
+
                 Parts.Fill(_list, _rows, _model.Members,
                     () => new CompanionRow(StartWhisper, Kick),
-                    (row, member) => row.Fill(member, _model.CanWhisper(member), _model.CanKick(member), _model.WhisperTo == member.Serial));
+                    (row, member) => row.Fill(
+                        member,
+                        _model.CanWhisper(member),
+                        _model.CanKick(member),
+                        _model.WhisperTo == member.Serial,
+                        _confirmKickSerial == member.Serial && now < _confirmKickUntil));
 
                 if (_loot.ButtonPressed != _model.CanLoot)
                     _loot.SetPressedNoSignal(_model.CanLoot);
 
-                string leaveText = _model.LeaveCaption;
+                string leaveText = _model.IsPlayerLeader && _confirmDisbandUntil > now ? "Confirmar?" : _model.LeaveCaption;
                 if (_leave.Text != leaveText)
                     _leave.Text = leaveText;
             }
@@ -258,6 +272,13 @@ namespace GUO.Dss.Ui
 
         public override bool Back()
         {
+            if (_confirmKickSerial != 0 || _confirmDisbandUntil != 0)
+            {
+                _confirmKickSerial = 0;
+                _confirmDisbandUntil = 0;
+                Fill();
+                return true;
+            }
             if (_model.WhisperTo != 0)
             {
                 _model.ClearWhisper();
@@ -275,6 +296,8 @@ namespace GUO.Dss.Ui
         public override void Closed()
         {
             _rows.Clear();
+            _confirmKickSerial = 0;
+            _confirmDisbandUntil = 0;
             _summary = _inviteLabel = null;
             _invite = _accept = _decline = _leave = _recipient = _send = null;
             _loot = null;
@@ -329,6 +352,18 @@ namespace GUO.Dss.Ui
         {
             if (!_model.CanLeave || Client.Game?.UO?.World is not { InGame: true } world || world.Party.Leader == 0)
                 return;
+            if (_model.IsPlayerLeader)
+            {
+                ulong now = Godot.Time.GetTicksMsec();
+                if (now >= _confirmDisbandUntil)
+                {
+                    _confirmDisbandUntil = now + ConfirmMs;
+                    _confirmKickSerial = 0;
+                    Fill();
+                    return;
+                }
+                _confirmDisbandUntil = 0;
+            }
             GameActions.RequestPartyQuit(world.Player);
         }
 
@@ -336,6 +371,16 @@ namespace GUO.Dss.Ui
         {
             if (serial == 0 || !_model.IsPlayerLeader || Client.Game?.UO?.World is not { InGame: true } world || world.Party.Leader == 0)
                 return;
+            ulong now = Godot.Time.GetTicksMsec();
+            if (_confirmKickSerial != serial || now >= _confirmKickUntil)
+            {
+                _confirmKickSerial = serial;
+                _confirmKickUntil = now + ConfirmMs;
+                _confirmDisbandUntil = 0;
+                Fill();
+                return;
+            }
+            _confirmKickSerial = 0;
             GameActions.RequestPartyRemoveMember(serial);
         }
 
@@ -391,7 +436,7 @@ namespace GUO.Dss.Ui
 
             private uint _serial;
             private PartyCompanion _last;
-            private bool _hasLast, _lastCanWhisper, _lastCanKick, _lastWhispering;
+            private bool _hasLast, _lastCanWhisper, _lastCanKick, _lastWhispering, _lastConfirming;
 
             public Button Tell { get; }
             public Button Kick { get; }
@@ -442,15 +487,17 @@ namespace GUO.Dss.Ui
                 box.AddChild(rule);
             }
 
-            public void Fill(PartyCompanion member, bool canWhisper, bool canKick, bool whispering)
+            public void Fill(PartyCompanion member, bool canWhisper, bool canKick, bool whispering, bool confirmingKick)
             {
-                if (_hasLast && member == _last && canWhisper == _lastCanWhisper && canKick == _lastCanKick && whispering == _lastWhispering)
+                if (_hasLast && member == _last && canWhisper == _lastCanWhisper && canKick == _lastCanKick
+                    && whispering == _lastWhispering && confirmingKick == _lastConfirming)
                     return;
                 _hasLast = true;
                 _last = member;
                 _lastCanWhisper = canWhisper;
                 _lastCanKick = canKick;
                 _lastWhispering = whispering;
+                _lastConfirming = confirmingKick;
                 _serial = member.Serial;
 
                 _name.Text = PartyModel.DisplayName(member.Name);
@@ -463,6 +510,9 @@ namespace GUO.Dss.Ui
 
                 Tell.Visible = canWhisper;
                 Kick.Visible = canKick;
+                string kickText = confirmingKick ? "Confirmar?" : "Expulsar";
+                if (Kick.Text != kickText)
+                    Kick.Text = kickText;
                 AddThemeStyleboxOverride("panel", whispering ? _whisperBox : _plain);
 
                 (float hitsRatio, string hitsText) = PartyModel.Bar(PartyVitalKind.Hits, member);

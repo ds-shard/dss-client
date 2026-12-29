@@ -38,7 +38,14 @@ namespace GUO.Dss.Text
         };
 
         /// <summary>A window's name in the theme, at the top of its card.</summary>
-        public static Label Name(string text) => Write(text, Display, 24);
+        public static Label Name(string text)
+        {
+            Label label = Write(text, Title, 22);
+            label.AddThemeColorOverride("font_shadow_color", new Color(0.96f, 0.93f, 0.86f, 0.72f));
+            label.AddThemeConstantOverride("shadow_offset_x", 1);
+            label.AddThemeConstantOverride("shadow_offset_y", 1);
+            return label;
+        }
 
         /// <summary>A heading in the theme, over a part of a window.</summary>
         public static Label Heading(string text) => Write(text, Title, 18);

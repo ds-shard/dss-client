@@ -42,8 +42,8 @@ internal static class UoTheme
     /// <summary>Cream, for text on the dark band.</summary>
     public static readonly Color Cream = new("eeeade");
 
-    /// <summary>The destructive action: UO's murderer red, darkened for stone.</summary>
-    public static readonly Color Danger = new("8c1c12");
+    /// <summary>The destructive action: UO's murderer red, darkened for high contrast on calmed plates.</summary>
+    public static readonly Color Danger = new("78140c");
 
     // --- the art ---------------------------------------------------------------
 
@@ -481,6 +481,19 @@ internal static class UoTheme
             clean.SetPixel(x, 0, Colors.Transparent);
         }
 
+        // Calm the mottled marble interior while keeping the outer rim so ink and danger captions read cleanly (#136).
+        Color calm = new("e4d9c0");
+        int w = clean.GetWidth(), h = clean.GetHeight();
+        for (int y = 3; y < h - 3; y++)
+        {
+            for (int x = 4; x < w - 4; x++)
+            {
+                Color c = clean.GetPixel(x, y);
+                if (c.A > 0.5f)
+                    clean.SetPixel(x, y, c.Lerp(calm, 0.62f));
+            }
+        }
+
         return _plate = ImageTexture.CreateFromImage(clean);
     }
 
@@ -583,14 +596,14 @@ internal static class UoTheme
             theme.SetStylebox("hover", control, Plate(0.88f));
             theme.SetStylebox("pressed", control, Plate(0.70f));
             theme.SetStylebox("hover_pressed", control, Plate(0.70f));
-            theme.SetStylebox("disabled", control, Plate(0.55f));
+            theme.SetStylebox("disabled", control, Plate(0.78f));
             theme.SetStylebox("focus", control, FocusRing());
             theme.SetColor("font_color", control, Ink);
             theme.SetColor("font_hover_color", control, Ink);
             theme.SetColor("font_pressed_color", control, Heading);
             theme.SetColor("font_hover_pressed_color", control, Heading);
             theme.SetColor("font_focus_color", control, Heading);
-            theme.SetColor("font_disabled_color", control, new Color(Ink, 0.5f));
+            theme.SetColor("font_disabled_color", control, new Color("4c4438"));
             theme.SetConstant("h_separation", control, 4);
         }
 
@@ -654,7 +667,7 @@ internal static class UoTheme
             : new StyleBoxTexture { Texture = track, AxisStretchVertical = StyleBoxTexture.AxisStretchMode.Tile, ContentMarginLeft = 7, ContentMarginRight = 7 });
         theme.SetStylebox("grabber", "VScrollBar", knob == null
             ? new StyleBoxFlat { BgColor = Heading }
-            : new StyleBoxTexture { Texture = knob, TextureMarginTop = 6, TextureMarginBottom = 6, ContentMarginLeft = 6, ContentMarginRight = 6 });
+            : new StyleBoxTexture { Texture = knob, TextureMarginTop = 6, TextureMarginBottom = 6, AxisStretchVertical = StyleBoxTexture.AxisStretchMode.Tile, ContentMarginLeft = 6, ContentMarginRight = 6 });
         theme.SetStylebox("grabber_highlight", "VScrollBar", theme.GetStylebox("grabber", "VScrollBar"));
         theme.SetStylebox("grabber_pressed", "VScrollBar", theme.GetStylebox("grabber", "VScrollBar"));
 
