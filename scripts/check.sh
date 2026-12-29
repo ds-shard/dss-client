@@ -43,8 +43,16 @@ guards() {
   done <<<"$listed"
 
   # No EA client data.
-  if git ls-files | grep -iqE '\.(mul|uop|idx)$'; then
-    err "EA client data files are committed (*.mul, *.uop, *.idx)"
+  if git ls-files | grep -iqE '\.(mul|uop|idx|def)$'; then
+    err "EA client data files are committed (*.mul, *.uop, *.idx, *.def)"
+  fi
+
+  # Derived geometry/topology data is allowed only in documented scoped directories (#115).
+  local bad_derived
+  bad_derived=$(git ls-files | grep -iE '(shapes(\.overrides)?\.jsonl|\.uoma)$' \
+    | grep -vE '^godot/GUO/src/Game/(Shapes/shapes(\.overrides)?\.jsonl|Enclosures/data/[0-5]/topology\.uoma)$' || true)
+  if [ -n "$bad_derived" ]; then
+    err "derived geometry/topology files outside allowed paths: $bad_derived"
   fi
 
   [ "$fail" -eq 0 ] && echo "guards: OK"

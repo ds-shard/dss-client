@@ -13,6 +13,8 @@ Parts and their licenses:
   from GUO keeps its notice.
 - ClassicUO (https://github.com/ClassicUO/ClassicUO): BSD 2-Clause License, through GUO; text in
   docs/upstream/LICENSE-ClassicUO-BSD-2. Ported ClassicUO files keep their SPDX headers.
+- UltimateProtocol (https://github.com/ultimate-dream/UltimateProtocol): BSD 2-Clause License;
+  text in docs/upstream/LICENSE-UltimateProtocol-BSD-2 (also reproduced in LICENSE).
 - The project's earlier ClassicUO client (a private repository, no longer developed): files moved
   from it keep the header they carry there: BSD 2-Clause for code that came from ClassicUO or Navrey
   (https://github.com/johnpwrs/navrey), AGPL-3.0-or-later for the project's own code.
@@ -20,5 +22,7 @@ Parts and their licenses:
 - The fonts in godot/GUO/src/Dss/Text/fonts/: SIL Open Font License 1.1. Their copyright
   notices and the license are in OFL.txt there, which is embedded in every build with them.
 
-Ultima Online is a trademark of Electronic Arts. No Electronic Arts client data is distributed
-in this repository.
+Ultima Online is a trademark of Electronic Arts. No Electronic Arts client data (art, audio,
+maps, or binary client files) is distributed in this repository. Derived geometric and topological
+metadata (shapes.jsonl, shapes.overrides.jsonl, topology.uoma) lives only in the scoped paths
+documented in docs/upstream/UOHD_WORLD.md.
