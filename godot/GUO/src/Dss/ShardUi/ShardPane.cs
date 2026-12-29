@@ -155,6 +155,9 @@ namespace GUO.Dss.ShardUi
         protected virtual void Removed() { }
 
         private static float Dpi => Math.Max(0.01f, Staged?.Scale ?? Client.Game?.DpiScale ?? 1f);
+        private static int RenderScale(float dpi) => Math.Max(1, (int) MathF.Ceiling(dpi));
+
+        private float _dpi = Dpi;
 
         /// <summary>
         /// The size of what the player sees, in client pixels. The client resizes its window behind the back
@@ -172,11 +175,44 @@ namespace GUO.Dss.ShardUi
         /// <summary>All that it says answers to the mouse, for <see cref="GUO.Dss.Ui.LayoutCheck"/>.</summary>
         internal IEnumerable<Control> Named => Controls;
 
-        /// <summary>Art pixels to device pixels, a whole number so that the pixel art stays square.</summary>
-        protected int Scale { get; } = Math.Max(1, (int) Math.Round(Dpi));
+        /// <summary>Art pixels to sub-viewport pixels, a whole number so that pixel art stays sharp before scaling to <see cref="_dpi"/>.</summary>
+        protected int Scale { get; private set; } = RenderScale(Dpi);
 
-        /// <summary>Client pixels to art pixels.</summary>
-        protected float ClientToArt => Dpi / Scale;
+        /// <summary>Client pixels to art pixels (1:1 now that <see cref="_picture"/> scales by <see cref="Dpi"/>).</summary>
+        protected float ClientToArt => 1f;
+
+        /// <summary>Re-applies the current UI scale to all open panes immediately.</summary>
+        internal static void RescaleAll()
+        {
+            foreach (ShardPane pane in Panes.ToArray())
+            {
+                if (!pane.Gone)
+                    pane.ApplyScale();
+            }
+        }
+
+        private void ApplyScale()
+        {
+            float dpi = Dpi;
+            int scale = RenderScale(dpi);
+            _dpi = dpi;
+            Scale = scale;
+            _viewport.OversamplingOverride = scale;
+            if (_viewport.GetChildCount() > 0 && _viewport.GetChild(0) is Control root)
+                root.Scale = new Vector2(scale, scale);
+            Resize(Size);
+        }
+
+        /// <summary>Maps a device-space position over <see cref="_picture"/> into <see cref="_viewport"/> coordinates.</summary>
+        private Vector2 ToViewport(Vector2 device)
+        {
+            Vector2 local = device - _picture.Position;
+            if (_picture.Size.X <= 0f || _picture.Size.Y <= 0f)
+                return local;
+            return new Vector2(
+                local.X * (_viewport.Size.X / _picture.Size.X),
+                local.Y * (_viewport.Size.Y / _picture.Size.Y));
+        }
 
         /// <summary>Puts it on the screen, in front, around <paramref name="root"/>.</summary>
         protected void Show(Control root, Vector2I size, Compat.Point at)
@@ -204,6 +240,8 @@ namespace GUO.Dss.ShardUi
                 Texture = _viewport.GetTexture(),
                 MouseFilter = Control.MouseFilterEnum.Ignore,
                 TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                StretchMode = TextureRect.StretchModeEnum.Scale,
             };
             _layer.AddChild(_picture);
             _at = at;
@@ -218,7 +256,10 @@ namespace GUO.Dss.ShardUi
         {
             Size = size;
             _viewport.Size = size * Scale;
-            _picture.Size = size * Scale;
+            _picture.Size = ((Vector2) size * _dpi).Round();
+            _picture.TextureFilter = MathF.Abs(_dpi - Scale) < 0.001f
+                ? CanvasItem.TextureFilterEnum.Nearest
+                : CanvasItem.TextureFilterEnum.Linear;
             MoveTo(_at);
         }
 
@@ -227,11 +268,10 @@ namespace GUO.Dss.ShardUi
         {
             const int Handle = 40;
             Vector2 screen = Screen;
-            float art = Scale / Dpi;
-            at.X = Math.Clamp(at.X, Math.Min(0, Handle - (int) (Size.X * art)), Math.Max(0, (int) screen.X - Handle));
-            at.Y = Math.Clamp(at.Y, Math.Min(0, Handle - (int) (Size.Y * art)), Math.Max(0, (int) screen.Y - Handle));
+            at.X = Math.Clamp(at.X, Math.Min(0, Handle - Size.X), Math.Max(0, (int) screen.X - Handle));
+            at.Y = Math.Clamp(at.Y, Math.Min(0, Handle - Size.Y), Math.Max(0, (int) screen.Y - Handle));
             _at = at;
-            _picture.Position = new Vector2(at.X, at.Y) * Dpi;
+            _picture.Position = new Vector2(at.X, at.Y) * _dpi;
         }
 
         private static void Restack()
@@ -250,7 +290,12 @@ namespace GUO.Dss.ShardUi
         {
             // A lost connection leaves the world up until the player answers the box that says so.
             if (Staged == null && (!(Client.Game?.UO?.World?.InGame ?? false) || !NetClient.Socket.IsConnected))
+            {
                 Remove();
+                return;
+            }
+            if (Staged == null && MathF.Abs(Dpi - _dpi) > 0.001f)
+                ApplyScale();
         }
 
         // --- input ---------------------------------------------------------------------------
@@ -330,7 +375,7 @@ namespace GUO.Dss.ShardUi
         }
 
         private static ShardPane At(Vector2 device) =>
-            Panes.FindLast(pane => new Rect2(pane._picture.Position, pane._picture.Size).HasPoint(device) && pane.Covers(device - pane._picture.Position));
+            Panes.FindLast(pane => new Rect2(pane._picture.Position, pane._picture.Size).HasPoint(device) && pane.Covers(pane.ToViewport(device)));
 
         private static bool HandleKey(InputEventKey key)
         {
@@ -409,7 +454,7 @@ namespace GUO.Dss.ShardUi
         /// </summary>
         private Control ControlAt(Vector2 device)
         {
-            Vector2 at = device - _picture.Position;
+            Vector2 at = ToViewport(device);
             return Controls.LastOrDefault(control => control.IsVisibleInTree() && control.MouseFilter != Control.MouseFilterEnum.Ignore
                 && control.GetGlobalRect().HasPoint(at) && !ScrolledAway(control, at)
                 && (control is not IShaped shaped || shaped.Covers(control.GetGlobalTransform().AffineInverse() * at)));
@@ -457,7 +502,7 @@ namespace GUO.Dss.ShardUi
         private void Push(InputEventMouse e)
         {
             using var routed = (InputEventMouse) e.Duplicate();
-            routed.Position = e.Position - _picture.Position;
+            routed.Position = ToViewport(e.Position);
             routed.GlobalPosition = routed.Position;
             _viewport.PushInput(routed, true);
         }

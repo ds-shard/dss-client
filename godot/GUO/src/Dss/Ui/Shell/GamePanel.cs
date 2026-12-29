@@ -22,12 +22,12 @@ namespace GUO.Dss.Ui
     /// </summary>
     internal sealed partial class GamePanel : ShardPane
     {
-        private const int Wide = PanelSizeModel.FullWide, High = PanelSizeModel.FullHigh, RailWidth = 158, Margin = 16, Apart = 6;
+        private const int Wide = PanelSizeModel.FullWide, High = PanelSizeModel.FullHigh, RailWidth = 124, Margin = 16, Apart = 6;
 
         /// <summary>How often a page reads the world, in seconds: the client tells nobody when something changes in it.</summary>
         private const double ReadEvery = 0.25;
 
-        private const string PageKept = "painel.pagina", XKept = "painel.x", YKept = "painel.y", CompactKept = "painel.compacto";
+        private const string PageKept = "painel.pagina", XKept = "painel.x", YKept = "painel.y", RailMinKept = "painel.menu_min", PanelMinKept = "painel.minimizado", CompactKept = "painel.compacto";
 
         private static bool? _on;
 
@@ -52,8 +52,9 @@ namespace GUO.Dss.Ui
 
         private PanelPage _page;
         private Label _name;
-        private Button _close, _compactBtn;
-        private bool _compact;
+        private Button _close, _minimize, _compactBtn, _railHide, _railShow;
+        private bool _railHidden, _compact;
+        private Vector2I _panelSize;
         private Control _bodies, _heads, _marks, _side, _all;
         private PanelContainer _sheet;
         private StyleBox _book;
@@ -70,6 +71,8 @@ namespace GUO.Dss.Ui
         {
             if (!On && Staged == null)
                 return;
+            PanelDock.Dismiss();
+            Remembered.Set(PanelMinKept, 0);
             if (Current is { } open)
             {
                 open._trail.Clear();
@@ -103,7 +106,11 @@ namespace GUO.Dss.Ui
                 Open(Last);
         }
 
-        public static void Shut() => Current?.Remove();
+        public static void Shut()
+        {
+            PanelDock.Dismiss();
+            Current?.Remove();
+        }
 
         private static PageId Last => Enum.TryParse(Remembered.Get(PageKept), out PageId id) && Enum.IsDefined(id) ? id : PanelMap.All[0].Id;
 
@@ -187,8 +194,10 @@ namespace GUO.Dss.Ui
 
         protected override IEnumerable<Control> Controls => _page.Controls
             .Where(control => control != null)
-            .Concat(_compact ? Enumerable.Empty<Control>() : _rail.Cast<Control>())
+            .Concat(_compact || _railHidden ? Enumerable.Empty<Control>() : _rail.Cast<Control>())
+            .Concat(_compact ? Enumerable.Empty<Control>() : new Control[] { _railHidden ? _railShow : _railHide })
             .Append(_compactBtn)
+            .Append(_minimize)
             .Append(_close);
 
         /// <summary>The rail, the page, its bookmarks and what stands between them are things of their own: around them is the world.</summary>
@@ -212,11 +221,32 @@ namespace GUO.Dss.Ui
 
         public override void Stood(Control on)
         {
-            if (on is not RailTab && on != _close && on != _compactBtn)
+            if (on is not RailTab && !IsChrome(on))
                 _page.Stood(on);
         }
 
-        protected override bool RightClicked(Control on) => on is not RailTab && on != _close && on != _compactBtn && _page.RightClicked(on);
+        protected override bool RightClicked(Control on) => on is not RailTab && !IsChrome(on) && _page.RightClicked(on);
+
+        private bool IsChrome(Control on) => on == _close || on == _minimize || on == _compactBtn || on == _railHide || on == _railShow;
+
+        private void ApplyRail()
+        {
+            bool showRail = !_compact && !_railHidden;
+            _side.Visible = showRail;
+            _railShow.Visible = !_compact && _railHidden;
+            float rail = showRail ? RailWidth + Apart : 0;
+            _room = new Vector2(_panelSize.X - rail - Apart, _panelSize.Y);
+            if (!_compact)
+                Remembered.Set(RailMinKept, _railHidden ? 1 : 0);
+        }
+
+        private void Minimize()
+        {
+            PageId id = _page.Id;
+            Remembered.Set(PanelMinKept, 1);
+            Remove();
+            PanelDock.Show(id);
+        }
 
         protected override bool Dropped(Control on) => _page.Dropped(on);
 
@@ -266,6 +296,11 @@ namespace GUO.Dss.Ui
             };
             side.AddThemeStyleboxOverride("panel", Guise.Night());
             VBoxContainer rail = Parts.Column(2);
+            rail.AddChild(_railHide = Parts.Press("« Menu", () =>
+            {
+                _railHidden = true;
+                ApplyRail();
+            }, RailWidth - 16));
             foreach (PanelMap.Entry entry in PanelMap.All)
             {
                 var tab = new RailTab(entry.Id, () => Open(entry.Id));
@@ -279,11 +314,17 @@ namespace GUO.Dss.Ui
             all.AddChild(side);
 
             VBoxContainer page = Parts.Column(6);
-            HBoxContainer head = Parts.Row(10);
+            HBoxContainer head = Parts.Row(8);
             _compact = Remembered.Get(CompactKept, 0) != 0;
+            head.AddChild(_railShow = Parts.Press("» Menu", () =>
+            {
+                _railHidden = false;
+                ApplyRail();
+            }, 68));
             head.AddChild(_name = GameFont.Name(""));
             head.AddChild(_heads = Parts.Row(0));
             head.AddChild(_compactBtn = Parts.Press(_compact ? "Expandir" : "Compacto", () => ToggleCompact(), 78));
+            head.AddChild(_minimize = Parts.Press("Minimizar", Minimize, 78));
             head.AddChild(_close = Parts.Press("Fechar", Remove, 70));
             page.AddChild(head);
             page.AddChild(_bodies = new MarginContainer
@@ -307,11 +348,11 @@ namespace GUO.Dss.Ui
             Vector2 room = Screen * ClientToArt;
             int targetWide = _compact ? PanelSizeModel.CompactWide : Wide;
             int targetHigh = _compact ? PanelSizeModel.CompactHigh : High;
-            _side.Visible = !_compact;
-            float railRoom = _compact ? 0 : RailWidth + Apart;
             var size = new Vector2I(Math.Min(targetWide, (int) room.X - Margin), Math.Min(targetHigh, (int) room.Y - Margin));
             card.Size = size;
-            _room = new Vector2(size.X - railRoom - Apart, size.Y);
+            _panelSize = size;
+            _railHidden = Remembered.Get(RailMinKept, 0) != 0;
+            ApplyRail();
             Turn(id);
             Compat.Point middle = Centred(size);
             Show(card, size, new Compat.Point(Remembered.Get(XKept, middle.X), Remembered.Get(YKept, middle.Y)));

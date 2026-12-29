@@ -72,17 +72,17 @@ namespace GUO.Dss.Ui.Kit
                 _inArt = UoTheme.Ready;
                 AddChild(_card = new TipCard());
             }
-            _card.Fill(name, lines, GetViewportRect().Size.Y / Whole);
+            _card.Fill(name, lines, GetViewportRect().Size.Y / UiScale);
             return _card.Visible = true;
         }
 
         /// <summary>Art pixels to device pixels.</summary>
-        private static int Whole => Math.Max(1, (int) MathF.Round(Client.Game.DpiScale));
+        private static float UiScale => Math.Max(0.5f, Client.Game.DpiScale);
 
         /// <summary>Beside the pointer, always whole on the screen and never under the pointer.</summary>
         private void Place()
         {
-            int scale = Whole;
+            float scale = UiScale;
             _card.Scale = new Vector2(scale, scale);
             _card.Size = Vector2.Zero;
             Vector2 size = _card.GetCombinedMinimumSize() * scale, screen = GetViewportRect().Size, at = ShardPane.Pointer;
