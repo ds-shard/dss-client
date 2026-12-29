@@ -27,7 +27,7 @@ namespace GUO.Dss.Ui
         /// <summary>How often a page reads the world, in seconds: the client tells nobody when something changes in it.</summary>
         private const double ReadEvery = 0.25;
 
-        private const string PageKept = "painel.pagina", XKept = "painel.x", YKept = "painel.y", RailMinKept = "painel.menu_min", PanelMinKept = "painel.minimizado", CompactKept = "painel.compacto";
+        private const string PageKept = "painel.pagina", XKept = "painel.x", YKept = "painel.y", RailMinKept = "painel.menu_min", PanelMinKept = "painel.minimizado", CompactKept = "painel.compacto", LayoutsKept = "layouts";
 
         private static bool? _on;
 
@@ -110,6 +110,68 @@ namespace GUO.Dss.Ui
         {
             PanelDock.Dismiss();
             Current?.Remove();
+        }
+
+        /// <summary>Loads this character's named layout presets, logging and falling back to default if damaged.</summary>
+        public static LayoutPresetStore LoadPresets()
+        {
+            var store = new LayoutPresetStore();
+            string raw = Remembered.Get(Remembered.Mine(LayoutsKept));
+            if (!store.TryLoad(raw, out string warning) && !string.IsNullOrEmpty(warning))
+                GUO.Utility.Logging.Log.Warn(warning);
+            return store;
+        }
+
+        public static void SavePresets(LayoutPresetStore store) =>
+            Remembered.Set(Remembered.Mine(LayoutsKept), store.ToJson());
+
+        public static LayoutPreset CapturePreset(string name)
+        {
+            Vector2 screen = Screen;
+            var panel = new PanelPlacement(
+                Remembered.Get(XKept, LayoutPresetStore.Default.Panel.X),
+                Remembered.Get(YKept, LayoutPresetStore.Default.Panel.Y),
+                Open: Current != null,
+                Page: Current?._page.Id ?? Last,
+                Compact: Remembered.Get(CompactKept, 0) != 0,
+                RailHidden: Remembered.Get(RailMinKept, 0) != 0,
+                ShowOpponent: GUO.Dss.Hud.OpponentView.Enabled,
+                ShowEffects: GUO.Dss.Hud.EffectsView.Enabled,
+                DockX: Remembered.Get("painel.dock.x", 12),
+                DockY: Remembered.Get("painel.dock.y", 40));
+            return new LayoutPreset(name, Math.Max(1, (int) screen.X), Math.Max(1, (int) screen.Y), panel);
+        }
+
+        /// <summary>Applies a saved layout locally: only moves, opens or shuts our own windows.</summary>
+        public static void ApplyPreset(LayoutPreset preset)
+        {
+            if (preset?.Panel is not { } p)
+                return;
+            Vector2 screen = Screen;
+            int winW = p.Compact ? PanelSizeModel.CompactWide : Wide;
+            int winH = p.Compact ? PanelSizeModel.CompactHigh : High;
+            (int x, int y) = LayoutPresetStore.ClampWindow(p.X, p.Y, winW, winH, preset.ScreenWidth, preset.ScreenHeight, (int) screen.X, (int) screen.Y);
+            (int dx, int dy) = LayoutPresetStore.ClampWindow(p.DockX, p.DockY, 144, 36, preset.ScreenWidth, preset.ScreenHeight, (int) screen.X, (int) screen.Y);
+
+            Remembered.Set(XKept, x);
+            Remembered.Set(YKept, y);
+            Remembered.Set(CompactKept, p.Compact ? 1 : 0);
+            Remembered.Set(RailMinKept, p.RailHidden ? 1 : 0);
+            Remembered.Set(PageKept, p.Page.ToString());
+            Remembered.Set("painel.dock.x", dx);
+            Remembered.Set("painel.dock.y", dy);
+            GUO.Dss.Hud.OpponentView.Enabled = p.ShowOpponent;
+            GUO.Dss.Hud.EffectsView.Enabled = p.ShowEffects;
+
+            if (p.Open)
+            {
+                Current?.Remove();
+                Open(p.Page);
+            }
+            else
+            {
+                Shut();
+            }
         }
 
         private static PageId Last => Enum.TryParse(Remembered.Get(PageKept), out PageId id) && Enum.IsDefined(id) ? id : PanelMap.All[0].Id;
