@@ -385,6 +385,7 @@ namespace GUO.Dss.Ui
             if (profile != null)
             {
                 _model.SetBool(OptionId.ReduceFpsWhenInactive, profile.ReduceFPSWhenInactive);
+                _model.SetBool(OptionId.ReduceMotion, profile.TouchReduceMotion);
                 _model.SetBool(OptionId.EnableSound, profile.EnableSound);
                 _model.SetInt(OptionId.SoundVolume, profile.SoundVolume);
                 _model.SetBool(OptionId.EnableMusic, profile.EnableMusic);
@@ -594,6 +595,9 @@ namespace GUO.Dss.Ui
                     return;
                 case OptionId.ReduceFpsWhenInactive when profile != null:
                     profile.ReduceFPSWhenInactive = value;
+                    break;
+                case OptionId.ReduceMotion when profile != null:
+                    profile.TouchReduceMotion = value;
                     break;
                 case OptionId.EnableSound when profile != null:
                     profile.EnableSound = value;

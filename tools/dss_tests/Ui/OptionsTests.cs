@@ -48,6 +48,14 @@ internal static class OptionsTests
         check(model.FormatValue(OptionsModel.Def(OptionId.Font)) == "Clássica (arquivos do jogo)",
             "font row shows the active mode");
 
+        // Reduced motion option is one toggle under Display and searchable in Portuguese (#99).
+        OptionDef reduceMotion = OptionsModel.Def(OptionId.ReduceMotion);
+        check(reduceMotion.Group == OptionGroup.Display && reduceMotion.Kind == OptionKind.Toggle,
+            "reduced motion is a toggle in the Display group");
+        model.Search = "movimento";
+        check(model.MatchingOptions().Any(d => d.Id == OptionId.ReduceMotion),
+            "search finds reduced motion option in Portuguese");
+
         // Live search spans options (name, description, group) and keybindings (name, group, keycap).
         model.Search = "musica";
         IReadOnlyList<OptionDef> musicOpts = model.MatchingOptions();
