@@ -115,7 +115,7 @@ namespace GUO.Dss.Ui
                 MinUiScale, MaxUiScale, Step: 5, ButtonStep: 25, Suffix: "%"),
             new(OptionId.Font, OptionGroup.Display, OptionKind.ReadOnly,
                 "Fonte do texto",
-                "Definida ao abrir o cliente com --font=classic, --font=arquivo.ttf ou DSS_FONT."),
+                "Fonte usada nas janelas do jogo (pode ser escolhida nas opções de inicialização)."),
             new(OptionId.Fps, OptionGroup.Display, OptionKind.Slider,
                 "Limite de FPS",
                 "Taxa máxima de quadros desenhados por segundo.",
