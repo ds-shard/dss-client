@@ -950,6 +950,15 @@ foreach (Type tests in typeof(DssTests.Ui.PanelTests).Assembly.GetTypes()
         GUO.Dss.Bim.BimRenderPlanner.CollectWallCourseZs(10, 5000, zs);
         Check(zs.SequenceEqual(new[] { 10, 30, 40 }), "5000mm wall stacks three courses to Z+50 with no gap (#132)");
     }
+    Check(GUO.Dss.Bim.BimProjectionTable.ResolvePortalGraphic(
+            GUO.Dss.Bim.BimPortalKind.Window, GUO.Dss.Bim.BimPortalState.Open, true) == 0x001E
+        && GUO.Dss.Bim.BimProjectionTable.ResolvePortalGraphic(
+            GUO.Dss.Bim.BimPortalKind.Window, GUO.Dss.Bim.BimPortalState.Open, false) == 0x001F
+        && GUO.Dss.Bim.BimProjectionTable.ResolvePortalGraphic(
+            GUO.Dss.Bim.BimPortalKind.Window, GUO.Dss.Bim.BimPortalState.Destroyed, true) == 0
+        && GUO.Dss.Bim.BimProjectionTable.ResolvePortalGraphic(
+            GUO.Dss.Bim.BimPortalKind.Door, GUO.Dss.Bim.BimPortalState.Open, true) == 0,
+        "open BIM window retains sill/lintel graphic while destroyed window and open door clear (#131)");
     Check(draws.Exists(d => d.IsStair), "BimRenderPlanner emits stair draw commands from StairsSync");
     Check(
         GUO.Dss.Bim.BimRenderPlanner.CalculateTileDepthZ(1002, 1002, 0)
