@@ -1,0 +1,113 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Runs headless testers with --stand-in client data against ds-shard/dss main to catch
+# protocol and config drift without EA assets (#92).
+name: testers
+
+on:
+  pull_request:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+    inputs:
+      testers:
+        description: Space-separated tester names to run
+        required: false
+        default: 'login walk speak items portal_loop floor_changes plaza_trades'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testers-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+
+jobs:
+  stand-in:
+    name: Stand-in testers vs ds-shard/dss
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout dss-client
+        uses: actions/checkout@v5
+        with:
+          path: client
+
+      - name: Checkout ds-shard/dss (main)
+        uses: actions/checkout@v5
+        with:
+          repository: ds-shard/dss
+          ref: main
+          path: dss
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: dss
+
+      - name: Build uo-server
+        working-directory: dss
+        run: cargo build -p uo-server
+
+      - name: ClassicUO at GUO's pin
+        working-directory: client
+        run: |
+          repo=$(python3 -c "import json;print(json.load(open('docs/upstream/UPSTREAM_PIN.json'))['repo'])")
+          commit=$(python3 -c "import json;print(json.load(open('docs/upstream/UPSTREAM_PIN.json'))['commit'])")
+          git init -q sources/ClassicUO
+          cd sources/ClassicUO
+          git remote add origin "$repo"
+          git fetch -q --depth 1 origin "$commit"
+          git checkout -q FETCH_HEAD
+          git submodule update -q --init --recursive --depth 1
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Cache Godot binary
+        uses: actions/cache@v4
+        with:
+          path: client/tools/godot
+          key: godot-linux-${{ hashFiles('client/launchers/_shared/config.sh') }}
+
+      - name: Fetch pinned Godot
+        working-directory: client
+        run: launchers/dev/fetch_godot.sh
+
+      - name: Build client and import Godot resources
+        working-directory: client
+        run: |
+          dotnet build godot/GUO/GUO.csproj -c Release --nologo
+          dotnet build cli/Dss.Cli.csproj --nologo
+          . launchers/_shared/common.sh
+          "$GODOT_EXE" --headless --path godot/GUO --import
+
+      - name: Run headless stand-in testers
+        working-directory: client
+        env:
+          TESTERS: ${{ inputs.testers || 'login walk speak items portal_loop floor_changes plaza_trades' }}
+        run: |
+          read -r -a selected <<< "$TESTERS"
+          python3 -m testers --stand-in --no-build \
+            --server ../dss/target/debug/uo-server \
+            --dir ../tester-runs \
+            "${selected[@]}"
+
+      - name: Upload tester run artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tester-runs
+          path: tester-runs
+          if-no-files-found: ignore
+          retention-days: 7

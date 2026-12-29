@@ -151,3 +151,11 @@ Python, `TestClient(...).uo` is a `cli/uo` `Client` bound to that client's files
 ```bash
 python3 -m unittest discover -s testers -t . -p 'test_*.py'
 ```
+
+## In CI
+
+[`.github/workflows/testers.yml`](../.github/workflows/testers.yml) builds `uo-server` from
+`ds-shard/dss` `main`, fetches the pinned headless Godot binary, and runs the core, items, and
+Rafdonia testers with `--stand-in` on pull requests, nightly, and via `workflow_dispatch`. On
+failure, it uploads the `tester-runs` directory (`verdict.json`, client logs, and shard logs) as a
+build artifact.
