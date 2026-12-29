@@ -6,6 +6,7 @@ using GUO.Dss.Focus;
 using GUO.Dss.ShardUi;
 using GUO.Dss.Text;
 using GUO.Game;
+using GUO.Game.Data;
 using GUO.Game.GameObjects;
 using GUO.Input.Touch;
 
@@ -20,7 +21,7 @@ namespace GUO.Dss.Ui.Kit
     {
         private const ulong After = 250;
 
-        private TipCard _card;
+        private TipCard _card, _wornCard;
         private Control _on;
         private ulong _since;
         private bool _inArt;
@@ -36,6 +37,8 @@ namespace GUO.Dss.Ui.Kit
             {
                 if (_card != null)
                     _card.Visible = false;
+                if (_wornCard != null)
+                    _wornCard.Visible = false;
                 return;
             }
             Place();
@@ -53,12 +56,14 @@ namespace GUO.Dss.Ui.Kit
         private bool Say(Control on)
         {
             string name = "", lines = Parts.TipOf(on);
+            Item hovered = null;
+            World world = Client.Game?.UO?.World;
             if (lines.Length == 0)
             {
                 uint serial = on is ItemCell cell ? cell.Serial : ((ListRow) on).Serial;
-                World world = Client.Game?.UO?.World;
                 if (world?.Items.Get(serial) is not { } item)
                     return false;
+                hovered = item;
                 // Asks the shard for its words when they are not here yet.
                 world.OPL.Contains(serial);
                 world.OPL.TryGetNameAndData(serial, out _, out lines);
@@ -69,11 +74,49 @@ namespace GUO.Dss.Ui.Kit
             if (_card == null || !_inArt && UoTheme.Ready)
             {
                 _card?.QueueFree();
+                _wornCard?.QueueFree();
                 _inArt = UoTheme.Ready;
                 AddChild(_card = new TipCard());
+                AddChild(_wornCard = new TipCard());
             }
-            _card.Fill(name, lines, GetViewportRect().Size.Y / UiScale);
+            float room = GetViewportRect().Size.Y / UiScale;
+            _card.Fill(name, lines, room);
+
+            Item worn = FindWornToCompare(world, hovered);
+            if (worn != null)
+            {
+                world.OPL.Contains(worn.Serial);
+                world.OPL.TryGetNameAndData(worn.Serial, out _, out string wornLines);
+                string wornName = ItemArt.NameOf(worn);
+                if (wornName.Length > 0)
+                {
+                    _wornCard.Fill(wornName, wornLines ?? "", room, TipModel.WornTag);
+                    _wornCard.Visible = true;
+                }
+                else
+                {
+                    _wornCard.Visible = false;
+                }
+            }
+            else if (_wornCard != null)
+            {
+                _wornCard.Visible = false;
+            }
+
             return _card.Visible = true;
+        }
+
+        private static Item FindWornToCompare(World world, Item item)
+        {
+            if (world?.Player is not { } player || item == null)
+                return null;
+            bool isEquipped = item.Container == player.Serial;
+            foreach (byte layer in TipModel.CompareLayers((byte) item.ItemData.Layer, isEquipped))
+            {
+                if (player.FindItemByLayer((Layer) layer) is { IsDestroyed: false } worn && worn.Serial != item.Serial)
+                    return worn;
+            }
+            return null;
         }
 
         /// <summary>Art pixels to device pixels.</summary>
@@ -86,7 +129,18 @@ namespace GUO.Dss.Ui.Kit
             _card.Scale = new Vector2(scale, scale);
             _card.Size = Vector2.Zero;
             Vector2 size = _card.GetCombinedMinimumSize() * scale, screen = GetViewportRect().Size, at = ShardPane.Pointer;
-            (float x, float y) = TipModel.Beside((at.X - 8 * scale, at.Y - 8 * scale, at.X + 18 * scale, at.Y + 14 * scale), (size.X, size.Y), (screen.X, screen.Y));
+            var it = (at.X - 8 * scale, at.Y - 8 * scale, at.X + 18 * scale, at.Y + 14 * scale);
+            if (_wornCard is { Visible: true })
+            {
+                _wornCard.Scale = new Vector2(scale, scale);
+                _wornCard.Size = Vector2.Zero;
+                Vector2 wornSize = _wornCard.GetCombinedMinimumSize() * scale;
+                ((float fx, float fy), (float sx, float sy)) = TipModel.BesidePair(it, (size.X, size.Y), (wornSize.X, wornSize.Y), (screen.X, screen.Y), 4f * scale);
+                _card.Position = new Vector2(fx, fy).Round();
+                _wornCard.Position = new Vector2(sx, sy).Round();
+                return;
+            }
+            (float x, float y) = TipModel.Beside(it, (size.X, size.Y), (screen.X, screen.Y));
             _card.Position = new Vector2(x, y).Round();
         }
     }
@@ -99,8 +153,8 @@ namespace GUO.Dss.Ui.Kit
     {
         private const int Widest = 260;
 
-        private readonly Label _name, _lines;
-        private (string, string, float) _filled;
+        private readonly Label _badge, _name, _lines;
+        private (string, string, string, float) _filled;
 
         public TipCard()
         {
@@ -108,6 +162,8 @@ namespace GUO.Dss.Ui.Kit
             MouseFilter = MouseFilterEnum.Ignore;
             AddThemeStyleboxOverride("panel", Paper());
             VBoxContainer body = Parts.Column(1);
+            body.AddChild(_badge = Parts.Text("", UoTheme.Muted));
+            _badge.Visible = false;
             body.AddChild(_name = Head());
             body.AddChild(_lines = Parts.Text(""));
             AddChild(body);
@@ -157,14 +213,15 @@ namespace GUO.Dss.Ui.Kit
         }
 
         /// <summary>Says a name and the shard's lines under it; either may be empty. It grows wider before it is higher than <paramref name="room"/>.</summary>
-        public void Fill(string name, string lines, float room)
+        public void Fill(string name, string lines, float room, string badge = "")
         {
-            if (_filled == (name, lines, room))
+            if (_filled == (badge, name, lines, room))
                 return;
-            _filled = (name, lines, room);
+            _filled = (badge, name, lines, room);
             string plain = TipModel.Plain(lines);
             for (int widest = Widest; ; widest += Widest / 2)
             {
+                Write(_badge, badge, widest);
                 Write(_name, name, widest);
                 Write(_lines, plain, widest);
                 if (widest >= 2 * Widest || GetCombinedMinimumSize().Y <= room)

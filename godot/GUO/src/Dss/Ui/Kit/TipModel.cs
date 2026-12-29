@@ -42,6 +42,75 @@ namespace GUO.Dss.Ui.Kit
             return (x, it.Bottom + size.Y <= screen.Y || it.Top < size.Y ? Within(it.Bottom, size.Y, screen.Y) : it.Top - size.Y);
         }
 
+        public const string WornTag = "em uso";
+
+        /// <summary>
+        /// Equipment layers to compare a hovered item against. Returns empty for equipped or non-wearable
+        /// items; returns both weapon hands for one-handed and two-handed items so conflicts show side by side.
+        /// </summary>
+        public static byte[] CompareLayers(byte itemLayer, bool isEquipped)
+        {
+            if (isEquipped || itemLayer is 0x00 or 0x0B or 0x0F or 0x10 or 0x15 or >= 0x19)
+                return Array.Empty<byte>();
+            return itemLayer switch
+            {
+                0x01 => new byte[] { 0x01, 0x02 },
+                0x02 => new byte[] { 0x02, 0x01 },
+                _ => new[] { itemLayer },
+            };
+        }
+
+        /// <summary>
+        /// Places two cards side by side beside <paramref name="it"/>, keeping both whole on screen and off
+        /// <paramref name="it"/> whenever the screen has room (at 1x, 2x, or any scale).
+        /// </summary>
+        public static ((float X, float Y) First, (float X, float Y) Second) BesidePair(
+            (float Left, float Top, float Right, float Bottom) it,
+            (float X, float Y) first,
+            (float X, float Y) second,
+            (float X, float Y) screen,
+            float gap = 4f)
+        {
+            float Within(float at, float length, float most) => Math.Max(0, Math.Min(at, most - length));
+            float totalW = first.X + gap + second.X;
+            float maxH = Math.Max(first.Y, second.Y);
+
+            if (it.Right + totalW <= screen.X)
+            {
+                float x = Math.Max(0, it.Right);
+                float y = Within(it.Top, maxH, screen.Y);
+                return ((x, y), (x + first.X + gap, y));
+            }
+            if (it.Left - totalW >= 0)
+            {
+                float x = Math.Min(it.Left, screen.X) - totalW;
+                float y = Within(it.Top, maxH, screen.Y);
+                return ((x, y), (x + first.X + gap, y));
+            }
+            if (totalW <= screen.X && it.Bottom + maxH <= screen.Y)
+            {
+                float x = Within((it.Left + it.Right - totalW) / 2f, totalW, screen.X);
+                float y = Within(it.Bottom, maxH, screen.Y);
+                return ((x, y), (x + first.X + gap, y));
+            }
+            if (totalW <= screen.X && it.Top - maxH >= 0)
+            {
+                float x = Within((it.Left + it.Right - totalW) / 2f, totalW, screen.X);
+                float y = it.Top - maxH;
+                return ((x, y), (x + first.X + gap, y));
+            }
+            (float fx, float fy) = Beside(it, first, screen);
+            float sx = fx + first.X + gap + second.X <= screen.X
+                ? fx + first.X + gap
+                : fx - gap - second.X >= 0
+                    ? fx - gap - second.X
+                    : Within(fx, second.X, screen.X);
+            float sy = sx != Within(fx, second.X, screen.X) || (sx != fx && sx >= 0)
+                ? Within(fy, second.Y, screen.Y)
+                : Within(fy + first.Y + gap, second.Y, screen.Y);
+            return ((fx, fy), (sx, sy));
+        }
+
         /// <summary>
         /// The corner of a card over something's head, or beside it where there is no room for the card
         /// between the head and <paramref name="top"/>.
