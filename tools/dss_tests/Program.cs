@@ -1122,4 +1122,39 @@ DssTests.SightTests.Run(Check);
     }
 }
 
+// HUD active effects: signs + words, weight steps, timed passthrough, and layout (#134).
+{
+    Check(EffectsModel.Collect(false, false, 100, 400).Count == 0, "healthy light character shows no effects");
+    Check(EffectsModel.WeightCondition(100, 0) == null, "unknown max weight shows nothing");
+    Check(EffectsModel.WeightCondition(339, 400) == null, "under 85% weight shows nothing");
+    Check(EffectsModel.WeightCondition(340, 400)?.Kind == EffectKind.WeightHigh, "85% weight shows Carga pesada");
+    Check(EffectsModel.WeightCondition(400, 400)?.Kind == EffectKind.WeightFull, "100% weight shows No limite");
+    Check(EffectsModel.WeightCondition(401, 400)?.Kind == EffectKind.Overweight, "over max weight shows Sobrecarregado");
+
+    var timed = new[] { new EffectItem(EffectKind.Buff, "+", "Foco") };
+    var all = EffectsModel.Collect(true, true, 420, 400, timed);
+    Check(all.Count == 4, "collects poison, paralysis, overweight and timed buff");
+    Check(all.All(e => !string.IsNullOrWhiteSpace(e.Sign) && !string.IsNullOrWhiteSpace(e.Label)), "every effect carries sign and label");
+    Check(all[3].DisplayDetail == "", "timed buff without server duration invents no time");
+    Check(EffectsModel.SampleNone().Count == 0 && EffectsModel.SampleOne().Count == 1 && EffectsModel.SampleAll().Count == 4,
+        "samples cover none, one and all conditions");
+    Check(EffectsModel.SampleAll()[3].DisplayDetail == "45s", "server duration formats as seconds");
+
+    foreach (float scale in new[] { 1f, 2f })
+    {
+        int w = 1920, h = 1080;
+        var fx = EffectsLayout.For(w, h, scale);
+        var opp = OpponentLayout.For(w, h, scale);
+        var orb = OrbLayout.For(w, h, scale);
+        var bar = HotbarLayout.For(w, h, orb.Clear(0, scale), (int) MathF.Round(22 * scale), 1f / scale);
+        int orbTop = h - orb.Bottom - orb.Side;
+        int barW = (int) MathF.Ceiling(HotbarLayout.Wide(bar.Side) * scale);
+        int barH = (int) MathF.Ceiling(HotbarLayout.High(bar.Side) * scale);
+        Check(!fx.Overlaps(opp.X, opp.Y, opp.Width, opp.Height, 4, scale), $"effects do not overlap opponent frame at {scale}x");
+        Check(!fx.Overlaps(orb.Margin, orbTop, orb.Side, orb.Side, 4, scale), $"effects do not overlap left orb at {scale}x");
+        Check(!fx.Overlaps(w - orb.Margin - orb.Side, orbTop, orb.Side, orb.Side, 4, scale), $"effects do not overlap right orb at {scale}x");
+        Check(!fx.Overlaps(bar.X, bar.Y, barW, barH, 4, scale), $"effects do not overlap hotbar at {scale}x");
+    }
+}
+
 Console.WriteLine($"dss_tests: {checks} checks passed");

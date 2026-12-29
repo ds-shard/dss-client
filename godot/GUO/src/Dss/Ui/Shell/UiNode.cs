@@ -28,6 +28,7 @@ namespace GUO.Dss.Ui
             Over(TipLayer, new TipView());
             Over(HandLayer, new HandView());
             AddChild(new OpponentView { Name = "DssOpponent" });
+            AddChild(new EffectsView { Name = "DssEffects" });
         }
 
         private void Over(int layer, Control view)
