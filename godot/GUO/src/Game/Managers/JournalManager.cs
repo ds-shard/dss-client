@@ -48,6 +48,7 @@ namespace GUO.Game.Managers
             entry.Font = font;
             entry.Hue = hue;
             entry.Name = name;
+            entry.Serial = serial ?? 0;
             entry.IsUnicode = isunicode;
             entry.Time = timeNow;
             entry.TextType = type;
@@ -158,6 +159,7 @@ namespace GUO.Game.Managers
 
         public bool IsUnicode;
         public string Name;
+        public uint Serial;
         public string Text;
 
         public TextType TextType;
