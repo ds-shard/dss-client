@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Runs headless testers with --stand-in client data against ds-shard/dss main to catch
-# protocol and config drift without EA assets (#92).
+# protocol and config drift without EA assets (#92). Pull requests run four of them, every night
+# runs them all: a tester that no run plays goes stale without anybody noticing (#186).
 name: testers
 
 on:
@@ -10,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       testers:
-        description: Space-separated tester names to run
+        description: Space-separated tester names to run, or "all"
         required: false
         default: 'login walk speak portal_loop'
         type: string
@@ -30,7 +31,7 @@ jobs:
   stand-in:
     name: Stand-in testers vs ds-shard/dss
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - name: Checkout dss-client
         uses: actions/checkout@v5
@@ -94,9 +95,11 @@ jobs:
       - name: Run headless stand-in testers
         working-directory: client
         env:
-          TESTERS: ${{ inputs.testers || 'login walk speak portal_loop' }}
+          TESTERS: ${{ inputs.testers || (github.event_name == 'schedule' && 'all' || 'login walk speak portal_loop') }}
         run: |
-          read -r -a selected <<< "$TESTERS"
+          # With no names, the runner plays every tester but the examples.
+          selected=()
+          [ "$TESTERS" = all ] || read -r -a selected <<< "$TESTERS"
           python3 -m testers --stand-in --no-build \
             --server "$GITHUB_WORKSPACE/dss/target/debug/uo-server" \
             --dir "$GITHUB_WORKSPACE/tester-runs" \
