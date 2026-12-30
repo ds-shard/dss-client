@@ -9,8 +9,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from testers import launcher
+from testers import launcher, runner
 from testers.launcher import TestClient
+from testers.tester import Tester
 
 
 class LauncherTest(unittest.TestCase):
@@ -102,6 +103,40 @@ class LauncherTest(unittest.TestCase):
             with self.assertRaises(launcher.ClientError) as caught:
                 launcher.read_accounts(path)
             self.assertNotIn("pw", str(caught.exception).replace(str(path), ""), text)
+
+    def test_run_all_parallel_preserves_order_and_isolates_workdirs(self):
+        import threading
+        import time
+
+        base = Path(self.tmp.name) / "runs"
+        base.mkdir()
+        testers = [
+            Tester(folder=base, name=f"t{i}", tags=[], rfcs=[], paths=[], timeout=10.0, clients=[], shard_config="")
+            for i in range(4)
+        ]
+        seen_dirs = []
+        lock = threading.Lock()
+        barrier = threading.Barrier(3, timeout=5.0)
+
+        def fake_run(tester, workdir, _options):
+            with lock:
+                seen_dirs.append(workdir)
+            if tester.name in ("t0", "t1", "t2"):
+                barrier.wait()  # proves at least 3 workers execute concurrently
+            time.sleep(0.01 * (3 - int(tester.name[1:])))
+            return runner.Verdict(tester.name, passed=(tester.name != "t2"), workdir=str(workdir))
+
+        reported = []
+        opts = runner.RunOptions(server=["true"], uo_directory=str(self.data), data_dir=None)
+        with mock.patch.object(runner, "run_tester", side_effect=fake_run):
+            verdicts = runner.run_all(testers, base, opts, report=reported.append, jobs=3)
+
+        self.assertEqual([v.tester for v in verdicts], ["t0", "t1", "t2", "t3"])
+        self.assertEqual([v.passed for v in verdicts], [True, True, False, True])
+        self.assertEqual(len(reported), 4)
+        self.assertEqual(len(set(seen_dirs)), 4)
+        for t in testers:
+            self.assertTrue((base / t.name).is_dir())
 
 
 if __name__ == "__main__":

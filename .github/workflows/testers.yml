@@ -6,6 +6,9 @@ name: testers
 
 on:
   pull_request:
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
   schedule:
     - cron: '17 5 * * *'
   workflow_dispatch:
@@ -26,6 +29,8 @@ concurrency:
 env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER: cc
+  CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS: "-C link-arg=-fuse-ld=mold"
 
 jobs:
   stand-in:
@@ -52,20 +57,46 @@ jobs:
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: dss
+          # Only `main` (scheduled/dispatch) writes caches; PR branches never read each other's
+          # 200 MB Rust caches and previously consumed 4.5 GB of the 10 GB repo cache limit.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Install mold linker
+        uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2.91.8
+        with:
+          tool: mold
 
       - name: Build uo-server
         working-directory: dss
         run: cargo build -p uo-server
 
-      - name: ClassicUO at GUO's pin
+      - name: Read upstream pin
+        id: pin
         working-directory: client
         run: |
           repo=$(python3 -c "import json;print(json.load(open('docs/upstream/UPSTREAM_PIN.json'))['repo'])")
           commit=$(python3 -c "import json;print(json.load(open('docs/upstream/UPSTREAM_PIN.json'))['commit'])")
+          echo "repo=$repo" >> "$GITHUB_OUTPUT"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
+      - name: Cache ClassicUO
+        id: upstream-cache
+        uses: actions/cache@v4
+        with:
+          path: client/sources/ClassicUO
+          key: classicuo-${{ steps.pin.outputs.commit }}-recursive
+
+      - name: ClassicUO at GUO's pin
+        if: steps.upstream-cache.outputs.cache-hit != 'true'
+        working-directory: client
+        env:
+          UPSTREAM_REPO: ${{ steps.pin.outputs.repo }}
+          UPSTREAM_COMMIT: ${{ steps.pin.outputs.commit }}
+        run: |
           git init -q sources/ClassicUO
           cd sources/ClassicUO
-          git remote add origin "$repo"
-          git fetch -q --depth 1 origin "$commit"
+          git remote add origin "$UPSTREAM_REPO"
+          git fetch -q --depth 1 origin "$UPSTREAM_COMMIT"
           git checkout -q FETCH_HEAD
           git submodule update -q --init --recursive --depth 1
 
@@ -74,6 +105,13 @@ jobs:
           dotnet-version: |
             8.0.x
             10.0.x
+
+      - name: Cache NuGet
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('client/**/*.csproj', 'client/**/*.props', 'client/**/*.targets', '!client/sources/**') }}
+          restore-keys: nuget-${{ runner.os }}-
 
       - name: Cache Godot binary
         uses: actions/cache@v4
@@ -100,7 +138,7 @@ jobs:
           # With no names, the runner plays every tester but the examples.
           selected=()
           [ "$TESTERS" = all ] || read -r -a selected <<< "$TESTERS"
-          python3 -m testers --stand-in --no-build \
+          python3 -m testers --stand-in --no-build --jobs 4 \
             --server "$GITHUB_WORKSPACE/dss/target/debug/uo-server" \
             --dir "$GITHUB_WORKSPACE/tester-runs" \
             "${selected[@]}"
