@@ -770,9 +770,9 @@ namespace GUO.Game.Managers
                                     if (macro.Code is MacroType.Close or MacroType.Minimize)
                                     {
                                         bool closed = GUO.Dss.Skills.SkillsWindow.Shut();
-                                        if (GUO.Dss.Ui.GamePanel.Shown == GUO.Dss.Ui.PageId.Skills)
+                                        if (GUO.Dss.Ui.GamePanel.Shows(GUO.Dss.Ui.PageId.Skills))
                                         {
-                                            GUO.Dss.Ui.GamePanel.Shut();
+                                            GUO.Dss.Ui.GamePanel.Shut(GUO.Dss.Ui.PageId.Skills);
                                             closed = true;
                                         }
                                         if (closed)

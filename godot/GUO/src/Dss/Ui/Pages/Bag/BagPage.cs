@@ -78,7 +78,7 @@ namespace GUO.Dss.Ui
 
         public override LineEdit Search => _search;
 
-        public override int SheetWidth => 290;
+        public override int SheetWidth => 302;
 
         public override IEnumerable<Control> Controls => new Control[] { _search, _orderBtn }.Concat(_crumbs).Concat(_shelf?.Cells ?? Enumerable.Empty<ItemCell>())
             .Concat(new Control[] { _shelf?.GetVScrollBar(), _detailScroll?.GetVScrollBar(), _useBtn, _actionsBtn, _splitBtn, _takeBtn, _dropHereBtn, _putBackBtn })

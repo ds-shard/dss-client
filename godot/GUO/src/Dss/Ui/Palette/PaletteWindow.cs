@@ -431,9 +431,9 @@ namespace GUO.Dss.Ui
             if (PanelMap.Of(action) is not PageId id)
                 return;
             PanelPage page = PanelBook.Of(id);
-            if (GamePanel.Shown != id || !page.Shows(action))
+            if (!GamePanel.Shows(id) || !page.Shows(action))
                 page.Turn(action);
-            if (byKey && GamePanel.Shown == null)
+            if (byKey && !GamePanel.Shows(id))
                 WindowKeys.Expect();
             GamePanel.Open(id);
             // Who was writing in the search of that page goes on writing there.

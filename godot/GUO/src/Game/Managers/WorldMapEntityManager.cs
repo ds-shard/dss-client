@@ -59,7 +59,7 @@ namespace GUO.Game.Managers
                         (NetClient.Socket.Encryption == null || NetClient.Socket.Encryption.EncryptionType == 0) &&
                         ProfileManager.CurrentProfile != null && ProfileManager.CurrentProfile.WorldMapShowParty &&
                         // PORT DEVIATION (dss): keeps party and guild map queries active while the panel's Map page is shown (Dss/Ui/Pages/Map/, #76).
-                        (UIManager.GetGump<WorldMapGump>() != null || Dss.Ui.GamePanel.Shown == Dss.Ui.PageId.Map); // horrible, but works
+                        (UIManager.GetGump<WorldMapGump>() != null || Dss.Ui.GamePanel.Shows(Dss.Ui.PageId.Map)); // horrible, but works
             }
         }
 
