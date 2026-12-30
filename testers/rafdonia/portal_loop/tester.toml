@@ -3,7 +3,7 @@
 # map files have other land there (RFC-0009 §8). Needs the client data's terrain (not --flat).
 name = "portal_loop"
 tags = ["rafdonia"]
-rfcs = ["RFC-0009", "RFC-0033", "RFC-0036", "RFC-0045"]
+rfcs = ["RFC-0009", "RFC-0017", "RFC-0033", "RFC-0036", "RFC-0045"]
 paths = [
     "dss:crates/uo-data/src/rafdonia/",
     "dss:crates/uo-ecsr/src/world/labyrinth.rs",
@@ -13,6 +13,7 @@ paths = [
     "dss:data/floors/floor1_crystal_cavern.toml",
     "dss:crates/uo-world/src/live_map.rs",
     "godot/GUO/src/Game/UltimaLive.cs",
+    "godot/GUO/src/Dss/LiveMap/OwnBase.cs",
 ]
 timeout = 180
 

@@ -71,13 +71,13 @@ Crystal Cavern (dss RFC-0045), with no creature in sight, and runs a few legs fr
 Neither side may log a protocol error, and the saved world must have it where its client
 stands, with its entry by the Blue portal.
 
-The client starts on its stock map files, where the plaza is open sea and the first floor is
-Trammel. The shard sends it the land around it as it walks (dss RFC-0009 §8), into a copy
-of its maps in the run's folder, some 240 MB. So this also checks `UltimaLive.cs`: nothing the
-stock map had and the shard does not may still stand.
+The client's maps start as the one tile the shard names for each (dss RFC-0017 §3,
+`Dss/LiveMap/OwnBase.cs`): sea, and rock. The shard sends it the land around it as it walks
+(RFC-0009 §8), into files in the run's folder, some 240 MB. So this also checks `UltimaLive.cs`:
+nothing of the install's maps may stand anywhere.
 
-It needs a dss `main` from 2026-12-24 or later (`live_map`). With an older one it fails,
-and says where the explorer got stuck.
+It needs a dss whose shard names the land of its maps (`map_defs`, 2026-12-30). With an older one
+it fails, and says that a map did not start from the shard's land.
 
 `python3 -m testers floor_changes` checks that the first floor takes other tunnels each cycle
 (dss RFC-0040 §3), on a shard whose clock leaps (`labyrinth_hurry`) and that takes

@@ -60,6 +60,24 @@ def check_stock_land_gone(t, client):
     return checked
 
 
+def check_starts_from_the_shards_land(t, client):
+    """The client's copy of each map is the shard's own land, where nobody has been as well: its
+    last block is the one tile the shard named, with nothing on it (dss RFC-0017 §3)."""
+    (sent,) = client.path("data").glob("*-maps")
+    for facet in FLOOR_ROWS:
+        made = sent / f"map{facet}.base"
+        t.check(made.exists(), f"map {facet} did not start from land the shard named")
+        wide, high, land, z = map(int, made.read_text(encoding="utf-8").split())
+        with open(sent / f"map{facet}.mul", "rb") as cells:
+            cells.seek((wide * high - 1) * 196 + 4)
+            last = cells.read(192)
+        t.check(last == struct.pack("<Hb", land, z) * 64,
+                f"the last block of map {facet} is not land 0x{land:04X} at {z}")
+        t.check(not statics(sent, facet, wide - 1, high - 1),
+                f"something stands on the last block of map {facet}")
+        t.note(f"map {facet} starts as 0x{land:04X} at {z}")
+
+
 def next_goal(uo, been):
     """A tile the client finds a short way to, away from where it has `been` if there is one."""
     x, y = uo.xy
