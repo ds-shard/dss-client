@@ -79,6 +79,23 @@ namespace GUO.Dss.Sight
             return cosine >= Math.Cos(cone * Math.PI / 360.0) - 1e-9;
         }
 
+        /// <summary>How long whoever goes out of sight stays as they were last seen, in milliseconds.</summary>
+        public const uint Lingers = 600;
+
+        /// <summary>How long they then take to fade, in milliseconds.</summary>
+        public const uint Fades = 900;
+
+        /// <summary>
+        /// How opaque one is drawn who went out of sight so many milliseconds ago, from 255 (as
+        /// they were) to 0 (gone).
+        /// </summary>
+        public static byte Opacity(uint passed) => passed switch
+        {
+            <= Lingers => 255,
+            >= Lingers + Fades => 0,
+            _ => (byte) (255 * (Lingers + Fades - passed) / Fades)
+        };
+
         /// <summary>One step ahead of who looks <paramref name="facing"/>.</summary>
         private static (int X, int Y) Ahead(int facing) => (facing & 7) switch
         {

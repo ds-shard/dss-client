@@ -128,7 +128,7 @@ namespace GUO.Dss.Agent
             json.WriteStartArray("mobiles");
 
             foreach (var mobile in world.Mobiles.Values
-                         .Where(m => m.Serial != world.Player.Serial && m.Distance <= RANGE_TILES)
+                         .Where(m => m.Serial != world.Player.Serial && m.Distance <= RANGE_TILES && !Sight.SightFades.Lost(m.Serial))
                          .OrderBy(m => m.Distance))
             {
                 json.WriteStartObject();

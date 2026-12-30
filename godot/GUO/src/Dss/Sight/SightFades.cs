@@ -9,15 +9,13 @@ using GUO.Game.GameObjects;
 namespace GUO.Dss.Sight
 {
     /// <summary>
-    /// Whoever goes out of the player's sight fades instead of vanishing (dss RFC-0066 §1). The
-    /// server has already taken them away and tells nothing more of them: what fades is where they
-    /// were last seen. Whoever comes into sight fades in as GUO draws anything new.
+    /// Whoever goes out of the player's sight lingers a moment and fades instead of vanishing (dss
+    /// RFC-0066 §1). The server has already taken them away and tells nothing more of them: what
+    /// is drawn is where they were last seen, a memory that stands in nobody's way and that nobody
+    /// can act on by key. Whoever comes into sight fades in as GUO draws anything new.
     /// </summary>
     internal static class SightFades
     {
-        /// <summary>How long one fades, in milliseconds.</summary>
-        private const uint Span = 300;
-
         private static readonly Dictionary<uint, uint> _since = new();
         private static readonly List<uint> _over = new();
 
@@ -37,16 +35,33 @@ namespace GUO.Dss.Sight
             return true;
         }
 
-        /// <summary>The server shows <paramref name="serial"/> again.</summary>
-        public static void Back(uint serial) => _since.Remove(serial);
+        /// <summary>Whether <paramref name="serial"/> is out of sight, and only its memory is drawn.</summary>
+        public static bool Lost(uint serial) => _since.Count != 0 && _since.ContainsKey(serial);
+
+        /// <summary>
+        /// The server shows <paramref name="serial"/> again, at <paramref name="x"/>,
+        /// <paramref name="y"/>. Who has walked on unseen meanwhile is drawn anew there, and does
+        /// not slide over from where they were last seen.
+        /// </summary>
+        public static void Back(World world, uint serial, int x, int y)
+        {
+            if (_since.Remove(serial) && world.Mobiles.Get(serial) is { } mobile)
+            {
+                mobile.GetEndPosition(out int lastX, out int lastY, out _, out _);
+
+                if (Math.Max(Math.Abs(x - lastX), Math.Abs(y - lastY)) > 1)
+                {
+                    world.RemoveMobile(serial, true);
+                }
+            }
+        }
 
         /// <summary>Draws <paramref name="mobile"/> as faint as it has become.</summary>
         public static void Dim(Mobile mobile)
         {
             if (_since.Count != 0 && _since.TryGetValue(mobile.Serial, out uint since))
             {
-                uint passed = Math.Min(Time.Ticks - since, Span);
-                mobile.AlphaHue = Math.Min(mobile.AlphaHue, (byte) (255 * (Span - passed) / Span));
+                mobile.AlphaHue = Math.Min(mobile.AlphaHue, FieldOfView.Opacity(Time.Ticks - since));
             }
         }
 
@@ -63,7 +78,7 @@ namespace GUO.Dss.Sight
 
             foreach ((uint serial, uint since) in _since)
             {
-                if (Time.Ticks - since >= Span)
+                if (FieldOfView.Opacity(Time.Ticks - since) == 0)
                 {
                     _over.Add(serial);
                 }

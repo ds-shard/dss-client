@@ -231,7 +231,7 @@ namespace GUO.Dss.Agent.Capabilities
 
                 foreach (var mobile in world.Mobiles.Values)
                 {
-                    if (!mobile.IsDestroyed && TryCopy(mobile, out var copy))
+                    if (!mobile.IsDestroyed && !Sight.SightFades.Lost(mobile.Serial) && TryCopy(mobile, out var copy))
                     {
                         snap.Add(mobile.X, mobile.Y, copy);
                     }

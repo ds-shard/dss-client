@@ -16,7 +16,7 @@ namespace GUO.Dss.Sight
     internal static partial class FieldOfView
     {
         /// <summary>How dark the ground out of sight is, from 0 (as lit) to 255 (black).</summary>
-        private const int Darkness = 150;
+        private const int Darkness = 105;
 
         /// <summary>How long the ground takes to darken or to clear, in milliseconds.</summary>
         private const uint EaseTime = 250;
