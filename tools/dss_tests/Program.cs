@@ -49,14 +49,14 @@ void Check(bool condition, string message) { checks++; if (!condition) throw new
 
 // The client announces what it supports, and a new announcement forgets any earlier answer.
 {
-    Check(CapabilityHandshake.Supported == (Capability.AgentSurface | Capability.BodyScale | Capability.MiasmaGrey | Capability.UiTree | Capability.MenuText | Capability.SkillsExt | Capability.BimStructures | Capability.FieldOfView),
-        "the client announces the agent surface, body scale, the miasma's grey, the shard's windows, what can be done with a thing, the shard's skills, BIM-lite structures and what the player sees");
+    Check(CapabilityHandshake.Supported == (Capability.AgentSurface | Capability.BodyScale | Capability.MiasmaGrey | Capability.UiTree | Capability.MenuText | Capability.SkillsExt | Capability.BimStructures | Capability.FieldOfView | Capability.MapDefs),
+        "the client announces the agent surface, body scale, the miasma's grey, the shard's windows, what can be done with a thing, the shard's skills, BIM-lite structures, what the player sees and maps of the shard's own land");
     CapabilityHandshake.Apply(Capability.AgentSurface);
     byte[] start = CapabilityHandshake.StartAnnouncement();
-    Check(start.SequenceEqual(new byte[] { 0xBF, 0x00, 0x09, 0x4E, 0x54, 0x00, 0x00, 0x1F, 0x49 }), "the announcement carries bits 0, 3, 6, 8, 9, 10, 11 and 12");
+    Check(start.SequenceEqual(new byte[] { 0xBF, 0x00, 0x09, 0x4E, 0x54, 0x00, 0x00, 0x1F, 0x4B }), "the announcement carries bits 0, 1, 3, 6, 8, 9, 10, 11 and 12");
     Check(!CapabilityHandshake.Answered, "a new announcement forgets the last answer");
     start = CapabilityHandshake.StartAnnouncement(Capability.UiTree);
-    Check(start.SequenceEqual(new byte[] { 0xBF, 0x00, 0x09, 0x4E, 0x54, 0x00, 0x00, 0x1F, 0x48 }), "what the player switched off is not announced");
+    Check(start.SequenceEqual(new byte[] { 0xBF, 0x00, 0x09, 0x4E, 0x54, 0x00, 0x00, 0x1F, 0x4A }), "what the player switched off is not announced");
     CapabilityHandshake.Apply(CapabilityHandshake.Supported);
     Check(!CapabilityHandshake.Has(Capability.UiTree) && CapabilityHandshake.Has(Capability.BodyScale), "nor accepted, whatever the shard answers");
     CapabilityHandshake.StartAnnouncement();
@@ -93,9 +93,9 @@ void Check(bool condition, string message) { checks++; if (!condition) throw new
 // The server cannot add bits the client did not announce.
 {
     CapabilityHandshake.Reset();
-    CapabilityHandshake.Apply(Capability.MapDefs | Capability.AgentSurface | (Capability) (1u << 20));
+    CapabilityHandshake.Apply(Capability.Patches | Capability.AgentSurface | (Capability) (1u << 20));
     Check(CapabilityHandshake.Accepted == Capability.AgentSurface, "accepted is narrowed to the supported set");
-    Check(!CapabilityHandshake.Has(Capability.MapDefs), "map_defs is not accepted");
+    Check(!CapabilityHandshake.Has(Capability.Patches), "patches is not accepted");
 }
 
 // A malformed answer is ignored.
@@ -405,6 +405,59 @@ foreach (byte sent in new byte[] { 0, 1 })
     finally
     {
         OwnCopy.ReleaseAll();
+        Directory.Delete(root, true);
+    }
+}
+
+// A shard's maps start from the land it names, and not from the install's (#39).
+{
+    string root = Directory.CreateTempSubdirectory("dss_tests").FullName;
+    string Of(string name) => Path.Combine(root, name);
+    byte[] sea = [0, 0x00, 0xA8, 0xFB, 1, 0x00, 0x02, 0x00];
+
+    bool Reads(byte[] payload)
+    {
+        var p = new StackDataReader(payload);
+        return OwnBase.TryRead(ref p, out _);
+    }
+
+    void Told(byte[] payload)
+    {
+        var p = new StackDataReader(payload);
+        OwnBase.OnUpdate(ref p);
+    }
+
+    try
+    {
+        Check(Reads(sea) && !Reads([0, 0x00, 0xA8]), "four bytes a map, and nothing left over");
+
+        CapabilityHandshake.StartAnnouncement();
+        Told(sea);
+        Check(!OwnBase.Make(root, 0, 4, 3), "a shard that did not take the bit changes nothing");
+
+        CapabilityHandshake.Apply(Capability.MapDefs);
+        File.WriteAllText(Of("map0.mul"), "Britannia");
+        Told(sea);
+        Check(OwnBase.Make(root, 0, 4, 3) && !OwnBase.Make(root, 2, 4, 3), "the maps the shard named are made, and no other");
+        byte[] cells = File.ReadAllBytes(Of("map0.mul")), index = File.ReadAllBytes(Of("staidx0.mul"));
+        Check(cells.Length == 12 * 196 && index.Length == 12 * 12, "every block is there");
+        Check(cells.AsSpan(11 * 196 + 4, 6).SequenceEqual((ReadOnlySpan<byte>) [0xA8, 0x00, 0xFB, 0xA8, 0x00, 0xFB]), "and is sea, to the last");
+        Check(index.AsSpan(11 * 12, 5).SequenceEqual((ReadOnlySpan<byte>) [0xFF, 0xFF, 0xFF, 0xFF, 0]), "with nothing standing on it");
+        Check(new FileInfo(Of("statics0.mul")).Length == 0 && !File.Exists(Of("map0.mul.making")), "and no half file is left");
+
+        cells[4] = 7;
+        File.WriteAllBytes(Of("map0.mul"), cells);
+        Check(OwnBase.Make(root, 0, 4, 3) && File.ReadAllBytes(Of("map0.mul"))[4] == 7, "land the shard sent is kept for the next time");
+        Check(OwnBase.Make(root, 0, 4, 4) && File.ReadAllBytes(Of("map0.mul")).Length == 16 * 196, "a map of another size is made anew");
+        Told([0, 0x00, 0xA9, 0xFB]);
+        Check(OwnBase.Make(root, 0, 4, 4) && File.ReadAllBytes(Of("map0.mul"))[4] == 0xA9, "and so is one of other land");
+
+        CapabilityHandshake.Reset();
+        Check(!OwnBase.Make(root, 0, 4, 4), "another shard is not taken at this one's word");
+    }
+    finally
+    {
+        CapabilityHandshake.Reset();
         Directory.Delete(root, true);
     }
 }

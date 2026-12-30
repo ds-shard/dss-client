@@ -5048,6 +5048,11 @@ namespace GUO.Network
 
                     break;
 
+                case Dss.LiveMap.OwnBase.Subcommand: // dss-client #39
+                    Dss.LiveMap.OwnBase.OnUpdate(ref p);
+
+                    break;
+
                 case Dss.Sight.FieldOfView.Subcommand: // dss RFC-0066
                     Dss.Sight.FieldOfView.OnUpdate(ref p);
 

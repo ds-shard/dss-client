@@ -17,7 +17,7 @@ namespace GUO.Dss.Capabilities
         /// <summary>Bit 0: draws the shard's windows, <c>0xBF 0x4E58</c> (`Dss/ShardUi/`, RFC-0010 §2).</summary>
         UiTree = 1u << 0,
 
-        /// <summary>Bit 1: accepts <c>0x10</c> server map definitions.</summary>
+        /// <summary>Bit 1: starts its copy of the shard's maps from the land <c>0xBF 0x4E5D</c> names (`Dss/LiveMap/`, RFC-0017 §3).</summary>
         MapDefs = 1u << 1,
 
         /// <summary>Bit 2: fetches content-addressed client-data patches.</summary>

@@ -11,7 +11,7 @@ the Blue portal.
 
 import time
 
-from testers.rafdonia.land import protocol_errors, roam
+from testers.rafdonia.land import check_starts_from_the_shards_land, protocol_errors, roam
 
 CHARACTER = "Explorer"
 NPCS = ("Ilda the priest", "Tobias the innkeeper")
@@ -66,6 +66,7 @@ def run(t):
 
     others = [m.name for m in uo.mobiles() if m.name and m.name != CHARACTER]
     t.check(not others, f"{others} wait where explorers arrive")
+    check_starts_from_the_shards_land(t, client)
     roam(t, client, RUNS)
     t.check(uo.map == FLOOR_MAP, f"the explorer left the first floor for map {uo.map}")
     time.sleep(1)  # the last step's answer

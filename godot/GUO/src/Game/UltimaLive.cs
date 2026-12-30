@@ -833,6 +833,11 @@ namespace GUO.Game
 
             public void CheckForShardMapFile(int mapId)
             {
+                if (Dss.LiveMap.OwnBase.Make(_UL.ShardName, mapId, MapBlocksSize[mapId, 0], MapBlocksSize[mapId, 1])) // dss-client #39
+                {
+                    return;
+                }
+
                 string oldMap = FileManager.GetUOFilePath($"map{mapId}.mul");
                 string oldStaIdx = FileManager.GetUOFilePath($"staidx{mapId}.mul");
                 string oldStatics = FileManager.GetUOFilePath($"statics{mapId}.mul");

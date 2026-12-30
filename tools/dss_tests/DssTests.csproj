@@ -23,6 +23,7 @@
     <Compile Include="../../godot/GUO/src/Dss/Sight/SightTile.cs" Link="Dss/SightTile.cs" />
     <Compile Include="../../godot/GUO/src/Dss/Sight/SightMask.cs" Link="Dss/SightMask.cs" />
     <Compile Include="../../godot/GUO/src/Dss/LiveMap/OwnCopy.cs" Link="Dss/OwnCopy.cs" />
+    <Compile Include="../../godot/GUO/src/Dss/LiveMap/OwnBase.cs" Link="Dss/OwnBase.cs" />
     <Compile Include="../../godot/GUO/src/Dss/LiveMap/MapPicture.cs" Link="Dss/MapPicture.cs" />
     <Compile Include="../../godot/GUO/src/Dss/Text/FontPath.cs" Link="Dss/FontPath.cs" />
     <Compile Include="../../godot/GUO/src/Dss/Text/AccentedLetters.cs" Link="Dss/AccentedLetters.cs" />
