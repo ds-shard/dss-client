@@ -17,6 +17,9 @@ s\.connect\(\("10\.255\.255\.255", 1\)\)
 # Hyllian's published contact address, in the MIT notice of his xBR shaders (docs/upstream/XBR-HYLLIAN-MIT.md).
 sergiogdb@gmail\.com
 
+# The address in Almendra's copyright notice, which its license asks to keep (godot/GUO/src/Dss/Text/fonts/OFL.txt).
+anasanfe@gmail\.com
+
 # NET-00c: synthetic LAN address in the offline ban-policy harness; never contacted.
 ^        foreach \(string literal in new\[\] \{ "203\.0\.113\.9", "192\.168\.1\.9" \}\)$
 

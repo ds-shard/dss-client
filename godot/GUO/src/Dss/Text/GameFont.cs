@@ -18,10 +18,12 @@ namespace GUO.Dss.Text
         public static readonly GameFont Text = new("text");
         /// <summary>Running text in bold.</summary>
         public static readonly GameFont Bold = new("bold");
-        /// <summary>Headings: the same letters, with the capitals of a manuscript.</summary>
+        /// <summary>Headings: gothic letters, with the capitals of a manuscript.</summary>
         public static readonly GameFont Title = new("title");
-        /// <summary>The name of a window.</summary>
+        /// <summary>A name in large: the same letters, heavier.</summary>
         public static readonly GameFont Display = new("display");
+        /// <summary>What is said and what is called over the world: broad letters that hold an outline on any ground.</summary>
+        public static readonly GameFont Speech = new("speech");
 
         private readonly string _file;
         private FontFile _font;

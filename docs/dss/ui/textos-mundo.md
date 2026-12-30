@@ -13,3 +13,18 @@ When the shard negotiates the `body_scale` capability (RFC-0041) and sends a sca
 - At **250%**, they rise above the larger head instead of covering the chest.
 - The classic health bar under the feet stays anchored under the feet, which do not move.
 - At **100%**, or on a server that did not accept `body_scale`, nothing moves.
+
+## Letters and sizes
+
+`Dss/Text/WorldText` gives speech, name plates, damage and the lines of the chat a font slot each, past
+those of the client data, so each has its own letters and its own size (`Dss/Text/TextSize`):
+
+| Text | Letters | Capitals, in pixels of the art |
+| :--- | :--- | :--- |
+| Speech, and the names a click shows | `GameFont.Speech` | 9.3, 10.6 or 13.3, as the player asks |
+| Name plates | `GameFont.Speech` | 9.3, for the plate is 18 tall |
+| Damage | `GameFont.Bold` | 12 |
+| Chat | `GameFont.Text` | 9, 10.3 or 12.2, as the player asks |
+
+Every line of these slots is equally tall, with room over the capitals for their accents and under the
+line for a cedilla. Runes stay runes, and with `--font=classic` nothing of this applies.

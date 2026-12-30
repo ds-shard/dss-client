@@ -2,6 +2,7 @@
 
 using System;
 using Godot;
+using GUO.Dss.Text;
 using GUO.Dss.Ui.Kit;
 using GUO.Input.Touch;
 
@@ -25,6 +26,7 @@ namespace GUO.Dss.Ui
         private string _translation = "";
         private bool _picked;
         private float _measuredWidth = -1f;
+        private int _letters = TextSize.Page(WorldText.ChatSize);
 
         public JournalRow(Action<JournalRow> pressed)
         {
@@ -43,9 +45,11 @@ namespace GUO.Dss.Ui
 
         public void Fill(JournalLine line, bool picked)
         {
-            if (line == _line && picked == _picked)
+            int letters = TextSize.Page(WorldText.ChatSize);
+            if (line == _line && picked == _picked && letters == _letters)
                 return;
-            bool textChanged = line != _line;
+            bool textChanged = line != _line || letters != _letters;
+            _letters = letters;
             _line = line;
             _picked = picked;
             if (textChanged)
@@ -73,8 +77,8 @@ namespace GUO.Dss.Ui
             _measuredWidth = totalWidth;
             Font font = UoTheme.Font;
             float width = TextWidth(totalWidth);
-            float bodyHeight = font.GetMultilineStringSize(_body, HorizontalAlignment.Left, width, UoTheme.FontSize, -1, WrapFlags).Y;
-            float height = PadY * 2 + MathF.Max(font.GetHeight(UoTheme.FontSize), bodyHeight);
+            float bodyHeight = font.GetMultilineStringSize(_body, HorizontalAlignment.Left, width, _letters, -1, WrapFlags).Y;
+            float height = PadY * 2 + MathF.Max(font.GetHeight(_letters), bodyHeight);
             if (_translation.Length > 0)
             {
                 float transHeight = font.GetMultilineStringSize(_translation, HorizontalAlignment.Left, width - 8f, Small, -1, WrapFlags).Y;
@@ -100,17 +104,17 @@ namespace GUO.Dss.Ui
             float timeX = PadX + StripeWidth + Gap;
             float textX = timeX + TimeWidth + Gap;
             float textWidth = TextWidth(Size.X);
-            float baseY = MathF.Round(PadY + font.GetAscent(UoTheme.FontSize));
+            float baseY = MathF.Round(PadY + font.GetAscent(_letters));
 
             if (!string.IsNullOrEmpty(_line.Time))
                 this.Write(font, new Vector2(timeX, baseY), _line.Time, HorizontalAlignment.Left, TimeWidth, Small, UoTheme.Muted);
 
-            this.WriteLines(font, new Vector2(textX, baseY), _body, textWidth, UoTheme.FontSize, ink, WrapFlags);
+            this.WriteLines(font, new Vector2(textX, baseY), _body, textWidth, _letters, ink, WrapFlags);
 
             if (_translation.Length > 0)
             {
-                float bodyHeight = font.GetMultilineStringSize(_body, HorizontalAlignment.Left, textWidth, UoTheme.FontSize, -1, WrapFlags).Y;
-                float transY = MathF.Round(PadY + MathF.Max(font.GetHeight(UoTheme.FontSize), bodyHeight) + TranslationGap + font.GetAscent(Small));
+                float bodyHeight = font.GetMultilineStringSize(_body, HorizontalAlignment.Left, textWidth, _letters, -1, WrapFlags).Y;
+                float transY = MathF.Round(PadY + MathF.Max(font.GetHeight(_letters), bodyHeight) + TranslationGap + font.GetAscent(Small));
                 this.WriteLines(font, new Vector2(textX + 8f, transY), _translation, textWidth - 8f, Small, UoTheme.Muted, WrapFlags);
             }
         }

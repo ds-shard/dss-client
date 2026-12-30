@@ -162,8 +162,10 @@ namespace GUO.Dss.Ui.Kit
         {
             HBoxContainer hint = Row(5);
             hint.SizeFlagsHorizontal = Control.SizeFlags.Fill;
-            hint.AddChild(FocusView.Cap(key));
-            hint.AddChild(Text(does, ink));
+            hint.AddChild(FocusView.Cap(key, ink ?? UoTheme.Ink));
+            Label said = Text(does, new Color(ink ?? UoTheme.Ink, FocusView.HintSeen));
+            said.AddThemeFontSizeOverride("font_size", FocusView.HintSize);
+            hint.AddChild(said);
             return hint;
         }
 

@@ -440,6 +440,7 @@ namespace GUO.Game.UI.Gumps
                 _textEntries.Remove(lineToRemove);
             }
 
+            Dss.Text.WorldText.Tell(ref font, ref isunicode); // dss: the chat has a size of its own
             _textEntries.AddLast(new ChatLineTime(text, font, isunicode, hue));
         }
 

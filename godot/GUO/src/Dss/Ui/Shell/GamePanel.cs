@@ -22,7 +22,7 @@ namespace GUO.Dss.Ui
     /// </summary>
     internal sealed partial class GamePanel : ShardPane
     {
-        private const int Wide = PanelSizeModel.FullWide, High = PanelSizeModel.FullHigh, RailWidth = 124, Margin = 16, Apart = 6;
+        private const int Wide = PanelSizeModel.FullWide, High = PanelSizeModel.FullHigh, RailWidth = 124, SignWide = 34, Margin = 16, Apart = 6;
 
         /// <summary>How often a page reads the world, in seconds: the client tells nobody when something changes in it.</summary>
         private const double ReadEvery = 0.25;
@@ -385,8 +385,9 @@ namespace GUO.Dss.Ui
             }, 68));
             head.AddChild(_name = GameFont.Name(""));
             head.AddChild(_heads = Parts.Row(0));
-            head.AddChild(_compactBtn = Parts.Press(_compact ? "Expandir" : "Compacto", () => ToggleCompact(), 78));
-            head.AddChild(_minimize = Parts.Press("Minimizar", Minimize, 78));
+            // Signs, with their names beside the pointer: with words these two push the page out of a window at a scale of 2.
+            head.AddChild(_compactBtn = Parts.Tip(Parts.Press(_compact ? "«»" : "»«", () => ToggleCompact(), SignWide), _compact ? "Expandir (Ctrl+M)" : "Compacto (Ctrl+M)"));
+            head.AddChild(_minimize = Parts.Tip(Parts.Press("–", Minimize, SignWide), "Minimizar"));
             head.AddChild(_close = Parts.Press("Fechar", Remove, 70));
             page.AddChild(head);
             page.AddChild(_bodies = new MarginContainer

@@ -13,7 +13,7 @@ namespace GUO.Dss.Ui
     {
         public const int Height = 24;
 
-        private static readonly Color Lit = new("e0b050", 0.22f), Over = new("eeeade", 0.10f), Plate = new("eeeade", 0.14f);
+        private static readonly Color Lit = new("e0b050", 0.22f), Over = new("eeeade", 0.10f), Plate = new("eeeade", 0.07f);
 
         private readonly string _name;
         private string _key = "";
@@ -62,7 +62,7 @@ namespace GUO.Dss.Ui
             var cap = new Rect2(Size.X - 6 - wide, MathF.Round((Size.Y - capHeight) / 2f), wide, capHeight);
             DrawRect(cap, Plate);
             float small = MathF.Round(cap.Position.Y + (capHeight - UoTheme.Font.GetHeight(capSize)) / 2f + UoTheme.Font.GetAscent(capSize));
-            this.Write(UoTheme.Font, new Vector2(cap.Position.X, small), _key, HorizontalAlignment.Center, wide, capSize, new Color(UoTheme.Cream, 0.85f));
+            this.Write(UoTheme.Font, new Vector2(cap.Position.X, small), _key, HorizontalAlignment.Center, wide, capSize, new Color(UoTheme.Cream, 0.6f));
         }
     }
 }

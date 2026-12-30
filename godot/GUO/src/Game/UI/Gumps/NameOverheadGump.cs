@@ -44,7 +44,7 @@ namespace GUO.Game.UI.Gumps
             _renderedText = RenderedText.Create(
                 string.Empty,
                 entity is Mobile m ? Notoriety.GetHue(m.NotorietyFlag) : (ushort)0x0481,
-                0xFF,
+                Dss.Text.WorldText.NameFont, // dss: names have letters of their own
                 true,
                 FontStyle.BlackBorder,
                 TEXT_ALIGN_TYPE.TS_CENTER,

@@ -62,6 +62,18 @@ public partial class LettersProbe : Node
                 (FontsLoader.CapitalLetter Was, FontsLoader.CapitalLetter Now)? e = was.Fonts.Capital(unicode, font) is { } a && now.Fonts.Capital(unicode, font) is { } b ? (a, b) : null;
                 Check(e is { } x && Math.Abs(x.Was.Baseline - x.Now.Baseline) <= 2 && x.Was.Height == x.Now.Height, $"{name}: stands where it did, in a line as tall ({e})");
             }
+            foreach (byte font in WorldText.Slots)
+            {
+                Check(now.Fonts.Letters.Has(true, font), $"world {font}: is ours");
+                rows.Add(Written(now, true, font, density, true));
+                int line = now.Fonts.GetHeightUnicode(font, "x", 0, TEXT_ALIGN_TYPE.TS_LEFT, 0);
+                Check(line == now.Fonts.GetHeightUnicode(font, "Ãçg", 0, TEXT_ALIGN_TYPE.TS_LEFT, 0), $"world {font}: every line is as tall");
+                foreach (char c in FontPath.Portuguese + "gjpqy,;()")
+                {
+                    Picture letter = now.Fonts.Letters.Paint(font, c, true, false, false, false, 0, 4, out _);
+                    Check(letter is { Top: >= 0 } && letter.Top + letter.Height <= line, $"world {font}: {c} is whole in its line of {line} ({letter?.Top}, {letter?.Height})");
+                }
+            }
             rows.Add(Old(was, true, 1, density, 0x0008));
             rows.Add(Written(now, true, 1, density, true));
 

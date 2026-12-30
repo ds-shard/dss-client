@@ -331,14 +331,20 @@ so under `--agent`, which reads those, unless you add `--panel`, and always on a
 
 The client writes in fonts of its own instead of the letters of the client data: what it draws with
 Godot (the orbs, the shard's windows and gumps, the login and settings cards) and also ClassicUO's own
-text (speech, the journal, classic gumps, tooltips). Each of them writes Portuguese whole. One is for
-running text, with a bold; one, with the capitals of a manuscript, for headings; and one for the names
-of windows. They come with the client under the Open Font License, and whose they are is in
+text (speech, the journal, classic gumps, tooltips). Each of them writes Portuguese whole. Headings are
+gothic, with the capitals of a manuscript. Running text is a plain hand, with a bold, and its figures are
+all of one width, so that numbers under each other line up. What is said and named over the world is in
+broad letters near those of the first Ultima Online, with a dark rim that holds on any ground. They come with the client under the Open Font License, and whose they are is in
 [`OFL.txt`](../../godot/GUO/src/Dss/Text/fonts/OFL.txt).
 
 ClassicUO's letters are as tall as the ones they replace, with smooth edges, and drawn at the
 resolution of your screen: with the interface at a scale of 2 they have twice the detail. Runes stay
 as they are.
+
+**Tamanho das falas** and **Tamanho do chat**, in the panel's options, make what is said over heads and
+the lines of the chat small, medium or large, each by itself and apart from the scale of the interface.
+Speech that is already on the screen keeps its size. Who has one font for all messages in the classic
+options keeps that font.
 
 `--font=PATH` after `--` (or `DSS_FONT=PATH`) writes running text in any `.otf` or `.ttf` file
 instead. The client keeps its own when that file cannot write Portuguese, and says in its log what is

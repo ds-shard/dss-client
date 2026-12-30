@@ -11,7 +11,8 @@ time for less common settings.
 - **Geral** groups the settings players change most and that take effect immediately in GUO:
   - **Tela e fonte:** interface scale (**Escala da interface**, saved to `screen_scale` — reopen the
     panel or restart to refresh every window's integer scale), active font mode (read-only; chosen at
-    startup with `--font=classic`, `--font=path.ttf` or `DSS_FONT`), FPS limit, and background FPS
+    startup with `--font=classic`, `--font=path.ttf` or `DSS_FONT`), the size of speech over the world
+    and that of the chat (small, medium or large, kept in `letras.falas` and `letras.chat`), FPS limit, and background FPS
     reduction.
   - **Áudio:** sound and music toggles and volume sliders, footsteps, combat music, background audio,
     and login screen music.
