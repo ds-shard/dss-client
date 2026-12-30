@@ -213,11 +213,12 @@ def fresh(place: Path) -> Path:
 def cards(options: argparse.Namespace) -> bool:
     out = fresh(options.out / "cards")
     log = out / "client.log"
-    sizes = ",".join(size_at(options, scale) for scale in options.scale.split(","))
+    sizes = [size_at(options, scale) for scale in options.scale.split(",")]
+    largest = max(sizes, key=lambda size: int(size.split("x")[0]))  # the card "janelas" is of the whole screen
     say("drawing")
     with open(log, "wb") as said, screen() as number:
-        command = client(number, "1280x720", f"--dss-cards={out}", f"--dss-pages={options.page}", f"--dss-scales={options.scale}",
-                         f"--dss-sizes={sizes}", *shlex.split(options.args))
+        command = client(number, largest, f"--dss-cards={out}", f"--dss-pages={options.page}", f"--dss-scales={options.scale}",
+                         f"--dss-sizes={','.join(sizes)}", *shlex.split(options.args))
         process = subprocess.Popen(command, cwd=out, env=dict(environment(), XDG_DATA_HOME=str(out / "data")),
                                    stdin=subprocess.DEVNULL, stdout=said, stderr=subprocess.STDOUT, start_new_session=True)
         try:
@@ -296,6 +297,8 @@ def act(options: argparse.Namespace, shard: TestShard, account: str, out: Path, 
     settings = home / "data/godot/app_userdata/GUO"
     settings.mkdir(parents=True)
     (settings / "settings.json").write_text('{"screen_scale": %s}' % scale)
+    # A scene finds every page in the panel; the map has a window of its own from the start.
+    (settings / "painel.json").write_text('{"janela.mapa.solta": "0"}')
     port, token = free_port(), os.urandom(24).hex()
     env = dict(environment(), GUO_MCP_PORT=str(port), GUO_MCP_TOKEN=token, XDG_DATA_HOME=str(home / "data"),
                UO_SHARD_OWNER=account, UO_SHARD_OWNER_PASSWORD=PASSWORD)

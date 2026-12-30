@@ -29,7 +29,7 @@ namespace GUO.Dss.Ui
         public PageId Id { get; }
 
         /// <summary>Whether it is the one the player looks at.</summary>
-        protected bool Shown => GamePanel.Shown == Id;
+        protected bool Shown => GamePanel.Shows(Id);
 
         // --- which key and which window of the client's it stands for ----------------------------------
 
@@ -74,6 +74,9 @@ namespace GUO.Dss.Ui
 
         /// <summary>The bookmarks of its book, for the parts it has; or null.</summary>
         public virtual PartTabs Marks() => null;
+
+        /// <summary>How wide it is, in art pixels, before it is filled and when the player changes that: a narrow page leaves out what can wait.</summary>
+        public virtual void Fit(float wide) { }
 
         /// <summary>What stands beside its name at the top, such as the search and the order; or null.</summary>
         public virtual Control Head() => null;

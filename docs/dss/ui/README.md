@@ -8,7 +8,7 @@ so is [RFC-0001](../../rfcs/0001-one-panel.md); what the player sees is in
 
 | Path in `godot/GUO/src/Dss/` | What it is |
 | :--- | :--- |
-| `Ui/Shell/` | The panel (`GamePanel`), what a page is (`PanelPage`), which pages there are (`PanelMap`, `PanelBook`), what opens in the place of the client's windows (`ClassicWindows`), what is kept for the next time (`Remembered`) |
+| `Ui/Shell/` | The panel (`GamePanel`), what a page is (`PanelPage`), which pages there are (`PanelMap`, `PanelBook`), what opens in the place of the client's windows (`ClassicWindows`), what is kept for the next time (`Remembered`), where windows go and what they stick to (`WindowModel`) |
 | `Ui/Kit/` | The pieces: `Guise` (how it all looks), `Parts` (columns, sheets, buttons, search, tabs, empty state, tips), `ListRow`, `ItemCell`, `ItemCard` (what there is to know of a thing), `Doll` (a dressed person), `Vessel` (an open bag or chest, as large as asked), `Book` and `Spread` (an open book and its two pages), `ItemShelf` (items with like by like), `Meter`, `ItemArt`, `Hand` (what the player holds), `AmountPane` (how many?), `Words` |
 | `Ui/Pages/<Name>/` | One page each: `<Name>Page.cs`, and `<Name>Model.cs` |
 | `Ui/Windows/<Name>/` | What is no page: a chest, a shop, a trade |
@@ -40,12 +40,16 @@ It is a `PanelPage`. The comments there say when each member is called; the shor
 - **`InBook` writes a page in an open book.** It is for what one looks things up in: the list on the left page,
   what is said of the picked one on the right. Its head and its controls are each a `Spread`, which keeps
   clear of the fold, and its parts are bookmarks (`Marks()`).
+- **A page can have a window of its own**, and be smaller there than in the panel. `WindowSize` (`Ui/Shell/WindowModel.cs`)
+  says how large it is at first and at least, and `Fit(wide)` tells the page how much room it has: the map leaves
+  its list out when it is narrow. A page is only ever in one place, so ask `Shown`, not which page the panel is on.
+  `run.py cards` draws both sizes, as `solta-mapa` and `menor-mapa`.
 - **`Back()` undoes one step**: closes a detail, clears a search. The panel closes when it says false.
 - **A page takes the client's window** when `Ready` is true and `Takes(gump)` says which. A `PageToCome` is
   not ready; the page that is done is a `PanelPage` of its own.
 - What the player set or left open is kept with `Remembered`, under the page's name (`bolsa.arrumacao`).
 
-A window that is no page is a `ShardPane`. `Instead(gump)` opens it in the place of the client's, and
+A window that is no page is a `ShardPane`, and sticks to the others when it is dragged. `Instead(gump)` opens it in the place of the client's, and
 `Sample()` lets `run.py cards` draw it.
 
 ## The look
@@ -68,7 +72,8 @@ The marble plate of a button has a calm middle, for its stains swallow the lette
 writes in `Ink`, or in `Muted` for what matters less, and headings are red (`Guise.Rubric`), as in a manuscript.
 Over black it is `Cream`, and `Gold` for what is lit.
 Letters come from `GameFont`: `Name` for the name of a window, `Heading` over a part, running text for the
-rest, `Bold` to stress. Words are Brazilian Portuguese, in the source beside what they are about.
+rest, `Bold` to stress. A key and what it does (`Parts.Hint`) is smaller and fainter than the text, as it
+is there for who looks for it. Words are Brazilian Portuguese, in the source beside what they are about.
 
 Look at it at a scale of 2 before anything else: a screen of 1920x1080 has only 960x540 of these pixels.
 

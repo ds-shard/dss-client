@@ -79,11 +79,9 @@ namespace GUO.Game.GameObjects
             if (ProfileManager.CurrentProfile.ShowDPSWithDamageNumbers && Parent != null)
                 dmgString += $" (DPS: {Parent.GetCurrentDPS()})";
 
-            text_obj.RenderedText = RenderedText.Create(
+            text_obj.RenderedText = Dss.Text.WorldText.Hit( // dss: damage has letters of its own
                 dmgString,
-                (ushort)(ReferenceEquals(Parent, _world.Player) ? 0x0034 : 0x0021),
-                3,
-                false
+                (ushort)(ReferenceEquals(Parent, _world.Player) ? 0x0034 : 0x0021)
             );
 
             text_obj.Time = Time.Ticks + 1500;

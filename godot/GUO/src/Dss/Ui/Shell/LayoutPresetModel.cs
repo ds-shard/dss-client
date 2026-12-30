@@ -18,7 +18,11 @@ namespace GUO.Dss.Ui
         bool ShowOpponent = true,
         bool ShowEffects = true,
         int DockX = 12,
-        int DockY = 40);
+        int DockY = 40,
+        IReadOnlyList<WindowPlacement> Windows = null);
+
+    /// <summary>A page in a window of its own: where, how large, and whether it was open. A place below zero is none yet.</summary>
+    internal sealed record WindowPlacement(PageId Page, bool Open, int X, int Y, int Wide, int High);
 
     /// <summary>A named window layout along with the screen size it was saved at.</summary>
     internal sealed record LayoutPreset(string Name, int ScreenWidth, int ScreenHeight, PanelPlacement Panel);

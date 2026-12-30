@@ -157,7 +157,7 @@ namespace GUO.Dss.Focus
             if (_line.Key.Length > 0)
             {
                 float wide = CapOf(_line.Key);
-                Cap(right - wide, wide, _line.Key);
+                Cap(right - wide, wide, _line.Key, hint: true);
                 right -= wide + 8;
             }
             if (_line.Note.Length > 0)
@@ -172,14 +172,20 @@ namespace GUO.Dss.Focus
             Parts.Tip(this, name == _line.Deed.Name ? "" : _line.Deed.Name);
         }
 
-        /// <summary>A key as a small plate, faint when it does nothing now.</summary>
-        private void Cap(float x, float wide, string key)
+        /// <summary>A key as a small plate, faint when it does nothing now. A hint, of a key that works without the list, is smaller and fainter too.</summary>
+        private void Cap(float x, float wide, string key, bool hint = false)
         {
+            int letters = hint ? FocusView.HintSize : Letters;
             var plate = new Rect2(x, MathF.Round((High - CapHigh) / 2f) - 1, wide, CapHigh);
-            float seen = _line.Ready ? 1f : 0.45f;
-            DrawRect(plate, new Color(PlateEdge, seen));
-            DrawRect(new Rect2(plate.Position + Vector2.One, plate.Size - new Vector2(2, 3)), new Color(Plate, seen));
-            Say(x + MathF.Round((wide - Wide(key, Letters)) / 2f), key, Letters, _line.Ready ? UoTheme.Ink : UoTheme.Muted);
+            float seen = !_line.Ready ? 0.45f : hint ? 0.5f : 1f;
+            if (hint)
+                DrawRect(new Rect2(plate.Position + new Vector2(0.5f, 0.5f), plate.Size - Vector2.One), new Color(UoTheme.Ink, seen * 0.6f), filled: false, width: 1);
+            else
+            {
+                DrawRect(plate, new Color(PlateEdge, seen));
+                DrawRect(new Rect2(plate.Position + Vector2.One, plate.Size - new Vector2(2, 3)), new Color(Plate, seen));
+            }
+            Say(x + MathF.Round((wide - Wide(key, letters)) / 2f), key, letters, !_line.Ready ? UoTheme.Muted : hint ? new Color(UoTheme.Ink, FocusView.HintSeen) : UoTheme.Ink);
         }
 
         private void Say(float x, string text, int letters, Color ink)
@@ -189,7 +195,7 @@ namespace GUO.Dss.Focus
             this.Write(font, new Vector2(x, line), text, HorizontalAlignment.Left, -1, letters, ink);
         }
 
-        private static float CapOf(string key) => Math.Max(CapWide, MathF.Ceiling(Wide(key, Letters)) + 10);
+        private static float CapOf(string key) => Math.Max(CapWide, MathF.Ceiling(Wide(key, FocusView.HintSize)) + 10);
 
         private static float Wide(string text, int letters) => UoTheme.Font.GetStringSize(text ?? "", HorizontalAlignment.Left, -1, letters).X;
     }

@@ -12,6 +12,9 @@ There is nothing to find by looking, and some of it cannot be done with the keyb
 
 1. **One panel with pages.** A rail with all of them is always in sight, each with its key. A key goes
    straight to its page, Ctrl+Tab to the next, Escape back and then out. It opens where it was left.
+   **A page can leave it for a window of its own**, as two pages side by side are at times what one needs.
+   The map does from the start: one looks at it while doing something else, so its key must not take the
+   player out of another page. Windows stick to each other and to the edges of the screen.
 2. **What stands beside the character's things is a window**: a chest, a shop, a trade. So one can drag from
    one to the other.
 3. **It takes the place of the client's windows, through one hook.** Every one of those comes to the screen
@@ -27,6 +30,10 @@ There is nothing to find by looking, and some of it cannot be done with the keyb
 
 ## What was left aside
 
+- **Every page in a window of its own from the start**: it is what the classic client does, and the screen is
+  full before one has found anything. The panel stays the one place where all of it is.
+- **A page in the panel and in a window at once**: there is one of each page, so one never wonders which of two
+  is right.
 - **Each window in a new coat**: it leaves the problem, which is getting from one to another.
 - **Buttons that speak the shard's commands**: people nearby hear them, and dss RFC-0052 rejects it. What needs
   the shard goes through its context menus and capabilities.

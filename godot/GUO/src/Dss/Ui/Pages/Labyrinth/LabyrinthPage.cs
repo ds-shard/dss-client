@@ -97,6 +97,10 @@ namespace GUO.Dss.Ui
             }
         }
 
+        /// <summary>Down from the head and the bookmarks is what the part has to say, whatever stands nearer at the foot of the page.</summary>
+        public override Control Toward(Control from, int dx, int dy) =>
+            dy > 0 && _model.State == LabyrinthLoadState.Ready && _leaf?.Start is { } first && _leaf.Controls.All(control => control != from) ? first : null;
+
         public override void Stood(Control on) => _leaf?.Stood(on);
 
         public override IEnumerable<(string Key, string Does)> Hints

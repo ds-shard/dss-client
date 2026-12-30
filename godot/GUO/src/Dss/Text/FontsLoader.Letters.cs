@@ -25,7 +25,15 @@ namespace GUO.Assets
 
         private sbyte UNICODE_SPACE_WIDTH => Letters != null ? ClassicLetters.SpaceWidth : (sbyte) 8;
 
-        private void WriteOwnLetters() => Letters = OwnLetters && !PlayerFont.Classic ? new ClassicLetters(this) : null;
+        private void WriteOwnLetters()
+        {
+            if (!OwnLetters || PlayerFont.Classic)
+                return;
+            // What they lack, such as Greek, still comes from the client's first font.
+            foreach (byte font in WorldText.Slots)
+                _unicodeFontAddress[font] = _unicodeFontAddress[0]; // and with no such file, the slots stay empty
+            Letters = new ClassicLetters(this);
+        }
 
         /// <summary>The E of a slot, which stands on the line and has no tail, or null when the slot is empty.</summary>
         internal CapitalLetter? Capital(bool unicode, byte font)

@@ -160,6 +160,7 @@ namespace GUO.Dss.Ui
             List<Control> first = null;
             var next = new List<int>();
             var arrows = new List<IReadOnlyList<int>>();
+            var also = new List<(Control From, Control To)>();
             for (int at = 0; at < spots.Count; at++)
             {
                 Control spot = spots[at];
@@ -181,6 +182,19 @@ namespace GUO.Dss.Ui
                     int nearest = WalkModel.Nearest(places, here, way.X, way.Y);
                     return nearest < 0 ? WalkModel.Stays : Number(order[nearest], at);
                 }).ToList());
+                // A button that is there for this one only is reached from its neighbours, which the walk may have
+                // come to by another way: with something else picked, when the button was not there.
+                foreach (Control rare in order.Except(first).Where(rare => also.All(step => step.To != rare)).ToList())
+                {
+                    Control beside = order.Find(other => other != rare && Ways.Any(way => pane.Toward(other, way.X, way.Y) is { } told ? told == rare
+                        : WalkModel.Nearest(places, order.IndexOf(other), way.X, way.Y) == order.IndexOf(rare)));
+                    if (beside == null)
+                        continue;
+                    Stand(pane, beside);
+                    if (InOrder(pane).Contains(rare))
+                        also.Add((beside, rare));
+                    Stand(pane, spot);
+                }
                 // Those the walk does not come to are asked too, for they may be what the keyboard misses.
                 if (at == spots.Count - 1)
                     foreach (Control missed in order)
@@ -188,6 +202,9 @@ namespace GUO.Dss.Ui
             }
             // What was not there from the start hangs on what is picked, as a pile's button to split it.
             fleeting.UnionWith(spots.Except(first));
+            foreach ((Control beside, Control rare) in also)
+                if (spots.IndexOf(beside) is >= 0 and var by && spots.IndexOf(rare) is >= 0 and var to)
+                    arrows[by] = arrows[by].Append(to).ToList();
             return WalkModel.Faults(spots.ConvertAll(NameOf), spots.ConvertAll(spot => !fleeting.Contains(spot)), 0, next, arrows);
 
             IEnumerable<int> Way(int to)

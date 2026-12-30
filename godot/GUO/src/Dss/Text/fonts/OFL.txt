@@ -1,13 +1,15 @@
 The fonts of this folder, and whose they are. tools/dss_fonts/build.py made them from the originals:
-one weight to a file, the letters of Latin languages, lining figures, some other capitals, other line
-heights, and names of their own.
+one weight to a file, the letters of Latin languages, lining figures of one width, some other capitals,
+other line heights, and names of their own.
 
-text.ttf, bold.ttf, title.ttf
+title.ttf, display.ttf
 Copyright 2020 The Grenze Gotisch Project Authors (https://github.com/Omnibus-Type/Grenze-Gotisch)
 
-display.ttf
-Copyright (c) 2010, j. 'mach' wust, with Reserved Font Name UnifrakturMaguntia.
-Copyright (c) 2009, Peter Wiegel.
+text.ttf, bold.ttf
+Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans)
+
+speech.ttf
+Copyright (c) 2011-2012, Ana Sanfelippo (anasanfe@gmail.com), with Reserved Font Name 'Almendra'
 
 Each is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

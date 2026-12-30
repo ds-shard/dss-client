@@ -324,6 +324,7 @@ namespace GUO.Game.Managers
                 font = ProfileManager.CurrentProfile.ChatFont;
                 isunicode = ProfileManager.CurrentProfile.OverrideAllFontsIsUnicode;
             }
+            Dss.Text.WorldText.Say(ref font, ref isunicode); // dss: text over the world has letters of its own
 
             int width = isunicode ? Client.Game.UO.FileManager.Fonts.GetWidthUnicode(font, msg) : Client.Game.UO.FileManager.Fonts.GetWidthASCII(font, msg);
 

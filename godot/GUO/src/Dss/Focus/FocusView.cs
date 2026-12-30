@@ -100,6 +100,10 @@ namespace GUO.Dss.Focus
             _ => new Color("7fc4ff"),
         };
 
+        /// <summary>A key and what it does: a size under the text of a window, and part of the ground seen through.</summary>
+        public const int HintSize = UoTheme.FontSize - 2;
+        public const float HintSeen = 0.75f;
+
         private void Build()
         {
             _layer?.QueueFree();
@@ -111,17 +115,19 @@ namespace GUO.Dss.Focus
             _filledOf = 0;
         }
 
-        /// <summary>A key as a small light plate with its letter.</summary>
-        public static Control Cap(string key)
+        /// <summary>A key as a small plate with its letter, fainter than what it stands beside: it is there for who looks for it.</summary>
+        /// <param name="ground">The colour of letters where it stands: ink on paper, cream on black.</param>
+        public static Control Cap(string key, Color ground)
         {
             var cap = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
             cap.AddThemeStyleboxOverride("panel", new StyleBoxFlat
             {
-                BgColor = new Color("e6dcc2"), BorderColor = new Color("6d5a35"), AntiAliasing = false,
-                BorderWidthLeft = 1, BorderWidthRight = 1, BorderWidthTop = 1, BorderWidthBottom = 2,
-                ContentMarginLeft = 5, ContentMarginRight = 5, ContentMarginTop = -2, ContentMarginBottom = -2,
+                BgColor = new Color(UoTheme.Cream, ground.Luminance > 0.5f ? 0.08f : 0.30f), BorderColor = new Color(ground, 0.30f), AntiAliasing = false,
+                BorderWidthLeft = 1, BorderWidthRight = 1, BorderWidthTop = 1, BorderWidthBottom = 1,
+                ContentMarginLeft = 4, ContentMarginRight = 4, ContentMarginTop = -1, ContentMarginBottom = -1,
             });
-            Label letter = UoTheme.Label(key, UoTheme.Ink);
+            Label letter = UoTheme.Label(key, new Color(ground, HintSeen));
+            letter.AddThemeFontSizeOverride("font_size", HintSize);
             letter.HorizontalAlignment = HorizontalAlignment.Center;
             letter.CustomMinimumSize = new Vector2(7, 0);
             cap.AddChild(letter);

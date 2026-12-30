@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using GUO.Dss.Ui;
 using GUO.Dss.Ui.Kit;
 using GUO.Game.Managers;
 using GUO.Input;
@@ -34,7 +35,12 @@ namespace GUO.Dss.ShardUi
         private CanvasLayer _layer;
         private TextureRect _picture;
         private Compat.Point _at;
-        private Vector2? _dragFrom;
+        private Vector2? _dragFrom, _stretchFrom;
+        private Vector2 _pressedAt;
+        private Control _pressed;
+
+        /// <summary>The windows that go along while this one is dragged, each with how far it is from it.</summary>
+        private readonly List<(ShardPane Pane, Compat.Point Off)> _along = new();
 
         /// <summary>Its size in art pixels.</summary>
         protected Vector2I Size { get; private set; }
@@ -56,6 +62,18 @@ namespace GUO.Dss.ShardUi
 
         /// <summary>Whether the player can drag it.</summary>
         protected virtual bool CanMove => true;
+
+        /// <summary>What the player drags to make it larger or smaller, at its lower right corner; or null.</summary>
+        protected virtual Control Corner => null;
+
+        /// <summary>The player drags that corner: it is to be of this size, in art pixels.</summary>
+        protected virtual void Stretched(Vector2I size) { }
+
+        /// <summary>
+        /// The player drags a control of it away, to a point in device pixels. What comes out of it is then in
+        /// their hand as a window; null when it does not come off.
+        /// </summary>
+        protected virtual ShardPane PulledOff(Control on, Vector2 to) => null;
 
         /// <summary>
         /// Whether there is something of it at a point, in device pixels from its corner. A pane made of
@@ -117,6 +135,26 @@ namespace GUO.Dss.ShardUi
         /// <summary>Where the keyboard presses a control of it, in device pixels: the middle, or a point that is of its shape.</summary>
         public Vector2 Pressed(Control control) =>
             control is IShaped shaped ? _picture.Position + control.GetGlobalTransform() * shaped.Inside : Where(control).GetCenter();
+
+        /// <summary>The whole of it, in client pixels.</summary>
+        protected Box Area => Box.Of(_at.X, _at.Y, Size.X, Size.Y);
+
+        /// <summary>The other windows on the screen, which one sticks to.</summary>
+        private IEnumerable<ShardPane> Others => Panes.Where(pane => pane != this && !pane.Stays);
+
+        /// <summary>Whether it hangs together with another window: then Shift drags both.</summary>
+        protected bool Stuck => Others.Any(pane => Magnet.Touch(Area, pane.Area));
+
+        /// <summary>Where a window of a size finds room among those that are open.</summary>
+        protected static Compat.Point Free(Vector2I size)
+        {
+            Vector2 screen = Screen;
+            (float x, float y) = Magnet.Place(size.X, size.Y, Panes.Where(pane => !pane.Stays).Select(pane => pane.Area).ToList(), screen.X, screen.Y);
+            return new Compat.Point((int) x, (int) y);
+        }
+
+        /// <summary>Whether a window in front of it covers a part of it.</summary>
+        protected bool Covered => Panes.Skip(Panes.IndexOf(this) + 1).Any(pane => !pane.Stays && pane.Area.Common(Area) is { Width: > 1, Height: > 1 });
 
         /// <summary>The whole of it, in device pixels.</summary>
         public Rect2 Bounds => new(_picture.Position, _picture.Size);
@@ -213,6 +251,9 @@ namespace GUO.Dss.ShardUi
                 local.X * (_viewport.Size.X / _picture.Size.X),
                 local.Y * (_viewport.Size.Y / _picture.Size.Y));
         }
+
+        /// <summary>Where a point of the screen is among its controls.</summary>
+        protected Vector2 Inside(Vector2 device) => ToViewport(device);
 
         /// <summary>Puts it on the screen, in front, around <paramref name="root"/>.</summary>
         protected void Show(Control root, Vector2I size, Compat.Point at)
@@ -424,11 +465,48 @@ namespace GUO.Dss.ShardUi
         {
             if (_dragFrom is Vector2 grip)
             {
-                Vector2 to = (motion.Position - grip) / Dpi;
-                MoveTo(new Compat.Point((int) to.X, (int) to.Y));
+                Vector2 to = (motion.Position - grip) / Dpi, screen = Screen;
+                Box stuck = Magnet.Stick(Box.Of(to.X, to.Y, Size.X, Size.Y), Loose(), screen.X, screen.Y);
+                MoveTo(new Compat.Point((int) MathF.Round(stuck.Left), (int) MathF.Round(stuck.Top)));
+                foreach ((ShardPane pane, Compat.Point off) in _along)
+                    if (!pane.Gone)
+                        pane.MoveTo(new Compat.Point(_at.X + off.X, _at.Y + off.Y));
+                return;
+            }
+            if (_stretchFrom is Vector2 hold)
+            {
+                Vector2 to = (motion.Position + hold) / Dpi, screen = Screen;
+                Box stuck = Magnet.Stretch(new Box(_at.X, _at.Y, to.X, to.Y), Loose(), screen.X, screen.Y);
+                Stretched(new Vector2I((int) MathF.Round(stuck.Width), (int) MathF.Round(stuck.Height)));
+                return;
+            }
+            if (_pressed != null && motion.Position.DistanceTo(_pressedAt) > PullsAt * Dpi && PulledOff(_pressed, motion.Position) is { Gone: false } window)
+            {
+                // The button that was pressed is let go of far away, or it would click.
+                using (var away = new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = motion.Position, GlobalPosition = motion.Position })
+                    if (!Gone)
+                        Push(away);
+                _pressed = null;
+                Held[MouseButton.Left] = window;
+                window._dragFrom = motion.Position - window._picture.Position;
                 return;
             }
             Push(motion);
+        }
+
+        /// <summary>How far a control is dragged before it comes off, in client pixels.</summary>
+        private const float PullsAt = 24;
+
+        /// <summary>The places of the windows that do not go along with this one.</summary>
+        private List<Box> Loose() => Others.Where(pane => _along.All(with => with.Pane != pane)).Select(pane => pane.Area).ToList();
+
+        /// <summary>Those that hang together with it, directly or by another, go along.</summary>
+        private void TakeAlong()
+        {
+            List<ShardPane> all = Panes.Where(pane => !pane.Stays).ToList();
+            foreach (int i in Magnet.Group(all.IndexOf(this), all.Select(pane => pane.Area).ToList()))
+                if (all[i] != this)
+                    _along.Add((all[i], new Compat.Point(all[i]._at.X - _at.X, all[i]._at.Y - _at.Y)));
         }
 
         /// <summary>Brings it in front of the others.</summary>
@@ -456,13 +534,24 @@ namespace GUO.Dss.ShardUi
             // Dropping an item picked up earlier (such as from AmountPane) happens on release: do not drag the window or press what lies underneath.
             if (press.ButtonIndex == MouseButton.Left && Hand.Full)
                 return;
-            if (press.ButtonIndex == MouseButton.Left && !OnControl(press.Position))
+            Control on = ControlAt(press.Position);
+            if (press.ButtonIndex == MouseButton.Left && on == null)
             {
                 _viewport.GuiReleaseFocus();
                 if (CanMove)
                     _dragFrom = press.Position - _picture.Position;
+                _along.Clear();
+                if (CanMove && !Stays && press.ShiftPressed)
+                    TakeAlong();
                 return;
             }
+            if (press.ButtonIndex == MouseButton.Left && on == Corner)
+            {
+                _stretchFrom = _picture.Position + _picture.Size - press.Position;
+                return;
+            }
+            if (press.ButtonIndex == MouseButton.Left)
+                (_pressed, _pressedAt) = (on, press.Position);
             Push(press);
         }
 
@@ -477,8 +566,6 @@ namespace GUO.Dss.ShardUi
                 && control.GetGlobalRect().HasPoint(at) && !ScrolledAway(control, at)
                 && (control is not IShaped shaped || shaped.Covers(control.GetGlobalTransform().AffineInverse() * at)));
         }
-
-        private bool OnControl(Vector2 device) => ControlAt(device) != null;
 
         /// <summary>The control under the pointer in the pane it is over, or null.</summary>
         public static Control Hovered =>
@@ -495,6 +582,7 @@ namespace GUO.Dss.ShardUi
 
         private void Release(InputEventMouseButton release)
         {
+            _pressed = null;
             if (Gone)
                 return;
             if (release.ButtonIndex is not (MouseButton.Left or MouseButton.Right))
@@ -505,6 +593,15 @@ namespace GUO.Dss.ShardUi
             if (_dragFrom != null)
             {
                 _dragFrom = null;
+                foreach ((ShardPane pane, _) in _along)
+                    if (!pane.Gone)
+                        pane.Moved(pane._at);
+                _along.Clear();
+                Moved(_at);
+            }
+            else if (_stretchFrom != null)
+            {
+                _stretchFrom = null;
                 Moved(_at);
             }
             else if (release.ButtonIndex == MouseButton.Left)

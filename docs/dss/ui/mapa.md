@@ -1,7 +1,11 @@
 # Map page
 
-The world map inside the panel (`M` or the **Mapa** tab). It takes the place of the classic
-world map window while the panel is on; `--no-panel` keeps the classic window.
+The world map (`M` or the **Mapa** tab). It opens in a window of its own beside the panel, so the page
+you were on stays open. The button beside **Fechar** puts it into the panel. It takes the place of the
+classic world map window while the panel is on; `--no-panel` keeps the classic window.
+
+A narrow window shows the map alone, with the zoom and `Home` to come back to the character. Pull its
+corner until it is wide, and the search and the side tabs are there too.
 
 ## What the player sees
 
@@ -28,4 +32,4 @@ world map window while the panel is on; `--no-panel` keeps the classic window.
 - **Keyboard**: arrows move the gold ring across controls (the right one goes from a personal marker
   to **Remover**), `Enter` activates, `Ctrl+F` focuses
   search, `+` / `-` zoom, `Shift+Arrows` pan the map, `Home` re-centers on the player, and `Esc`
-  cancels the marker form, clears search, or closes the panel.
+  cancels the marker form, clears search, or closes the window.

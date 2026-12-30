@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Makes the fonts of godot/GUO/src/Dss/Text/fonts/ from the two they come from (see OFL.txt there).
+"""Makes the fonts of godot/GUO/src/Dss/Text/fonts/ from the three they come from (see OFL.txt there).
 
-    python3 tools/dss_fonts/build.py BLACKLETTER.ttf FRAKTUR.ttf
+    python3 tools/dss_fonts/build.py GOTHIC.ttf SANS-MEDIUM.ttf SANS-BOLD.ttf SPEECH.ttf
 
-BLACKLETTER is the variable font, FRAKTUR the static one. It needs fontTools. What it changes: one
-weight to a file, only the letters of Latin languages, figures as tall as capitals, plain capitals in
-running text, a line no taller than its letters need, and names of their own, which the license asks
-of a changed font. It stops when a font cannot write Portuguese.
+GOTHIC is a variable font, the others are static. It needs fontTools. What it changes: one weight to a
+file, only the letters of Latin languages, figures as tall as capitals and all of one width, some plain
+capitals in headings, a line no taller than its letters need, and names of their own, which the license
+asks of a changed font. It stops when a font cannot write Portuguese.
 """
 import pathlib
 import sys
@@ -33,6 +33,15 @@ def swap(font, feature, letters=None):
     for cmap in font["cmap"].tables:
         if cmap.isUnicode():
             cmap.cmap = {code: found.get(name, name) if letters is None or bare(code) in letters else name for code, name in cmap.cmap.items()}
+
+
+def figures(font):
+    """As tall as capitals, and one as wide as the other, so that numbers under each other line up."""
+    swap(font, "lnum")
+    swap(font, "tnum")
+    widths = {font["hmtx"][font.getBestCmap()[ord(c)]][0] for c in "0123456789"}
+    if len(widths) > 1:
+        sys.exit(f"the figures have {len(widths)} widths")
 
 
 def bare(code):
@@ -64,17 +73,33 @@ def finish(font, role, em, ascent, descent):
     print(f"{role}.ttf: {len(font.getGlyphOrder())} glyphs, {(OUT / f'{role}.ttf').stat().st_size} bytes")
 
 
-def main(blackletter, fraktur):
-    for role, weight, plain in (("text", 500, True), ("bold", 700, True), ("title", 620, False)):
-        font = instancer.instantiateVariableFont(TTFont(blackletter), {"wght": weight})
-        swap(font, "lnum")
+def level(font):
+    """Makes an accented letter as wide as the plain one: Almendra leaves a hole after its ê."""
+    cmap, widths = font.getBestCmap(), font["hmtx"]
+    for code, name in cmap.items():
+        plain = cmap.get(ord(bare(code)))
+        if code in LATIN and plain and bare(code) in "aeoucAEOUC":
+            widths[name] = (widths[plain][0], widths[name][1])
+
+
+def main(gothic, sans, bold, speech):
+    for role, weight in (("title", 650), ("display", 700)):
+        font = instancer.instantiateVariableFont(TTFont(gothic), {"wght": weight})
+        figures(font)
         # A blackletter A reads as an N, an N as an H and an X as an F.
-        swap(font, "ss01", None if plain else "ANX")
-        finish(font, role, em=900, ascent=830, descent=235)
-    finish(TTFont(fraktur), "display", em=2048, ascent=1850, descent=440)
+        swap(font, "ss01", "ANX")
+        finish(font, role, em=1000, ascent=830, descent=235)
+    # One line for both, so that a bold word stands on it like the others.
+    for role, file in (("text", sans), ("bold", bold)):
+        font = TTFont(file)
+        figures(font)
+        finish(font, role, em=1000, ascent=920, descent=260)
+    font = TTFont(speech)
+    level(font)
+    finish(font, "speech", em=1000, ascent=910, descent=250)
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
+    if len(sys.argv) != 5:
         sys.exit(__doc__)
     main(*sys.argv[1:])

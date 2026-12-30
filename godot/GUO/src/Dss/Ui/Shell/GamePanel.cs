@@ -20,9 +20,14 @@ namespace GUO.Dss.Ui
     /// goes to the next, Escape goes back and in the end closes. On unless the player says no:
     /// <c>--no-panel</c> after <c>--</c>, or <c>DSS_PANEL=0</c>; then the client's own windows open.
     /// </summary>
+    /// <remarks>
+    /// The player can take a page out of it (<see cref="Detach"/>). Then it has a window of its own, which is
+    /// another of these with that page only, and no rail. A page is in one of the two, never in both, for
+    /// there is one of each (<see cref="PanelBook"/>).
+    /// </remarks>
     internal sealed partial class GamePanel : ShardPane
     {
-        private const int Wide = PanelSizeModel.FullWide, High = PanelSizeModel.FullHigh, RailWidth = 124, Margin = 16, Apart = 6;
+        private const int Wide = PanelSizeModel.FullWide, High = PanelSizeModel.FullHigh, RailWidth = 124, SignWide = 32, Margin = 16, Apart = 6;
 
         /// <summary>How often a page reads the world, in seconds: the client tells nobody when something changes in it.</summary>
         private const double ReadEvery = 0.25;
@@ -38,10 +43,20 @@ namespace GUO.Dss.Ui
             System.Environment.GetEnvironmentVariable("DSS_PANEL"),
             byDefault: !AgentOptions.Enabled);
 
-        private static GamePanel Current => Front<GamePanel>(_ => true);
+        /// <summary>The panel itself, with the rail; or null.</summary>
+        private static GamePanel Current => Front<GamePanel>(pane => pane._own == null);
 
-        /// <summary>The page the player looks at, or null.</summary>
-        public static PageId? Shown => Current?._page.Id;
+        /// <summary>The panel or the page's own window, whichever shows a page; or null.</summary>
+        private static GamePanel With(PageId id) => Front<GamePanel>(pane => pane._page?.Id == id);
+
+        /// <summary>The page the player looks at, in the panel or in a window of its own, or null.</summary>
+        public static PageId? Shown => Front<GamePanel>(_ => true)?._page.Id;
+
+        /// <summary>Whether a page is on the screen, in the panel or in a window of its own.</summary>
+        public static bool Shows(PageId id) => With(id) != null;
+
+        /// <summary>The page this is the own window of, or null for the panel.</summary>
+        private PageId? _own;
 
         private readonly List<RailTab> _rail = new();
         private readonly Dictionary<PageId, (Control Body, Control Head, Control Beside, Control Marks)> _built = new();
@@ -52,7 +67,9 @@ namespace GUO.Dss.Ui
 
         private PanelPage _page;
         private Label _name;
-        private Button _close, _minimize, _compactBtn, _railHide, _railShow;
+        private Button _close, _minimize, _compactBtn, _railHide, _railShow, _out;
+        private Control _card;
+        private Grip _grip;
         private bool _railHidden, _compact;
         private Vector2I _panelSize;
         private Control _bodies, _heads, _marks, _side, _all;
@@ -71,6 +88,14 @@ namespace GUO.Dss.Ui
         {
             if (!On && Staged == null)
                 return;
+            if (IsOut(id))
+            {
+                if (With(id) is { } own)
+                    own.Raise();
+                else
+                    new GamePanel { Name = "DssPage", _own = id }.Build(id);
+                return;
+            }
             PanelDock.Dismiss();
             Remembered.Set(PanelMinKept, 0);
             if (Current is { } open)
@@ -88,7 +113,7 @@ namespace GUO.Dss.Ui
         /// <summary>Goes from one page to another that has more to say of the same thing: Escape comes back.</summary>
         public static void Follow(PageId id)
         {
-            if (Current is not { } open || open._page.Id == id)
+            if (Current is not { } open || open._page.Id == id || IsOut(id))
             {
                 Open(id);
                 return;
@@ -111,6 +136,122 @@ namespace GUO.Dss.Ui
             PanelDock.Dismiss();
             Current?.Remove();
         }
+
+        /// <summary>Closes what a page is in.</summary>
+        public static void Shut(PageId id)
+        {
+            if (IsOut(id))
+                With(id)?.Remove();
+            else
+                Shut();
+        }
+
+        // --- a page in a window of its own ---------------------------------------------------------------
+
+        private static string Kept(PageId id, string what) => $"janela.{PanelMap.Slug(id)}.{what}";
+
+        /// <summary>
+        /// Whether a page opens in a window of its own. The map does from the start: one looks at it while
+        /// doing something else.
+        /// </summary>
+        public static bool IsOut(PageId id) => Remembered.Get(Kept(id, "solta"), id == PageId.Map && (Staged == null || AsPlayed) ? 1 : 0) != 0;
+
+        /// <summary>Whether a staged map has a window of its own, as in the game: <c>tools/dss_ui</c> draws it in the panel too.</summary>
+        internal static bool AsPlayed { get; set; }
+
+        /// <summary>Takes a page out of the panel, to a place in client pixels or to where it was last.</summary>
+        private static GamePanel Detach(PageId id, Compat.Point? at = null)
+        {
+            Remembered.Set(Kept(id, "solta"), 1);
+            if (at is { } place)
+            {
+                Remembered.Set(Kept(id, "x"), place.X);
+                Remembered.Set(Kept(id, "y"), place.Y);
+            }
+            if (Current is { } panel)
+            {
+                // With the page the player looked at, the panel has done what it was opened for.
+                if (panel._page.Id == id)
+                    panel.Remove();
+                else
+                    panel.Forget(id);
+            }
+            Open(id);
+            return With(id);
+        }
+
+        /// <summary>Where things of the panel and of a page's own window are, in device pixels, for <see cref="WindowDrill"/>.</summary>
+        internal static Rect2? PlaceOf(PageId id, string what = "") => With(id) is not { } pane ? null : what switch
+        {
+            "aba" => pane.Where(pane._rail.First(tab => tab.Id != id && tab.Id == PageId.Map)),
+            "nome" => pane.Where(pane._name),
+            "canto" => pane.Where(pane._grip),
+            "voltar" => pane.Where(pane._out),
+            _ => pane.Bounds,
+        };
+
+        /// <summary>A page in a window of its own, for <c>tools/dss_ui</c>.</summary>
+        internal static ShardPane Alone(PageId id, bool least)
+        {
+            Sized(id, least);
+            Detach(id);
+            Remembered.Set(Kept(id, "solta"), "");
+            return With(id);
+        }
+
+        internal static void Sized(PageId id, bool least)
+        {
+            WindowSize size = WindowSize.Of(id);
+            Remembered.Set(Kept(id, "largura"), least ? size.LeastWide : size.Wide);
+            Remembered.Set(Kept(id, "altura"), least ? size.LeastHigh : size.High);
+        }
+
+        /// <summary>Puts a page back into the panel, and opens the panel on it.</summary>
+        private static void Attach(PageId id)
+        {
+            With(id)?.Remove();
+            Remembered.Set(Kept(id, "solta"), 0);
+            Open(id);
+        }
+
+        /// <summary>Lets go of what was made of a page that is not here any more.</summary>
+        private void Forget(PageId id)
+        {
+            if (!_built.Remove(id, out (Control Body, Control Head, Control Beside, Control Marks) made))
+                return;
+            PanelBook.Of(id).Closed();
+            foreach (Control part in new[] { made.Body, made.Head, made.Beside, made.Marks })
+            {
+                part?.GetParent().RemoveChild(part);
+                part?.QueueFree();
+            }
+        }
+
+        protected override ShardPane PulledOff(Control on, Vector2 to)
+        {
+            if (_own != null || on is not RailTab tab || IsOut(tab.Id) || _side.GetGlobalRect().Grow(8).HasPoint(Inside(to)))
+                return null;
+            float dpi = Math.Max(0.01f, Bounds.Size.X / Math.Max(1, Size.X));
+            return Detach(tab.Id, new Compat.Point((int) (to.X / dpi) - 60, (int) (to.Y / dpi) - 40));
+        }
+
+        protected override Control Corner => _grip;
+
+        protected override void Stretched(Vector2I size)
+        {
+            Vector2 screen = Screen;
+            (int wide, int high) = WindowSize.Of(_page.Id).Fit(size.X, size.Y, (int) screen.X, (int) screen.Y);
+            if (Size.X == wide && Size.Y == high)
+                return;
+            _panelSize = new Vector2I(wide, high);
+            _card.Size = _panelSize;
+            Resize(_panelSize);
+            ApplyRail();
+            _page.Fit(_room.X);
+            _stretched = true;
+        }
+
+        private bool _stretched;
 
         /// <summary>Loads this character's named layout presets, logging and falling back to default if damaged.</summary>
         public static LayoutPresetStore LoadPresets()
@@ -138,8 +279,17 @@ namespace GUO.Dss.Ui
                 ShowOpponent: GUO.Dss.Hud.OpponentView.Enabled,
                 ShowEffects: GUO.Dss.Hud.EffectsView.Enabled,
                 DockX: Remembered.Get("painel.dock.x", 12),
-                DockY: Remembered.Get("painel.dock.y", 40));
+                DockY: Remembered.Get("painel.dock.y", 40),
+                Windows: PanelMap.All.Where(entry => IsOut(entry.Id)).Select(entry => WindowOf(entry.Id)).ToList());
             return new LayoutPreset(name, Math.Max(1, (int) screen.X), Math.Max(1, (int) screen.Y), panel);
+        }
+
+        /// <summary>Where a page's own window is, or was last.</summary>
+        private static WindowPlacement WindowOf(PageId id)
+        {
+            WindowSize size = WindowSize.Of(id);
+            return new WindowPlacement(id, With(id) != null, Remembered.Get(Kept(id, "x"), -1), Remembered.Get(Kept(id, "y"), -1),
+                Remembered.Get(Kept(id, "largura"), size.Wide), Remembered.Get(Kept(id, "altura"), size.High));
         }
 
         /// <summary>Applies a saved layout locally: only moves, opens or shuts our own windows.</summary>
@@ -163,34 +313,54 @@ namespace GUO.Dss.Ui
             GUO.Dss.Hud.OpponentView.Enabled = p.ShowOpponent;
             GUO.Dss.Hud.EffectsView.Enabled = p.ShowEffects;
 
+            Shut();
+            foreach (PanelMap.Entry entry in PanelMap.All)
+            {
+                if (IsOut(entry.Id))
+                    With(entry.Id)?.Remove();
+                // A layout from before pages had windows says nothing of them: they stay as they are, shut.
+                if (p.Windows == null)
+                    continue;
+                WindowPlacement own = p.Windows.FirstOrDefault(window => window.Page == entry.Id);
+                Remembered.Set(Kept(entry.Id, "solta"), own != null ? 1 : 0);
+                if (own == null)
+                    continue;
+                (int ownX, int ownY) = LayoutPresetStore.ClampWindow(own.X, own.Y, own.Wide, own.High, preset.ScreenWidth, preset.ScreenHeight, (int) screen.X, (int) screen.Y);
+                Remembered.Set(Kept(entry.Id, "x"), own.X < 0 ? -1 : ownX);
+                Remembered.Set(Kept(entry.Id, "y"), own.Y < 0 ? -1 : ownY);
+                Remembered.Set(Kept(entry.Id, "largura"), own.Wide);
+                Remembered.Set(Kept(entry.Id, "altura"), own.High);
+            }
             if (p.Open)
-            {
-                Current?.Remove();
                 Open(p.Page);
-            }
-            else
-            {
-                Shut();
-            }
+            foreach (WindowPlacement own in p.Windows ?? Array.Empty<WindowPlacement>())
+                if (own.Open)
+                    Open(own.Page);
         }
 
-        private static PageId Last => Enum.TryParse(Remembered.Get(PageKept), out PageId id) && Enum.IsDefined(id) ? id : PanelMap.All[0].Id;
+        /// <summary>The page the panel was left on, or the first that is in it.</summary>
+        private static PageId Last => Enum.TryParse(Remembered.Get(PageKept), out PageId id) && Enum.IsDefined(id) && !IsOut(id) ? id
+            : In.DefaultIfEmpty(PanelMap.All[0].Id).First();
+
+        /// <summary>The pages that are in the panel, and in no window of their own.</summary>
+        private static IReadOnlyList<PageId> In => PanelMap.All.Select(entry => entry.Id).Where(id => !IsOut(id)).ToList();
 
         /// <summary>Takes a key that is about a page (<see cref="PanelMap.Of"/>). False leaves it to what it did before there was a panel.</summary>
         public static bool Press(KeyAction action)
         {
             if (!On || PanelMap.Of(action) is not PageId id || PanelBook.Of(id) is not { } page || !page.Answers(action))
                 return false;
-            if (Current is { } open && open._page == page && page.Shows(action))
+            // The key closes what it opened, but a window that others cover comes to the front first.
+            if (With(id) is { } open && page.Shows(action) && (open._own == null || !open.Covered))
             {
                 open.Remove();
                 return true;
             }
             page.Turn(action);
-            if (Current == null)
+            if (With(id) == null)
                 WindowKeys.Expect();
             Open(id);
-            if (Current is { } now)
+            if (With(id) is { } now)
                 WindowKeys.GoSoon(now);
             return true;
         }
@@ -203,7 +373,7 @@ namespace GUO.Dss.Ui
             if (Current is { } open)
             {
                 open._trail.Clear();
-                open.Turn(PanelMap.Next(open._page.Id, by, PanelMap.All.Select(entry => entry.Id).ToList()));
+                open.Turn(PanelMap.Next(open._page.Id, by, In));
             }
             else
             {
@@ -220,6 +390,8 @@ namespace GUO.Dss.Ui
         {
             if (!On && Staged == null)
                 return false;
+            if (Current == null && Staged == null)
+                return false;
             bool next = Remembered.Get(CompactKept, 0) == 0;
             Remembered.Set(CompactKept, next ? 1 : 0);
             if (Current is { } open)
@@ -234,7 +406,7 @@ namespace GUO.Dss.Ui
         /// <summary>Ctrl+F: the search of the open page. False when there is none.</summary>
         public static bool Look()
         {
-            if (Current?._page.Search is not { } search)
+            if (Active?._page.Search is not { } search)
                 return false;
             search.GrabFocus();
             search.SelectAll();
@@ -244,22 +416,25 @@ namespace GUO.Dss.Ui
         /// <summary>Puts the keyboard where the open page begins.</summary>
         public static void ToThePage()
         {
-            if (Current is { } open)
+            if (Active is { } open)
                 WindowKeys.GoSoon(open);
         }
 
-        /// <summary>Gives the open page a key, while the keyboard is in the panel.</summary>
+        /// <summary>Gives the page that the keyboard is in a key.</summary>
         public static bool Take(string key, bool shift, bool echo) =>
-            Current is { } open && WindowKeys.IsIn(open) && open._page.Key(key, shift, echo);
+            Front<GamePanel>(WindowKeys.IsIn) is { } open && open._page.Key(key, shift, echo);
+
+        /// <summary>What the player is at: where the keyboard is, else what is in front.</summary>
+        private static GamePanel Active => Front<GamePanel>(WindowKeys.IsIn) ?? Front<GamePanel>(_ => true);
 
         // --- the pane ------------------------------------------------------------------------------------
 
         protected override IEnumerable<Control> Controls => _page.Controls
             .Where(control => control != null)
-            .Concat(_compact || _railHidden ? Enumerable.Empty<Control>() : _rail.Cast<Control>())
-            .Concat(_compact ? Enumerable.Empty<Control>() : new Control[] { _railHidden ? _railShow : _railHide })
-            .Append(_compactBtn)
-            .Append(_minimize)
+            .Concat(_own != null || _compact || _railHidden ? Enumerable.Empty<Control>() : _rail.Cast<Control>())
+            .Concat(_own != null || _compact ? Enumerable.Empty<Control>() : new Control[] { _railHidden ? _railShow : _railHide })
+            .Append(_out)
+            .Concat(_own != null ? new Control[] { _grip } : new Control[] { _compactBtn, _minimize })
             .Append(_close);
 
         /// <summary>The rail, the page, its bookmarks and what stands between them are things of their own: around them is the world.</summary>
@@ -289,16 +464,16 @@ namespace GUO.Dss.Ui
 
         protected override bool RightClicked(Control on) => on is not RailTab && !IsChrome(on) && _page.RightClicked(on);
 
-        private bool IsChrome(Control on) => on == _close || on == _minimize || on == _compactBtn || on == _railHide || on == _railShow;
+        private bool IsChrome(Control on) => on == _close || on == _minimize || on == _compactBtn || on == _railHide || on == _railShow || on == _out || on == _grip;
 
         private void ApplyRail()
         {
-            bool showRail = !_compact && !_railHidden;
+            bool showRail = _own == null && !_compact && !_railHidden;
             _side.Visible = showRail;
-            _railShow.Visible = !_compact && _railHidden;
+            _railShow.Visible = _own == null && !_compact && _railHidden;
             float rail = showRail ? RailWidth + Apart : 0;
             _room = new Vector2(_panelSize.X - rail - Apart, _panelSize.Y);
-            if (!_compact)
+            if (_own == null && !_compact)
                 Remembered.Set(RailMinKept, _railHidden ? 1 : 0);
         }
 
@@ -314,16 +489,39 @@ namespace GUO.Dss.Ui
 
         protected override void Moved(Compat.Point at)
         {
-            Remembered.Set(XKept, at.X);
-            Remembered.Set(YKept, at.Y);
+            if (_own is not PageId id)
+            {
+                Remembered.Set(XKept, at.X);
+                Remembered.Set(YKept, at.Y);
+                return;
+            }
+            // Let go of over the rail, it goes back where it came from.
+            if (!_stretched && Current is { _side.Visible: true } panel && panel._side.GetGlobalRect().HasPoint(panel.Inside(Pointer)))
+            {
+                Attach(id);
+                return;
+            }
+            Remembered.Set(Kept(id, "x"), at.X);
+            Remembered.Set(Kept(id, "y"), at.Y);
+            if (!_stretched)
+                return;
+            _stretched = false;
+            Remembered.Set(Kept(id, "largura"), Size.X);
+            Remembered.Set(Kept(id, "altura"), Size.Y);
+            // A book and what stands beside a scroll are drawn for one size, so they are made again for this one.
+            if (_page.InBook || _built[id].Beside != null)
+            {
+                Remove();
+                Open(id);
+            }
         }
 
         protected override void CloseByPlayer()
         {
             if (_page.Back())
                 Refresh();
-            else if (_trail.Count > 0)
-                Turn(_trail.Pop());
+            else if (_trail.TryPop(out PageId from) && !IsOut(from))
+                Turn(from);
             else
                 Remove();
         }
@@ -349,6 +547,7 @@ namespace GUO.Dss.Ui
         {
             // No ground of its own: the rail and the page are two things that lie over the world.
             var card = new MarginContainer { Theme = Guise.Theme, MouseFilter = Control.MouseFilterEnum.Ignore };
+            _card = card;
             HBoxContainer all = Parts.Row(Apart);
             _all = all;
 
@@ -365,7 +564,7 @@ namespace GUO.Dss.Ui
             }, RailWidth - 16));
             foreach (PanelMap.Entry entry in PanelMap.All)
             {
-                var tab = new RailTab(entry.Id, () => Open(entry.Id));
+                RailTab tab = Parts.Tip(new RailTab(entry.Id, () => Open(entry.Id)), "Arraste para fora para abrir em outra janela");
                 _rail.Add(tab);
                 rail.AddChild(tab);
             }
@@ -377,7 +576,7 @@ namespace GUO.Dss.Ui
 
             VBoxContainer page = Parts.Column(6);
             HBoxContainer head = Parts.Row(8);
-            _compact = Remembered.Get(CompactKept, 0) != 0;
+            _compact = _own == null && Remembered.Get(CompactKept, 0) != 0;
             head.AddChild(_railShow = Parts.Press("» Menu", () =>
             {
                 _railHidden = false;
@@ -385,15 +584,22 @@ namespace GUO.Dss.Ui
             }, 68));
             head.AddChild(_name = GameFont.Name(""));
             head.AddChild(_heads = Parts.Row(0));
-            head.AddChild(_compactBtn = Parts.Press(_compact ? "Expandir" : "Compacto", () => ToggleCompact(), 78));
-            head.AddChild(_minimize = Parts.Press("Minimizar", Minimize, 78));
+            // Signs, with their names beside the pointer: with words these two push the page out of a window at a scale of 2.
+            head.AddChild(_out = Parts.Tip(Sign.Press(_own != null ? Sign.In : Sign.Out, ComeOrGo, SignWide), _own != null ? "Voltar ao painel" : "Abrir em outra janela"));
+            head.AddChild(_compactBtn = Parts.Tip(Parts.Press(_compact ? "«»" : "»«", () => ToggleCompact(), SignWide), _compact ? "Expandir (Ctrl+M)" : "Compacto (Ctrl+M)"));
+            head.AddChild(_minimize = Parts.Tip(Parts.Press("–", Minimize, SignWide), "Minimizar"));
             head.AddChild(_close = Parts.Press("Fechar", Remove, 70));
             page.AddChild(head);
             page.AddChild(_bodies = new MarginContainer
             {
                 MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsVertical = Control.SizeFlags.ExpandFill, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             });
-            page.AddChild(_hints = Parts.Grid(12));
+            _compactBtn.Visible = _minimize.Visible = _own == null;
+            HBoxContainer foot = Parts.Row(4);
+            foot.AddChild(_hints = Parts.Grid(12));
+            if (_own != null)
+                foot.AddChild(_grip = new Grip());
+            page.AddChild(foot);
             var sheet = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
             sheet.AddChild(page);
             // The book lies over the feet of its bookmarks.
@@ -411,13 +617,41 @@ namespace GUO.Dss.Ui
             int targetWide = _compact ? PanelSizeModel.CompactWide : Wide;
             int targetHigh = _compact ? PanelSizeModel.CompactHigh : High;
             var size = new Vector2I(Math.Min(targetWide, (int) room.X - Margin), Math.Min(targetHigh, (int) room.Y - Margin));
+            if (_own != null)
+            {
+                WindowSize asked = WindowSize.Of(id);
+                (size.X, size.Y) = asked.Fit(Remembered.Get(Kept(id, "largura"), asked.Wide), Remembered.Get(Kept(id, "altura"), asked.High), (int) room.X, (int) room.Y);
+            }
             card.Size = size;
             _panelSize = size;
             _railHidden = Remembered.Get(RailMinKept, 0) != 0;
             ApplyRail();
             Turn(id);
+            if (_own != null)
+            {
+                Compat.Point free = Free(size);
+                int x = Remembered.Get(Kept(id, "x"), -1), y = Remembered.Get(Kept(id, "y"), -1);
+                Show(card, size, x < 0 && y < 0 ? free : new Compat.Point(x, y));
+                return;
+            }
             Compat.Point middle = Centred(size);
             Show(card, size, new Compat.Point(Remembered.Get(XKept, middle.X), Remembered.Get(YKept, middle.Y)));
+        }
+
+        /// <summary>The page leaves the panel, or comes back to it.</summary>
+        private void ComeOrGo()
+        {
+            if (_own is PageId id)
+                Attach(id);
+            else
+                Detach(_page.Id);
+            Active?.GoKeyed();
+        }
+
+        private void GoKeyed()
+        {
+            if (WindowKeys.Pressing)
+                WindowKeys.GoSoon(this);
         }
 
         /// <summary>Shows a page. Its controls are made the first time, and kept while the panel is open.</summary>
@@ -459,10 +693,12 @@ namespace GUO.Dss.Ui
             _hints.SizeFlagsHorizontal = _page.InBook ? Control.SizeFlags.ShrinkBegin : Control.SizeFlags.ExpandFill;
             _hints.CustomMinimumSize = new Vector2(_page.InBook ? (_room.X + Apart) / 2 - Book.Gutter - _book.ContentMarginLeft : 0, 0);
             _name.Text = PanelMap.Name(id);
+            _page.Fit(_room.X);
             foreach (RailTab tab in _rail)
-                tab.Fill(GameKeys.Map.Cap(KeyOf(PanelBook.Of(tab.Id))), tab.Id == id);
+                tab.Fill(GameKeys.Map.Cap(KeyOf(PanelBook.Of(tab.Id))), tab.Id == id, IsOut(tab.Id));
             Refresh();
-            Remembered.Set(PageKept, id.ToString());
+            if (_own == null)
+                Remembered.Set(PageKept, id.ToString());
             if (keyed)
                 WindowKeys.GoSoon(this);
         }
@@ -495,6 +731,8 @@ namespace GUO.Dss.Ui
             var hints = new List<(string Key, string Does)>(_page.Hints);
             if (_page.Search != null)
                 hints.Add(("Ctrl+F", "Procurar"));
+            if (_own != null && Stuck)
+                hints.Add(("Shift", "Arrastar junto"));
             string leaves = _trail.Count > 0 ? "Voltar" : "Fechar", all = string.Join('\n', hints) + leaves;
             if (all == _hinted)
                 return;

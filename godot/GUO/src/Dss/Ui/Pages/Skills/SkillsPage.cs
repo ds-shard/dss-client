@@ -221,7 +221,7 @@ namespace GUO.Dss.Ui
         /// <summary>Refreshes the page immediately when shard skills arrive while it is shown.</summary>
         public static void RefreshIfShown()
         {
-            if (GamePanel.Staged == null && GamePanel.Shown == PageId.Skills && PanelBook.Of(PageId.Skills) is SkillsPage page)
+            if (GamePanel.Staged == null && GamePanel.Shows(PageId.Skills) && PanelBook.Of(PageId.Skills) is SkillsPage page)
             {
                 page.Read(Client.Game?.UO?.World);
                 page.Fill();

@@ -19,7 +19,8 @@ namespace GUO.Dss.Text
         /// <param name="Writes">The font, or null for that of running text.</param>
         /// <param name="Capital">How tall its capitals are, in pixels of the art, or 0 for as tall as they were.</param>
         /// <param name="Raised">How far above the client's own baseline it stands, where a window would cut its tails.</param>
-        private readonly record struct Slot(bool Unicode, byte Font, GameFont Writes = null, float Capital = 0f, int Raised = 0, bool Slanted = false, bool Rimmed = false);
+        /// <param name="Line">For a slot of ours, how tall every line of it is, or 0 for one of the client's.</param>
+        private readonly record struct Slot(bool Unicode, byte Font, GameFont Writes = null, float Capital = 0f, int Raised = 0, bool Slanted = false, bool Rimmed = false, int Line = 0);
 
         private static readonly Slot[] Slots =
         {
@@ -27,6 +28,14 @@ namespace GUO.Dss.Text
             new(false, 0, Rimmed: true), new(false, 1), new(false, 2), new(false, 3, Rimmed: true), new(false, 4, GameFont.Title, Capital: 13),
             new(false, 5, Slanted: true), new(false, 6, GameFont.Title, Raised: 2), new(false, 7, GameFont.Title), new(false, 9),
         };
+
+        /// <summary>A slot of ours at a size: over its capitals there is room for their accents, and under a line for the tails.</summary>
+        private static Slot World(byte font)
+        {
+            float capital = WorldText.Capital(font);
+            return new Slot(true, font, font == WorldText.Speech || font == WorldText.Names ? GameFont.Speech : font == WorldText.Damage ? GameFont.Bold : GameFont.Text,
+                capital, Line: (int) MathF.Ceiling(capital * 1.95f));
+        }
 
         /// <summary>The width of a space in Unicode text: the client's 8 pixels are for its own wide letters.</summary>
         public const sbyte SpaceWidth = 4;
@@ -43,13 +52,15 @@ namespace GUO.Dss.Text
         private readonly FontsLoader _fonts;
         private readonly Dictionary<(bool Unicode, byte Font), Hand> _hands = new();
         private readonly Dictionary<(bool Unicode, byte Font, char Letter), Array> _written = new();
+        private readonly Dictionary<GameFont, Face> _faces = new();
+        private readonly Face _own;
+
+        private Face Of(GameFont font) => _faces.TryGetValue(font, out Face face) ? face : _faces[font] = new Face(font.Bytes);
 
         public ClassicLetters(FontsLoader fonts)
         {
             _fonts = fonts;
-            var faces = new Dictionary<GameFont, Face>();
-            Face Of(GameFont font) => faces.TryGetValue(font, out Face face) ? face : faces[font] = new Face(font.Bytes);
-            Face own = PlayerFont.Own is { } bytes ? new Face(bytes) : null;
+            Face own = _own = PlayerFont.Own is { } bytes ? new Face(bytes) : null;
 
             foreach (Slot slot in Slots)
             {
@@ -73,6 +84,30 @@ namespace GUO.Dss.Text
                         _written[(slot.Unicode, slot.Font, c)] = Write(hand, c, letter);
                 }
             }
+            foreach (byte font in WorldText.Slots)
+            {
+                if (fonts.UnicodeFontExists(font))
+                    WriteWorld(font);
+            }
+        }
+
+        /// <summary>Whether a slot is in our letters, and not in runes.</summary>
+        public bool Has(bool unicode, byte font) => _hands.ContainsKey((unicode, font));
+
+        /// <summary>Writes a slot of ours anew, at the size the player has asked for by now.</summary>
+        public void WriteWorld(byte font)
+        {
+            Slot slot = World(font);
+            Face plain = _own ?? Of(slot.Writes), bold = _own ?? (slot.Writes == GameFont.Text ? Of(GameFont.Bold) : plain);
+            var hand = new Hand(plain, bold, slot.Capital, (int) MathF.Ceiling(slot.Capital * 1.4f), slot, default);
+            _hands[(true, font)] = hand;
+            foreach (char c in Face.Letters)
+            {
+                if (plain.Draw(c, slot.Capital) is { } letter)
+                    _written[(true, font, c)] = Write(hand, c, letter);
+            }
+            if (_atlasDensity != 0)
+                _atlasDensity = Stale;
         }
 
         /// <summary>
@@ -97,6 +132,7 @@ namespace GUO.Dss.Text
             return atlas;
         }
 
+        private const int Stale = -1;
         private int _atlasDensity;
 
         /// <summary>The colour the client's shader would give a whole letter it is told to hue.</summary>
@@ -156,7 +192,7 @@ namespace GUO.Dss.Text
             // The client draws some ASCII letters further down their line than others.
             int down = hand.Slot.Unicode ? 0 : _fonts.AsciiOffset(hand.Slot.Font, c);
             int top = hand.Slot.Unicode ? Math.Max(0, hand.Baseline + letter.Top) : down;
-            int bottom = hand.Slot.Unicode ? Math.Max(top + 1, hand.Baseline + letter.Top + letter.Height) : hand.Was.Height;
+            int bottom = hand.Slot.Unicode ? Math.Max(Math.Max(top + 1, hand.Slot.Line), hand.Baseline + letter.Top + letter.Height) : hand.Was.Height;
             bool Ink(int x, int y) => letter[x - Math.Max(0, letter.Left), y + top - hand.Baseline - letter.Top] >= Inked;
 
             if (hand.Slot.Unicode)

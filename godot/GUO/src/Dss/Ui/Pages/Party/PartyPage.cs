@@ -315,7 +315,7 @@ namespace GUO.Dss.Ui
             if (!_model.CanInvite || Client.Game?.UO?.World is not { InGame: true })
                 return;
             // Close the panel so the player can click another character in the world with the target cursor.
-            GamePanel.Shut();
+            GamePanel.Shut(Id);
             GameActions.RequestPartyInviteByTarget();
         }
 

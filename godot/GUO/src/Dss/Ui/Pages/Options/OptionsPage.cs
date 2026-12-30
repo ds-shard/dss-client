@@ -508,6 +508,8 @@ namespace GUO.Dss.Ui
 
             _model.SetInt(OptionId.UiScale, (int) MathF.Round(settings.ScreenScale * 100f));
             _model.SetInt(OptionId.Fps, settings.FPS);
+            _model.SetInt(OptionId.SpeechSize, WorldText.SpeechSize);
+            _model.SetInt(OptionId.ChatSize, WorldText.ChatSize);
             _model.SetBool(OptionId.LoginMusic, settings.LoginMusic);
             _model.FontModeText = PlayerFont.Classic
                 ? "Clássica (arquivos do jogo)"
@@ -856,6 +858,12 @@ namespace GUO.Dss.Ui
                     settings.Save();
                     return;
                 }
+                case OptionId.SpeechSize:
+                    WorldText.SpeechSize = value;
+                    return;
+                case OptionId.ChatSize:
+                    WorldText.ChatSize = value;
+                    return;
                 case OptionId.Fps:
                     if (Client.Game != null)
                         Client.Game.SetRefreshRate(value);

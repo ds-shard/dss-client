@@ -29,6 +29,7 @@
     <Compile Include="../../godot/GUO/src/Dss/Text/AccentedLetters.cs" Link="Dss/AccentedLetters.cs" />
     <Compile Include="../../godot/GUO/src/Dss/Text/Drawing.cs" Link="Dss/Drawing.cs" />
     <Compile Include="../../godot/GUO/src/Dss/Text/TextTable.cs" Link="Dss/TextTable.cs" />
+    <Compile Include="../../godot/GUO/src/Dss/Text/TextSize.cs" Link="Dss/TextSize.cs" />
     <Compile Include="../../godot/GUO/src/Dss/PlayerOption.cs" Link="Dss/PlayerOption.cs" />
     <Compile Include="../../godot/GUO/src/Dss/Agent/AgentOptions.cs" Link="Dss/AgentOptions.cs" />
     <Compile Include="../../godot/GUO/src/Dss/Mcp/AgentCommandLog.cs" Link="Dss/AgentCommandLog.cs" />
