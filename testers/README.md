@@ -152,7 +152,9 @@ End-to-end coverage for the capability-gated extensions on `ds-shard/dss` (`--ta
 
 A tester is a folder anywhere under `testers/` with a `tester.toml` (what it covers, its clients,
 extra shard config, facets whose map files it needs) and a `test.py` with `run(t)` and, optionally, `check_saved(t, world)`. The
-format is in the docstring of `tester.py`; `examples/sample` is the smallest one. Checks are about
+format is in the docstring of `tester.py`; `examples/sample` is the smallest one. The shard makes
+the characters at boot; with `create = true` in its `[[clients]]` table, a client makes its own on
+the creation screen, and gets what the shard gives new players (`pets_mounts`). Checks are about
 outcomes, with bounded waits (`t.wait_until(..., timeout, "what did not happen")`), never exact
 ticks (RFC-0002 §3). A tester that fails only sometimes is a
 bug to find, not a run to retry.

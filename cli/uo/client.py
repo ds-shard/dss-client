@@ -40,9 +40,18 @@ class NotLiveError(RuntimeError):
 class Walk:
     """Handle for a walk in progress, so `uo.goto(x, y).wait()` reads naturally."""
 
-    def __init__(self, client: "Client", target):
+    def __init__(self, client: "Client", target, before: Optional[int] = None):
         self.client = client
         self.target = target
+        self.before = before  # nav.orders when it was sent
+
+    @property
+    def over(self) -> bool:
+        """This walk has begun and ended. Until the client gets to the command, which one long
+        frame puts off for seconds, `nav` still tells of the walk before it."""
+        nav = self.client.nav
+
+        return (self.before is None or nav.orders != self.before) and not nav.active
 
     def wait(self, timeout: float = 300.0, poll: float = 0.1) -> str:
         """
@@ -54,17 +63,15 @@ class Walk:
         """
         deadline = time.monotonic() + timeout
 
-        # The walk may not have registered yet; goto returns before the nav thread starts.
-        for _ in range(20):
+        # A client that does not count its walks: give this one a moment to register.
+        for _ in range(20 if self.before is None else 0):
             if self.client.nav.active:
                 break
             time.sleep(0.02)
 
         while time.monotonic() < deadline:
-            nav = self.client.nav
-
-            if not nav.active:
-                return nav.status
+            if self.over:
+                return self.client.nav.status
 
             time.sleep(poll)
 
@@ -487,16 +494,18 @@ class Client:
 
     def goto(self, x: int, y: int, z: Optional[int] = None) -> Walk:
         """`z` names the floor: a roof at z 20 is a different destination from the street below."""
-        self.commands.send(f"goto {x} {y}" if z is None else f"goto {x} {y} {z}")
-        return Walk(self, (x, y))
+        return self._walk(f"goto {x} {y}" if z is None else f"goto {x} {y} {z}", (x, y))
+
+    def _walk(self, line: str, target) -> Walk:
+        walk = Walk(self, target, self.nav.orders)
+        self.commands.send(line)
+        return walk
 
     def goto_poi(self, query: str) -> Walk:
-        self.commands.send(f"goto {query}")
-        return Walk(self, query)
+        return self._walk(f"goto {query}", query)
 
     def gotoexact(self, x: int, y: int, z: Optional[int] = None) -> Walk:
-        self.commands.send(f"gotoexact {x} {y}" if z is None else f"gotoexact {x} {y} {z}")
-        return Walk(self, (x, y))
+        return self._walk(f"gotoexact {x} {y}" if z is None else f"gotoexact {x} {y} {z}", (x, y))
 
     def cancel_walk(self) -> None:
         """Send the `stop` command - halts the current walk. Not to be confused with the

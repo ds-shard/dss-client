@@ -43,21 +43,21 @@ weight = 1
 
 [[items]]
 type = "TestPickaxe"
-x = 3580
-y = 2060
+x = 3794
+y = 2012
 
 [[items]]
 type = "TestHammer"
-x = 3581
-y = 2060
+x = 3795
+y = 2012
 
 [[items]]
 type = "TestOre"
-x = 3580
-y = 2061
+x = 3794
+y = 2013
 
 [[items]]
 type = "TestIngots"
-x = 3581
-y = 2061
+x = 3795
+y = 2013
 '''

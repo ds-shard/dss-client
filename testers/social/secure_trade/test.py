@@ -21,6 +21,8 @@ def run(t):
     ann, bob = t.client("ann"), t.client("bob")
     for client in (ann, bob):
         t.wait_until(lambda c=client: c.uo.name, 10, f"{client.account}: no character named")
+        # The client lists what is in a backpack only once it was opened.
+        t.check(client.uo.open_backpack(15), f"{client.account}: the backpack never opened")
 
     bob_mob = t.wait_until(lambda: next((m for m in ann.uo.mobiles() if m.name == "Bob"), None),
                           20, "Ann never saw Bob")
@@ -59,6 +61,7 @@ def run(t):
 
 
 def check_saved(t, world):
-    entities = world.entities()
-    held = entities.get(t.deed, {}).get("ContainedIn")
-    t.check(held is not None, f"deed {hex(t.deed)} has no ContainedIn after trade")
+    pack = world.related(t.deed, "ContainedIn")
+    t.check(pack is not None, f"deed {hex(t.deed)} is in no container after the trade")
+    t.check(world.related(pack, "EquippedBy") == t.bob_serial,
+            f"deed {hex(t.deed)} is in {hex(pack)}, which is not Bob's backpack")

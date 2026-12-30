@@ -12,6 +12,7 @@ timeout = 180
 account = "rider"
 password = "rider"
 character = "Rider"
+create = true  # the shard gives the horse to whoever is made in the game, not to those of its config
 
 [shard]
 config = '''

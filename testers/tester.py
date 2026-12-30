@@ -17,7 +17,8 @@ tester.toml:
     [[clients]]                         # one headless client per table
     account = "tester1"
     password = "tester1"
-    character = "Tester One"            # made at boot by the test shard
+    character = "Tester One"            # made at boot by the test shard, or, with
+    create = true                       # this, by the client, as a new player does
 
     [shard]
     config = '''                        # optional TOML added to the test shard's config
@@ -56,6 +57,7 @@ class ClientSpec:
     password: str
     character: str
     env: Dict[str, str] = field(default_factory=dict)
+    create: bool = False  # the client makes the character, as a new player does; the shard has none
 
 
 @dataclass
@@ -85,6 +87,7 @@ class Tester:
                 c["password"],
                 c["character"],
                 {str(k): str(v) for k, v in c.get("env", {}).items()},
+                bool(c.get("create", False)),
             )
             for c in raw.get("clients", [])
         ]
@@ -119,7 +122,8 @@ class Tester:
         return self._module
 
     def accounts(self) -> List[Account]:
-        return [Account(c.account, c.password, [c.character]) for c in self.clients]
+        return [Account(c.account, c.password, [] if c.create else [c.character])
+                for c in self.clients]
 
 
 class Context:
