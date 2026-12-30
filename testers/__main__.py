@@ -38,7 +38,12 @@ def main(argv=None) -> int:
     ap.add_argument("--dir", type=Path, help="where the runs go (default: a new temporary dir)")
     ap.add_argument("--window", action="store_true", help="clients with a window, not --headless")
     ap.add_argument("--no-build", action="store_true", help="skip building the client first")
+    ap.add_argument("-j", "--jobs", type=int, default=1,
+                    help="testers to run concurrently, each on its own shard (default: 1)")
     args = ap.parse_args(argv)
+    if args.jobs < 1:
+        print("error: --jobs must be at least 1", file=sys.stderr)
+        return 2
 
     try:
         testers = select(discover(), args.names, args.tag)
@@ -82,7 +87,7 @@ def main(argv=None) -> int:
         data_dir=None if args.flat else args.uo_directory,
         window=args.window,
     )
-    verdicts = run_all(testers, base, options)
+    verdicts = run_all(testers, base, options, jobs=args.jobs)
     failed = [v for v in verdicts if not v.passed]
     print(f"{len(verdicts) - len(failed)} passed, {len(failed)} failed")
     return 1 if failed else 0

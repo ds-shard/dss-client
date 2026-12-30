@@ -17,14 +17,17 @@ import signal
 import socket
 import sqlite3
 import subprocess
+import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence
+from typing import Dict, List, Optional, Sequence, Set
 
 READY = "uo-server ready"
 STOPPED = "uo-server stopped cleanly"
 _ANSI = re.compile(r"\x1b\[[0-9;]*m")
+_PORT_LOCK = threading.Lock()
+_RECENT_PORTS: Set[int] = set()
 
 
 class ShardError(RuntimeError):
@@ -39,9 +42,20 @@ class Account:
 
 
 def free_port() -> int:
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
-        sock.bind(("127.0.0.1", 0))
-        return sock.getsockname()[1]
+    with _PORT_LOCK:
+        for _ in range(32):
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+                sock.bind(("127.0.0.1", 0))
+                port = sock.getsockname()[1]
+            if port not in _RECENT_PORTS:
+                _RECENT_PORTS.add(port)
+                if len(_RECENT_PORTS) > 256:
+                    _RECENT_PORTS.clear()
+                    _RECENT_PORTS.add(port)
+                return port
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            sock.bind(("127.0.0.1", 0))
+            return sock.getsockname()[1]
 
 
 def toml_string(value: str) -> str:

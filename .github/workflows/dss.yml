@@ -11,6 +11,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: dss-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: 1
@@ -32,14 +36,29 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
-      - name: ClassicUO at GUO's pin
+      - name: Read upstream pin
+        id: pin
         run: |
           repo=$(python3 -c "import json;print(json.load(open('docs/upstream/UPSTREAM_PIN.json'))['repo'])")
           commit=$(python3 -c "import json;print(json.load(open('docs/upstream/UPSTREAM_PIN.json'))['commit'])")
+          echo "repo=$repo" >> "$GITHUB_OUTPUT"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+      - name: Cache ClassicUO
+        id: upstream-cache
+        uses: actions/cache@v4
+        with:
+          path: sources/ClassicUO
+          key: classicuo-${{ steps.pin.outputs.commit }}-recursive
+      - name: ClassicUO at GUO's pin
+        if: steps.upstream-cache.outputs.cache-hit != 'true'
+        env:
+          UPSTREAM_REPO: ${{ steps.pin.outputs.repo }}
+          UPSTREAM_COMMIT: ${{ steps.pin.outputs.commit }}
+        run: |
           git init -q sources/ClassicUO
           cd sources/ClassicUO
-          git remote add origin "$repo"
-          git fetch -q --depth 1 origin "$commit"
+          git remote add origin "$UPSTREAM_REPO"
+          git fetch -q --depth 1 origin "$UPSTREAM_COMMIT"
           git checkout -q FETCH_HEAD
           git submodule update -q --init --recursive --depth 1
       - uses: actions/setup-dotnet@v5
@@ -47,4 +66,10 @@ jobs:
           dotnet-version: |
             8.0.x
             10.0.x
+      - name: Cache NuGet
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/*.props', '**/*.targets', '!sources/**') }}
+          restore-keys: nuget-${{ runner.os }}-
       - run: scripts/check.sh

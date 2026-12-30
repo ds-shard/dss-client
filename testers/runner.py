@@ -18,7 +18,9 @@ database, and each client's files, so a failure can be read afterwards.
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
+import threading
 import time
 import traceback
 from dataclasses import dataclass, field
@@ -173,12 +175,40 @@ def run_tester(tester: Tester, workdir: Path, options: RunOptions) -> Verdict:
 
 
 def run_all(testers: Sequence[Tester], base: Path, options: RunOptions,
-            report: Callable[[Verdict], None] = lambda v: print(v.line(), flush=True)) -> List[Verdict]:
-    verdicts = []
+            report: Callable[[Verdict], None] = lambda v: print(v.line(), flush=True),
+            jobs: int = 1) -> List[Verdict]:
+    if jobs <= 1 or len(testers) <= 1:
+        verdicts = []
+        for tester in testers:
+            workdir = base / tester.name
+            workdir.mkdir(parents=True, exist_ok=False)
+            verdict = run_tester(tester, workdir, options)
+            report(verdict)
+            verdicts.append(verdict)
+        return verdicts
+
+    workdirs: List[Path] = []
     for tester in testers:
         workdir = base / tester.name
         workdir.mkdir(parents=True, exist_ok=False)
+        workdirs.append(workdir)
+
+    report_lock = threading.Lock()
+    results: List[Optional[Verdict]] = [None] * len(testers)
+
+    def _run_one(index: int, tester: Tester, workdir: Path) -> tuple[int, Verdict]:
         verdict = run_tester(tester, workdir, options)
-        report(verdict)
-        verdicts.append(verdict)
-    return verdicts
+        with report_lock:
+            report(verdict)
+        return index, verdict
+
+    with ThreadPoolExecutor(max_workers=min(jobs, len(testers))) as pool:
+        futures = [
+            pool.submit(_run_one, idx, tester, workdir)
+            for idx, (tester, workdir) in enumerate(zip(testers, workdirs))
+        ]
+        for fut in as_completed(futures):
+            idx, verdict = fut.result()
+            results[idx] = verdict
+
+    return [v for v in results if v is not None]
