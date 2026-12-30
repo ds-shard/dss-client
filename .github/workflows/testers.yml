@@ -18,6 +18,11 @@ on:
         required: false
         default: 'login walk speak portal_loop'
         type: string
+      build_server_from_source:
+        description: Build ds-shard/dss uo-server from source instead of downloading the dev-server release
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -43,7 +48,45 @@ jobs:
         with:
           path: client
 
+      - name: Download prebuilt uo-server
+        id: prebuilt
+        run: |
+          fallback="$GITHUB_WORKSPACE/dss/target/debug/uo-server"
+          if [ "${{ inputs.build_server_from_source }}" = "true" ]; then
+            echo "build_server_from_source=true; will build ds-shard/dss from source."
+            echo "prebuilt=false" >> "$GITHUB_OUTPUT"
+            echo "server_bin=$fallback" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          base_url="https://github.com/ds-shard/dss/releases/download/dev-server"
+          dir="$GITHUB_WORKSPACE/prebuilt-server"
+          for attempt in 1 2; do
+            rm -rf "$dir"
+            mkdir -p "$dir"
+            if curl -fsSL --retry 2 --retry-delay 2 "$base_url/uo-server-linux-x64.tar.gz" -o "$dir/uo-server-linux-x64.tar.gz" \
+              && curl -fsSL --retry 2 --retry-delay 2 "$base_url/SHA256SUMS" -o "$dir/SHA256SUMS" \
+              && (cd "$dir" && sha256sum -c SHA256SUMS) \
+              && tar -xzf "$dir/uo-server-linux-x64.tar.gz" -C "$dir" \
+              && [ -f "$dir/uo-server" ] \
+              && chmod +x "$dir/uo-server" \
+              && "$dir/uo-server" --help >/dev/null 2>&1; then
+              commit=$(cat "$dir/commit.txt" 2>/dev/null || echo unknown)
+              echo "Using prebuilt uo-server from ds-shard/dss main ($commit)"
+              echo "prebuilt=true" >> "$GITHUB_OUTPUT"
+              echo "server_bin=$dir/uo-server" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if [ "$attempt" -eq 1 ]; then
+              echo "Attempt 1 failed (release may be missing or updating); retrying in 5s..."
+              sleep 5
+            fi
+          done
+          echo "::notice::Prebuilt uo-server unavailable or checksum mismatch; falling back to building ds-shard/dss from source."
+          echo "prebuilt=false" >> "$GITHUB_OUTPUT"
+          echo "server_bin=$fallback" >> "$GITHUB_OUTPUT"
+
       - name: Checkout ds-shard/dss (main)
+        if: steps.prebuilt.outputs.prebuilt != 'true'
         uses: actions/checkout@v5
         with:
           repository: ds-shard/dss
@@ -51,22 +94,27 @@ jobs:
           path: dss
 
       - name: Setup Rust toolchain
+        if: steps.prebuilt.outputs.prebuilt != 'true'
         uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
 
       - name: Cache Rust build
+        if: steps.prebuilt.outputs.prebuilt != 'true'
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: dss
+          prefix-key: v0-rust-${{ hashFiles('dss/Cargo.toml') }}
           # Only `main` (scheduled/dispatch) writes caches; PR branches never read each other's
           # 200 MB Rust caches and previously consumed 4.5 GB of the 10 GB repo cache limit.
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Install mold linker
+        if: steps.prebuilt.outputs.prebuilt != 'true'
         uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2.91.8
         with:
           tool: mold
 
       - name: Build uo-server
+        if: steps.prebuilt.outputs.prebuilt != 'true'
         working-directory: dss
         run: cargo build -p uo-server
 
@@ -139,7 +187,7 @@ jobs:
           selected=()
           [ "$TESTERS" = all ] || read -r -a selected <<< "$TESTERS"
           python3 -m testers --stand-in --no-build --jobs 4 \
-            --server "$GITHUB_WORKSPACE/dss/target/debug/uo-server" \
+            --server "${{ steps.prebuilt.outputs.server_bin }}" \
             --dir "$GITHUB_WORKSPACE/tester-runs" \
             "${selected[@]}"
 
@@ -147,7 +195,7 @@ jobs:
         working-directory: client
         run: |
           python3 -m testers --stand-in --no-maps --no-build \
-            --server "$GITHUB_WORKSPACE/dss/target/debug/uo-server" \
+            --server "${{ steps.prebuilt.outputs.server_bin }}" \
             --dir "$GITHUB_WORKSPACE/tester-runs" \
             portal_loop
 

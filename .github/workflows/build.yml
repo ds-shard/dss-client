@@ -1,32 +1,25 @@
 # GUO -- what a hosted runner can verify without the proprietary UO data,
 # without the pinned Godot engine and without a device.
 #
-#   desktop   dotnet build of godot/GUO/GUO.csproj on Windows: the ported C#
-#             compiles, and the Windows-only plugin host with it.
+#   desktop   folded into `.github/workflows/ci.yml` (`build` job on Windows,
+#             running Release, Debug `-warnaserror:NU1605`, ExportRelease, and
+#             Debug Labs on a single Windows runner; #198).
 #   android   dotnet publish -r android-arm64 -p:GodotTargetPlatform=android:
 #             the .NET half of a Godot Android export. This is exactly what
 #             Godot runs inside --export-debug Android before it packs the
 #             APK; it proves the net9.0 target and the plugin-host guard.
-#   web       reported, not built: the web build is exported locally with
-#             tools/web on a community Godot build (ADR-0008, Accepted); CI
-#             does not build it yet. The job checks the tool is present.
+#   web       checked in `.github/workflows/ci.yml` (`guard` job; #195).
 #
 # What CI cannot do: run the engine (tools/godot is gitignored, ~350 MB),
 # export an APK (needs the mono export templates, an SDK and a keystore),
 # push data to or run on a device, or any smoke. Those live in
 # launchers\android\smoke.bat and launchers\dev\smoke.bat on a machine that
-# has the client data. A green run here means "it compiles for both
-# targets", nothing more.
+# has the client data. A green run here means "it compiles for Android",
+# nothing more.
 
 name: build
 
 on:
-  push:
-    branches: [main, int, integration, "work/**"]
-    paths:
-      - "godot/GUO/**"
-      - "tools/plugin_host/**"
-      - ".github/workflows/build.yml"
   pull_request:
     paths:
       - "godot/GUO/**"
@@ -43,57 +36,6 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  desktop:
-    name: desktop C# (Windows)
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v7
-      # The client compiles against upstream's cuoapi.dll (sources/ is
-      # gitignored), so fetch ClassicUO at the reviewed pin, as ci.yml does.
-      - name: Read upstream pin
-        id: pin
-        shell: pwsh
-        run: |
-          $pin = Get-Content docs/upstream/UPSTREAM_PIN.json | ConvertFrom-Json
-          if ($pin.commit -notmatch '^[0-9a-f]{40}$') { throw "UPSTREAM_PIN commit is not a sha" }
-          if ($pin.repo -notmatch '^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(\.git)?$') { throw "UPSTREAM_PIN repo is not a GitHub URL" }
-          "repo=$($pin.repo)" >> $env:GITHUB_OUTPUT
-          "commit=$($pin.commit)" >> $env:GITHUB_OUTPUT
-      - name: Cache upstream
-        id: upstream-cache
-        uses: actions/cache@v6
-        with:
-          path: sources/ClassicUO
-          key: classicuo-${{ steps.pin.outputs.commit }}-recursive
-      - name: Fetch upstream
-        if: steps.upstream-cache.outputs.cache-hit != 'true'
-        shell: bash
-        env:
-          UPSTREAM_REPO: ${{ steps.pin.outputs.repo }}
-          UPSTREAM_COMMIT: ${{ steps.pin.outputs.commit }}
-        run: |
-          git init -q sources/ClassicUO
-          cd sources/ClassicUO
-          git remote add origin "$UPSTREAM_REPO"
-          git fetch -q --depth 1 origin "$UPSTREAM_COMMIT"
-          git checkout -q FETCH_HEAD
-          git submodule update -q --init --recursive --depth 1
-      - uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: |
-            8.0.x
-            9.0.x
-            10.0.x
-      # Shared NuGet cache per OS, keyed on every project file (sources/ is upstream's).
-      - name: Cache NuGet
-        uses: actions/cache@v6
-        with:
-          path: ~/.nuget/packages
-          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/*.props', '**/*.targets', '!sources/**') }}
-          restore-keys: nuget-${{ runner.os }}-
-      - name: Build
-        run: dotnet build godot/GUO/GUO.csproj -c Debug -warnaserror:NU1605
-
   android:
     name: android-arm64 publish (no device)
     runs-on: ubuntu-24.04
