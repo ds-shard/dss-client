@@ -108,6 +108,7 @@ namespace GUO.Dss.Capabilities
         {
             Accepted = Capability.None;
             Answered = false;
+            Bim.BimStructureStore.Shared.Clear();
             Miasma.MiasmaFilter.Reset();
             Sight.FieldOfView.Reset();
             LiveMap.OwnBase.Reset();

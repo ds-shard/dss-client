@@ -100,6 +100,8 @@ namespace ClassicUO.Game.Occlusion
         }
         public int Revision { get; private set; }
         internal int WeatherRevision { get; private set; }
+        /// <summary>What <see cref="ShouldPeel"/> hides changed for a reason outside the policy (dss RFC-0065).</summary>
+        internal void CutElsewhere() => Revision++;
 #if GODOT
         public bool Enabled => GUO.Renderer.Uohd.WorldView.Available && ProfileManager.CurrentProfile?.RoomAwareRoofPeeling == true
             && _world.Enclosures.TopologyAvailable;
@@ -1520,7 +1522,8 @@ namespace ClassicUO.Game.Occlusion
         public bool ShouldPeel(GameObject obj)
         {
 #if GODOT
-            if (Enabled && obj is not Land && obj is not GameEffect && !ReferenceEquals(obj, _world?.Player)
+            // The storeys of a server building are cut in every view, whatever the player's roof option.
+            if (obj is not Land && obj is not GameEffect && !ReferenceEquals(obj, _world?.Player)
                 && _world?.Player != null && GUO.Dss.Bim.BimStructureStore.Shared.Count > 0)
             {
                 ushort g = obj is Item it ? it.DisplayedGraphic : obj.Graphic;

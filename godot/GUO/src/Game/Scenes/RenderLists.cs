@@ -530,6 +530,8 @@ namespace GUO.Game.Scenes
                 case GameEffect:
                 // PORT DEVIATION (GUO): staged splats sort and cover as statics do.
                 case Game.GameObjects.SplatObject:
+                // PORT DEVIATION (GUO): dss RFC-0065, server buildings and the smoke in them do too.
+                case GUO.Dss.Bim.BimPiece:
 #if GUO_LABS
                 // PORT DEVIATION (GUO): UO+ surface decals use the existing depth queue.
                 case GUO.Labs.Weather.WeatherSurface:
@@ -873,7 +875,7 @@ namespace GUO.Game.Scenes
                     return;
                 }
 
-                if (obj is Game.GameObjects.SplatObject
+                if (obj is Game.GameObjects.SplatObject or GUO.Dss.Bim.BimPiece
 #if GUO_LABS
                     || obj is GUO.Labs.Weather.WeatherSurface
 #endif

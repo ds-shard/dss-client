@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using System;
 using System.Collections.Generic;
 
 namespace GUO.Dss.Bim
@@ -18,6 +19,12 @@ namespace GUO.Dss.Bim
         public Dictionary<uint, BimPortal> Portals { get; } = new();
         public Dictionary<uint, BimCellAtmosphere> Atmospheres { get; } = new();
         public Dictionary<uint, BimStair> Stairs { get; } = new();
+
+        /// <summary>When the server last said what the air in its rooms is like, in milliseconds.</summary>
+        public long AirToldAt { get; set; }
+
+        /// <summary>The Z of a room's floor in the world: the server measures it from the building's origin.</summary>
+        public int FloorZ(BimCell cell) => OriginZ + cell.FloorZMm / 100;
 
         public BimStructureState(BimWireMessage snapshot)
         {
@@ -53,6 +60,18 @@ namespace GUO.Dss.Bim
     {
         public const int TileQ = 4;
 
+        /// <summary>
+        /// The server tells of smoke and heat every tick while there is any, and says nothing at all
+        /// once the rooms are quiet. Air it has not spoken of for this long begins to clear.
+        /// </summary>
+        public const int AirStaleMs = 1_000;
+
+        /// <summary>Air it has not spoken of for this long is clear.</summary>
+        public const int AirClearMs = 3_000;
+
+        /// <summary>How far over the player's floor the top storey is cut: nothing is above it to tell.</summary>
+        private const int TopStoreyCutZ = 24;
+
         public static BimStructureStore Shared { get; } = new();
 
         private readonly Dictionary<uint, BimStructureState> _structures = new();
@@ -70,28 +89,59 @@ namespace GUO.Dss.Bim
             {
                 _structures.Clear();
                 Revision++;
+                _roomsRevision++;
+            }
+        }
+
+        /// <summary>
+        /// How much of its smoke and heat <paramref name="structure"/> still shows at
+        /// <paramref name="nowMs"/>: all of it while the server speaks of it, none once it has been
+        /// silent for <see cref="AirClearMs"/>.
+        /// </summary>
+        public static float AirLeft(BimStructureState structure, long nowMs)
+        {
+            long silent = nowMs - structure.AirToldAt;
+            return silent <= AirStaleMs ? 1f
+                : silent >= AirClearMs ? 0f
+                : (AirClearMs - silent) / (float) (AirClearMs - AirStaleMs);
+        }
+
+        /// <summary>Forgets the smoke and heat of the buildings whose air has cleared by <paramref name="nowMs"/>.</summary>
+        public void ClearStaleAir(long nowMs)
+        {
+            foreach (BimStructureState structure in _structures.Values)
+            {
+                if (structure.Atmospheres.Count > 0 && AirLeft(structure, nowMs) <= 0f)
+                {
+                    structure.Atmospheres.Clear();
+                    Revision++;
+                }
             }
         }
 
         public bool TryGet(uint serial, out BimStructureState structure) =>
             _structures.TryGetValue(serial, out structure);
 
-        public bool Apply(BimWireMessage message)
+        public bool Apply(BimWireMessage message, long nowMs = 0)
         {
             if (message == null)
             {
                 return false;
             }
 
-            bool applied = ApplyInternal(message);
+            bool applied = ApplyInternal(message, nowMs);
             if (applied)
             {
                 Revision++;
+                if (message.Kind is BimMessageKind.Snapshot or BimMessageKind.StructureRemoved)
+                {
+                    _roomsRevision++;
+                }
             }
             return applied;
         }
 
-        private bool ApplyInternal(BimWireMessage message)
+        private bool ApplyInternal(BimWireMessage message, long nowMs)
         {
             switch (message.Kind)
             {
@@ -144,6 +194,7 @@ namespace GUO.Dss.Bim
                     if (_structures.TryGetValue(message.StructureSerial, out BimStructureState atm))
                     {
                         atm.Atmospheres.Clear();
+                        atm.AirToldAt = nowMs;
                         if (message.Atmospheres != null)
                         {
                             foreach (BimCellAtmosphere entry in message.Atmospheres)
@@ -245,35 +296,100 @@ namespace GUO.Dss.Bim
             int objZ,
             bool isRoof)
         {
-            if (_structures.Count == 0
-                || !TryFindCellAt(facet, playerX, playerY, playerZ, out BimStructureState active, out BimCell playerCell))
+            StoreyCut cut = CutFor(facet, playerX, playerY, playerZ);
+            if (cut.Structure == 0
+                || objX < cut.MinX || objX > cut.MaxX || objY < cut.MinY || objY > cut.MaxY)
             {
                 return false;
             }
 
-            if (!TileWithinBuildingFootprint(active, objX, objY, marginTiles: 1))
-            {
-                return false;
-            }
-
-            int floorZ = active.OriginZ + playerCell.FloorZMm / 100;
-            int ceilingCutZ = floorZ + 24;
-            if (objZ >= ceilingCutZ)
+            if (objZ >= cut.CutZ)
             {
                 return true;
             }
 
-            if (isRoof && objZ > floorZ)
+            if (isRoof && objZ > cut.FloorZ)
             {
                 if (!TryFindCellAt(facet, objX, objY, objZ, out BimStructureState objStruct, out BimCell objCell))
                 {
                     return true;
                 }
-                return objStruct.Serial == active.Serial
-                    && (objCell.CutawayGroup == playerCell.CutawayGroup || objCell.Level >= playerCell.Level);
+                return objStruct.Serial == cut.Structure
+                    && (objCell.CutawayGroup == cut.Group || objCell.Level >= cut.Level);
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// A number that changes whenever <see cref="ShouldCutObject"/> starts to answer otherwise for a
+        /// player standing there, so that what the scene keeps between frames is asked again. Steps
+        /// within a storey leave it alone.
+        /// </summary>
+        public int CutRevision(byte facet, int playerX, int playerY, int playerZ)
+        {
+            CutFor(facet, playerX, playerY, playerZ);
+            return _cutRevision;
+        }
+
+        /// <summary>What is cut away for one place to stand; <c>Structure</c> 0 cuts nothing.</summary>
+        private readonly record struct StoreyCut(
+            uint Structure, ushort Group, short Level, int FloorZ, int CutZ, int MinX, int MinY, int MaxX, int MaxY);
+
+        // Asked for every object of every frame, so the last answer is kept until something moves it.
+        private StoreyCut _cut;
+        private int _cutRevision;
+        private int _roomsRevision;
+        private (byte Facet, int X, int Y, int Z, int Rooms)? _cutFrom;
+
+        private StoreyCut CutFor(byte facet, int playerX, int playerY, int playerZ)
+        {
+            var stand = (facet, playerX, playerY, playerZ, _roomsRevision);
+            if (_cutFrom == stand)
+            {
+                return _cut;
+            }
+            _cutFrom = stand;
+
+            StoreyCut cut = default;
+            if (_structures.Count > 0
+                && TryFindCellAt(facet, playerX, playerY, playerZ, out BimStructureState active, out BimCell room))
+            {
+                cut = CutOf(active, room);
+            }
+            if (cut != _cut)
+            {
+                _cut = cut;
+                _cutRevision++;
+            }
+            return _cut;
+        }
+
+        /// <summary>
+        /// Everything of <paramref name="active"/> from the floor of the next storey up is cut for who
+        /// stands in <paramref name="room"/>. Its walls run along the edge of its rooms, so one tile
+        /// around them is its too.
+        /// </summary>
+        private static StoreyCut CutOf(BimStructureState active, BimCell room)
+        {
+            int minX = int.MaxValue, minY = int.MaxValue, maxX = int.MinValue, maxY = int.MinValue;
+            int above = int.MaxValue;
+            foreach (BimCell cell in active.Cells)
+            {
+                minX = Math.Min(minX, cell.MinQX / TileQ);
+                minY = Math.Min(minY, cell.MinQY / TileQ);
+                maxX = Math.Max(maxX, (cell.MaxQX - 1) / TileQ);
+                maxY = Math.Max(maxY, (cell.MaxQY - 1) / TileQ);
+                if (cell.Level > room.Level)
+                {
+                    above = Math.Min(above, active.FloorZ(cell));
+                }
+            }
+            int floorZ = active.FloorZ(room);
+            return new StoreyCut(
+                active.Serial, room.CutawayGroup, room.Level, floorZ,
+                above == int.MaxValue ? floorZ + TopStoreyCutZ : above,
+                minX - 1, minY - 1, maxX + 1, maxY + 1);
         }
 
         /// <summary>
@@ -283,33 +399,6 @@ namespace GUO.Dss.Bim
         /// </summary>
         public static bool IsWallCutAtLevel(uint structureSerial, short wallLevel, uint activeStructure, short activeLevel) =>
             activeStructure != 0 && activeStructure == structureSerial && wallLevel > activeLevel;
-
-        private static bool TileWithinBuildingFootprint(BimStructureState structure, int tileX, int tileY, int marginTiles)
-        {
-            int minX = int.MaxValue;
-            int minY = int.MaxValue;
-            int maxX = int.MinValue;
-            int maxY = int.MinValue;
-            foreach (BimCell cell in structure.Cells)
-            {
-                int cx0 = cell.MinQX / TileQ;
-                int cy0 = cell.MinQY / TileQ;
-                int cx1 = (cell.MaxQX - 1) / TileQ;
-                int cy1 = (cell.MaxQY - 1) / TileQ;
-                if (cx0 < minX) minX = cx0;
-                if (cy0 < minY) minY = cy0;
-                if (cx1 > maxX) maxX = cx1;
-                if (cy1 > maxY) maxY = cy1;
-            }
-            if (minX > maxX)
-            {
-                return false;
-            }
-            return tileX >= minX - marginTiles
-                && tileX <= maxX + marginTiles
-                && tileY >= minY - marginTiles
-                && tileY <= maxY + marginTiles;
-        }
 
         /// <summary>
         /// Returns all vertical stair links connected to the cell at the given 3D tile position.
@@ -335,7 +424,6 @@ namespace GUO.Dss.Bim
         {
             int qx = tileX * TileQ + TileQ / 2;
             int qy = tileY * TileQ + TileQ / 2;
-            int zMm = tileZ * 100;
             foundStructure = null;
             foundCell = default;
             bool matched = false;
@@ -351,15 +439,16 @@ namespace GUO.Dss.Bim
                 {
                     if (cell.MinQX <= qx && qx < cell.MaxQX && cell.MinQY <= qy && qy < cell.MaxQY)
                     {
-                        bool inSpan = cell.FloorZMm <= zMm;
-                        if (!matched || (inSpan && cell.FloorZMm >= bestFloorZ))
+                        int floorZ = structure.FloorZ(cell);
+                        bool inSpan = floorZ <= tileZ;
+                        if (!matched || (inSpan && floorZ >= bestFloorZ))
                         {
                             foundStructure = structure;
                             foundCell = cell;
                             matched = true;
                             if (inSpan)
                             {
-                                bestFloorZ = cell.FloorZMm;
+                                bestFloorZ = floorZ;
                             }
                         }
                     }
