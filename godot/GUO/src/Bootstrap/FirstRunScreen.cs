@@ -413,6 +413,7 @@ internal sealed partial class FirstRunScreen : CanvasLayer
         bool ok = Directory.Exists(folder) && missing == 0;
         _verdict.Text = ok
             ? $"Found: all {check.Count} required files are there."
+                + (DataSources.HasMaps(folder) ? "" : " It has no maps (map0, statics0): only shards that send their own can be played.") // dss-client #183
             : !Directory.Exists(folder)
                 ? "That folder does not exist."
                 : $"Missing {missing} of {check.Count} required files. This does not look like an Ultima Online Classic folder.";

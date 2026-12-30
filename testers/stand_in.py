@@ -258,8 +258,9 @@ def cliloc() -> bytes:
     return struct.pack("<iH", 2, 1) + struct.pack("<iBH", 500000, 0, len(text)) + text
 
 
-def make(folder: Path) -> Path:
-    """Write the files into `folder`, a new or empty one, and return it."""
+def make(folder: Path, maps: bool = True) -> Path:
+    """Write the files into `folder`, a new or empty one, and return it. Without `maps` it is an
+    install that has none."""
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     if any(folder.iterdir()):
@@ -283,7 +284,7 @@ def make(folder: Path) -> Path:
                   ((i, b"\0" + name.encode() + b"\0") for i, name in enumerate(SKILLS)))
     (folder / "fonts.mul").write_bytes(fonts())
     (folder / "Cliloc.enu").write_bytes(cliloc())
-    for facet, (width, height) in enumerate(FACETS):
+    for facet, (width, height) in enumerate(FACETS if maps else ()):
         write_map(folder, facet, width, height)
     return folder
 
@@ -293,7 +294,9 @@ def main() -> None:
                                  description="Make client data to run testers on where there is "
                                  "no install of the game.")
     ap.add_argument("folder", type=Path, help="a new or empty folder")
-    print(make(ap.parse_args().folder))
+    ap.add_argument("--no-maps", action="store_true", help="leave the map files out")
+    args = ap.parse_args()
+    print(make(args.folder, maps=not args.no_maps))
 
 
 if __name__ == "__main__":

@@ -181,7 +181,12 @@ internal static class DataSources
     /// Each required entry, and the form that satisfies it ("uop" or "mul"), or
     /// null when it is missing. An unreadable or absent folder has every entry missing.
     /// </summary>
-    public static List<(string Key, string Form)> Check(string folder)
+    public static List<(string Key, string Form)> Check(string folder) => Check(folder, DataRequirements.Required);
+
+    /// <summary>Whether the folder has the first map. Without it only some shards can be played (dss-client #183).</summary>
+    public static bool HasMaps(string folder) => Check(folder, DataRequirements.Maps).All(c => c.Form != null);
+
+    private static List<(string Key, string Form)> Check(string folder, DataRequirements.Entry[] entries)
     {
         var found = new HashSet<string>();
         try
@@ -194,7 +199,7 @@ internal static class DataSources
 
         bool Has(string[] names) => names.Any(n => found.Contains(n.ToLowerInvariant()));
         var result = new List<(string, string)>();
-        foreach (DataRequirements.Entry e in DataRequirements.Required)
+        foreach (DataRequirements.Entry e in entries)
         {
             // As formats.DataFile.is_satisfied: the UOP form, or the MUL form
             // with its index; a MUL without its index does not count.

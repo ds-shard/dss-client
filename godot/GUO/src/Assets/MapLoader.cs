@@ -226,13 +226,15 @@ namespace GUO.Assets
 
             if (!foundOneMap)
             {
-                throw new FileNotFoundException("No maps found.");
+                // dss-client #183: a shard that names the land of its maps needs none of the
+                // install's. Any other is refused at its door (`Dss/LiveMap/NoMaps`).
+                Log.Warn("No maps found: only a shard that names the land of its own maps can be played.");
             }
 
 
             int mapblocksize = sizeof(MapBlock);
 
-            if (_filesMap[0].Length / mapblocksize == 393216 || FileManager.Version < ClientVersion.CV_4011D)
+            if (_filesMap[0]?.Length / mapblocksize == 393216 || FileManager.Version < ClientVersion.CV_4011D)
             {
                 MapsDefaultSize[0, 0] = MapsDefaultSize[1, 0] = 6144;
             }

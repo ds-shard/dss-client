@@ -65,7 +65,7 @@ internal static class SafFolder
 
         listed = false;
         var found = new List<string>();
-        foreach (DataRequirements.Entry e in DataRequirements.Required)
+        foreach (DataRequirements.Entry e in DataRequirements.Required.Concat(DataRequirements.Maps)) // dss-client #183
         {
             foreach (string name in e.Mul.Concat(e.Uop).Concat(e.Index))
             {

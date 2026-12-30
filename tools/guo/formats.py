@@ -109,7 +109,7 @@ def _facet_entries() -> list[DataFile]:
                 description=f"{name} terrain heightmap and tile ids",
                 mul=(f"map{i}.mul",),
                 uop=(f"map{i}LegacyMUL.uop", f"map{i}xLegacyMUL.uop"),
-                required=(i == 0),  # only Felucca is needed to boot
+                required=False,  # a shard may name the land of its maps (dss-client #183)
                 subsystem="world/terrain",
                 notes=(
                     f"Facet {i}. The x variant, when present, is the expanded "
@@ -123,7 +123,7 @@ def _facet_entries() -> list[DataFile]:
                 description=f"{name} static item placements",
                 mul=(f"statics{i}.mul", f"statics{i}x.mul"),
                 indexed_by=(f"staidx{i}.mul", f"staidx{i}x.mul"),
-                required=(i == 0),
+                required=False,
                 subsystem="world/statics",
                 notes="The x variant pairs with the expanded map of the same facet.",
             )
@@ -522,6 +522,12 @@ FILE_REGISTRY: tuple[DataFile, ...] = (
     ),
     *_facet_entries(),
 )
+
+
+def map_files() -> tuple[DataFile, ...]:
+    """The first map. The client starts without it, but then only a shard that names the land of
+    its own maps can be played (dss-client #183)."""
+    return tuple(f for f in FILE_REGISTRY if f.key in ("map0", "statics0"))
 
 
 def required_files() -> tuple[DataFile, ...]:
