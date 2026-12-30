@@ -29,11 +29,11 @@ def run(t):
     away = (start[0] + 3, start[1])
     uo.goto(*away).wait(timeout=15)
     before_follow = t.wait_until(lambda: find_horse(uo), 10, "lost sight of horse after stepping away")
-    d_before = dist(uo.xy, before_follow.xy)
+    d_before = dist(uo.xy, (before_follow.x, before_follow.y))
 
     # Order follow and wait for the horse to move closer.
     uo.say("all follow me")
-    t.wait_until(lambda: (h := find_horse(uo)) is not None and dist(uo.xy, h.xy) < d_before, 15,
+    t.wait_until(lambda: (h := find_horse(uo)) is not None and dist(uo.xy, (h.x, h.y)) < d_before, 15,
                  "horse never moved closer after 'all follow me'")
     t.note("horse obeyed stay/follow orders")
 

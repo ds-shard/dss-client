@@ -71,6 +71,15 @@ namespace GUO.Dss.Agent
 
         public static bool Active => Status == NavStatus.Walking;
 
+        /// <summary>
+        /// How many walks were asked for. Whoever sends `goto` and then reads the state file sees the
+        /// walk before it until the command has run, which a long frame puts off for seconds; this
+        /// tells the two apart.
+        /// </summary>
+        public static int Orders => Volatile.Read(ref _orders);
+
+        private static int _orders;
+
         /// <summary>The map the current walk goes over, or -1 before its first look around.</summary>
         private static int _map;
 
@@ -155,6 +164,8 @@ namespace GUO.Dss.Agent
                 // for the closest reachable tile, so finishing the old plan lands within reach.
                 if (Active && Math.Max(Math.Abs(targetX - TargetX), Math.Abs(targetY - TargetY)) <= SAME_TARGET_TILES)
                 {
+                    Volatile.Write(ref _orders, _orders + 1);
+
                     return;
                 }
 
@@ -181,6 +192,9 @@ namespace GUO.Dss.Agent
                 };
 
                 _thread.Start();
+
+                // Last: whoever reads the new count must find the new walk's status with it.
+                Volatile.Write(ref _orders, _orders + 1);
             }
         }
 

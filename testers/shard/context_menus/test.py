@@ -7,12 +7,9 @@ def run(t):
     t.wait_until(lambda: uo.state.get("charID"), 15, "client never reported charID")
     me = uo.state["charID"]
 
-    lines = t.wait_until(
-        lambda: (res := uo.call(f"contextmenu {me}", timeout=10.0))
-        if any("Ver meu progresso" in line for line in (res := uo.call(f"contextmenu {me}", timeout=10.0)))
-        else None,
-        20,
-        f"context menu for {me} never returned Portuguese entries",
-    )
-    t.check(any("Ver meu progresso" in line for line in lines), f"missing expected entry in {lines!r}")
+    def menu():
+        lines = uo.call(f"contextmenu {me}", timeout=10.0)
+        return lines if any("Ver meu progresso" in line for line in lines) else None
+
+    lines = t.wait_until(menu, 20, f"context menu for {me} never returned Portuguese entries")
     t.note(f"received Portuguese context menu for {me} ({len(lines)} line(s))")

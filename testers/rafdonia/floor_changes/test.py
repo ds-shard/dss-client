@@ -11,45 +11,18 @@ of the old.
 import struct
 import time
 
+from testers.rafdonia.explorer import Explorer
+
 PLAZA_MAP, FLOOR_MAP = 0, 1
 FLOOR_ROWS = 512  # blocks from north to south
-BLUE, RED = (3592, 2066), (3598, 2066)
 LANDING = (1874, 172)  # `labyrinth_landing` of tester.toml: where each cycle puts the explorer
 ARRIVAL_SPREAD = 8  # tiles around a spot that arrivals fall on
-LEG = 16  # tiles; the shard sends the land 24 tiles ahead
 WALLS = (1858, 190)  # by the chamber's west and south walls
 SEEN = 3  # blocks around the explorer whose land the shard sends
 
 
-def go_down(t, uo):
-    """Step onto the two portals in turn until one of them is open."""
-    def down():
-        for portal in (BLUE, RED):
-            if uo.map == PLAZA_MAP:
-                uo.gotoexact(portal[0], portal[1] + 2).wait(timeout=5)
-            if uo.map == PLAZA_MAP:
-                uo.gotoexact(*portal).wait(timeout=5)
-            time.sleep(0.3)
-            if uo.map == FLOOR_MAP:
-                return True
-        return False
-
-    t.wait_until(down, 45, "neither portal ever led down")
-    t.wait_until(lambda: not uo.nav.active, 2, "the walk to the portal goes on past it")
-
-
 def near(uo, spot):
     return max(abs(uo.x - spot[0]), abs(uo.y - spot[1])) <= ARRIVAL_SPREAD
-
-
-def run_to(t, uo, spot):
-    """Run to `spot` in legs short enough for the land sent ahead of the explorer."""
-    while (left := max(abs(spot[0] - uo.x), abs(spot[1] - uo.y))) > 2:
-        part = min(1, LEG / left)
-        goal = (uo.x + round((spot[0] - uo.x) * part), uo.y + round((spot[1] - uo.y) * part))
-        status = uo.goto(*goal).wait(timeout=15)
-        t.check(status == "arrived",
-                f"on the way to {spot} the run to {goal} ended {status!r} at {tuple(uo.pos)}")
 
 
 def blocks(client, middle):
@@ -83,11 +56,13 @@ def drawn(uo, x, y):
 def run(t):
     client = t.client()
     uo = client.uo
-    t.wait_until(lambda: uo.name, 10, "the state file never named the character")
-    go_down(t, uo)
+    me = Explorer(t, client)
+    x, y = me.middle
+    portals = [(x - 3, y), (x + 3, y)]
+    me.go_down(portals)
     t.check(near(uo, LANDING),
             f"the first cycle put the explorer at {tuple(uo.pos)}, not by {LANDING}")
-    run_to(t, uo, WALLS)
+    me.run_to(WALLS)
     time.sleep(2)  # the last of the land around it
     t.check(uo.map == FLOOR_MAP, "the floor closed before the explorer got there")
     before = blocks(client, WALLS)
@@ -95,9 +70,9 @@ def run(t):
 
     t.wait_until(lambda: uo.map == PLAZA_MAP, 60, "the floor never cast the explorer out")
     uo.cancel_walk()
-    go_down(t, uo)
+    me.go_down(portals)
     t.check(near(uo, LANDING), f"the second cycle put it at {tuple(uo.pos)}, not by {LANDING}")
-    run_to(t, uo, WALLS)
+    me.run_to(WALLS)
     time.sleep(2)
     after = blocks(client, WALLS)
     changed = [block for block in after if after[block] != before[block]]

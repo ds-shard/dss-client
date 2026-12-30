@@ -117,6 +117,7 @@ class TestClient:
         uo_directory: str,
         window: bool = False,
         extra_env: Optional[dict] = None,
+        create: Optional[str] = None,
     ):
         self.workdir = Path(workdir).resolve()
         self.account = account
@@ -125,6 +126,7 @@ class TestClient:
         self.uo_directory = uo_directory
         self.window = window
         self.extra_env = dict(extra_env or {})
+        self.create = create  # the name of a character to make on the creation screen
         self.process: Optional[subprocess.Popen] = None
         self._uo: Optional[Client] = None
 
@@ -231,18 +233,36 @@ class TestClient:
         """Wait until the character is in the world: the log says so and the state file agrees.
         `refused` gives the shard's reason once it has turned the login down; the client does not
         try again, so that ends the wait."""
-        deadline = time.monotonic() + timeout
+        deadline, to_make = time.monotonic() + timeout, self.create
         while time.monotonic() < deadline:
             if not self.running():
                 raise ClientError(f"{self.account}: client exited before entering the world:\n"
                                   + self.tail())
             if ENTERED in self.log_text() and self.uo.in_game and self.uo.is_live():
+                self.wait_for_land()
                 return
             reason = refused()
             if reason:
                 raise ClientError(f"{self.account}: the shard refused the login: {reason}")
+            if to_make and self.log_text():  # it reads commands once it has logged a line
+                if any("Creating" in line for line in self.uo.call(f"createcharacter {to_make}")):
+                    to_make = None
             time.sleep(0.25)
         raise ClientError(f"{self.account}: not in the world after {timeout:.0f} s:\n" + self.tail())
+
+    def wait_for_land(self, timeout: float = 10.0) -> None:
+        """Wait until the client can plan a step. A live shard sends its land just after the
+        character enters, and until then every walk ends in `nopath`. Somebody shut in on all sides
+        never can, so the end of the wait is no failure."""
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            x, y = self.uo.xy
+            for dx, dy in ((1, 0), (0, 1), (-1, 0), (0, -1)):
+                goal = (x + dx, y + dy)
+                if any(f"ending at ({goal[0]}, {goal[1]}" in line
+                       for line in self.uo.call(f"path {goal[0]} {goal[1]}")):
+                    return
+            time.sleep(0.1)
 
     def stop(self, timeout: float = 15.0) -> None:
         """Stop the client's process group: SIGTERM, then SIGKILL after `timeout`."""

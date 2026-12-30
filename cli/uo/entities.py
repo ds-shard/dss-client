@@ -291,6 +291,11 @@ class Nav(_Record):
     """
 
     @property
+    def orders(self) -> Optional[int]:
+        """How many walks the client was asked for so far, or None from a client that does not say."""
+        return self._d.get("orders")
+
+    @property
     def active(self) -> bool:
         return bool(self._d.get("active"))
 

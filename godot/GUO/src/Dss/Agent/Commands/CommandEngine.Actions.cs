@@ -363,6 +363,52 @@ namespace GUO.Dss.Agent
                 });
                 ctx.Print("Logging out and in again");
             });
+
+            Register("createcharacter", "createcharacter <name>", "Make a plain human on the creation screen, which an account with no character opens, and enter the world", ctx =>
+            {
+                string name = string.Join(' ', ctx.Args.Skip(1)).Trim();
+
+                if (name.Length == 0)
+                {
+                    ctx.Warn("usage: createcharacter <name>");
+
+                    return;
+                }
+
+                bool made = ctx.Game(w =>
+                {
+                    if (Client.Game.GetScene<LoginScene>() is not { CurrentLoginStep: LoginSteps.CharacterCreation } login)
+                    {
+                        return false;
+                    }
+
+                    // The shard settles what is left out: skills, hair and clothes.
+                    login.CreateCharacter(
+                        new PlayerMobile(w, 1)
+                        {
+                            Name = name,
+                            Race = RaceType.HUMAN,
+                            Hue = 0x83EA,
+                            Strength = 45,
+                            Dexterity = 35,
+                            Intelligence = 10
+                        },
+                        0,
+                        0
+                    );
+
+                    return true;
+                });
+
+                if (made)
+                {
+                    ctx.Print($"Creating {name}");
+                }
+                else
+                {
+                    ctx.Warn("the creation screen is not open");
+                }
+            });
         }
 
         private void RegisterInteraction()

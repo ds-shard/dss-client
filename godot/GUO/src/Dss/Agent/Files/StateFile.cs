@@ -491,6 +491,7 @@ namespace GUO.Dss.Agent
         {
             json.WriteStartObject("nav");
 
+            json.WriteNumber("orders", Navigator.Orders); // read before the status it goes with
             json.WriteBoolean("active", Navigator.Active);
             json.WriteString("status", Navigator.Status.ToString().ToLowerInvariant());
 

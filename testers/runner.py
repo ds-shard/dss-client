@@ -109,6 +109,8 @@ def run_tester(tester: Tester, workdir: Path, options: RunOptions) -> Verdict:
             kwargs = {}
             if spec.env:
                 kwargs["extra_env"] = spec.env
+            if spec.create:
+                kwargs["create"] = spec.character
             clients[spec.account] = options.client_factory(
                 workdir / "clients" / spec.account,
                 spec.account,

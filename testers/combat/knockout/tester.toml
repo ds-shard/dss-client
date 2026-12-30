@@ -33,4 +33,5 @@ str = 120
 dex = 40
 int = 20
 damage = [80, 120]
+skills = { briga = 100.0, tatica_combate = 100.0 }  # without them most of its blows miss
 '''

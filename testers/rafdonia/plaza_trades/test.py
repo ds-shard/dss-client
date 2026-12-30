@@ -49,7 +49,7 @@ def run(t):
 
     # Two corpses' stones.
     for n in (1, 2):
-        rabbit = t.wait_until(lambda: uo.nearest(named="rabbit"), 10, "no rabbit by the plaza")
+        rabbit = me.look_for("a rabbit")
         corpse = me.slay(rabbit)
         t.check(corpse, "the rabbit left no corpse")
         t.check(me.loot(corpse) == 20, "the corpse did not hold the 20 stones of its rule")

@@ -12,7 +12,7 @@ paths = [
 ]
 timeout = 120
 
-# Both start on the plaza of the island that seed 24301 grows, at (3579, 2060); the items lie on
+# Both start on the plaza of the island that seed 24301 grows, at (3793, 2012); the items lie on
 # tiles next to it.
 [[clients]]
 account = "mover"
@@ -42,11 +42,11 @@ weight = 1
 
 [[items]]
 type = "TesterDeed"
-x = 3580
-y = 2060
+x = 3794
+y = 2012
 
 [[items]]
 type = "TesterCap"
-x = 3579
-y = 2061
+x = 3793
+y = 2013
 '''

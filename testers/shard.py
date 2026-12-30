@@ -229,6 +229,16 @@ class SavedWorld:
                 out.setdefault(serial, {})[kind] = json.loads(data)
         return out
 
+    def related(self, serial: int, relation: str) -> Optional[int]:
+        """The entity `serial` is tied to by `relation` ("ContainedIn", "EquippedBy"), or None."""
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT object_key FROM relations WHERE subject_serial = ? AND relation = ?",
+                (serial, relation),
+            ).fetchone()
+        kind, _, key = row[0].partition(":") if row else ("", "", "")
+        return int(key, 16) if kind == "serial" else None
+
     def mobile(self, name: str) -> Optional[Dict[str, dict]]:
         """The components of the mobile with this name, or None."""
         for components in self.entities().values():

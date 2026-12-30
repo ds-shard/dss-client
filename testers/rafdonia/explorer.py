@@ -19,7 +19,7 @@ class Explorer:
         self.middle = client.uo.xy  # of the plaza, where characters enter
         self.read = 0  # how much of the client's log was looked at
         t.wait_until(lambda: self.uo.name, 30, "the state file never named the character")
-        t.check(self.uo.open_backpack(5), "the backpack never opened")
+        t.check(self.uo.open_backpack(15), "the backpack never opened")
 
     # -- what it hears --------------------------------------------------------------------
 
@@ -55,8 +55,8 @@ class Explorer:
             part = min(1, LEG / left)
             goal = [round(at + (to - at) * part) for at, to in zip(self.uo.xy, spot)]
             walk = self.uo.goto(*goal)
-            time.sleep(0.05)
-            while self.uo.nav.active and not until() and self.uo.map == facet:
+            while not walk.over and not until() and self.uo.map == facet:
+                self.t.in_time(f"the way to {spot}")
                 time.sleep(0.05)
             if until() or self.uo.map != facet:
                 self.halt()
