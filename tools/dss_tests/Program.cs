@@ -1031,7 +1031,7 @@ foreach (Type tests in typeof(DssTests.Ui.PanelTests).Assembly.GetTypes()
         GUO.Dss.Bim.BimProjectionTable.ExtStoneWall,
         GUO.Dss.Bim.BimJunctionKind.L,
         null);
-    Check(overlays.Count > 0 && overlays[0].SmokeAlpha > 0 && overlays[0].HeatGlowAlpha > 0,
+    Check(overlays.Exists(o => o.SmokeAlpha > 0 && o.HeatGlowAlpha > 0),
         "BimRenderPlanner emits smoke/heat atmosphere overlays for burning cells");
 
     Check(store.Apply(new GUO.Dss.Bim.BimWireMessage
@@ -1145,6 +1145,7 @@ foreach (Type tests in typeof(DssTests.Ui.PanelTests).Assembly.GetTypes()
     Check(map.RemoveNearestPin(1406, 1604, 3) && map.Pins.Count == 0, "RemoveNearestPin removes pin within radius");
 }
 
+DssTests.BimVisualTests.Run(Check);
 DssTests.SightTests.Run(Check);
 DssTests.Ui.LayoutPresetTests.Run(Check);
 

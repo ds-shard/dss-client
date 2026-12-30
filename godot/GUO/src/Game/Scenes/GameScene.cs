@@ -672,6 +672,7 @@ namespace GUO.Game.Scenes
 
             GetViewPort();
             BeginGpuFrame(); // PORT DEVIATION (GUO): --gpu-world (ADR-0007)
+            SyncBimCut(); // PORT DEVIATION (GUO): dss RFC-0065, the storey cut in server buildings
 
             var ctrlShiftHeld = Keyboard.Ctrl && Keyboard.Shift;
             var useObjectHandles = _world.NameOverHeadManager.IsToggled || ctrlShiftHeld;
@@ -863,6 +864,7 @@ namespace GUO.Game.Scenes
 
             _forcePositions = false;
             _renderLists.GroundHint = null;
+            QueueBimStructures(); // PORT DEVIATION (GUO): dss RFC-0065, server buildings, smoke and heat
             stageAt = PerfStages.Add(PerfStages.Stage.Gather, stageAt);
 
             if (_alphaChanged)
@@ -1402,9 +1404,6 @@ namespace GUO.Game.Scenes
                     _multi.CalculateDepthZ()
                 );
             }
-
-            // draw BIM-lite walls, portals and active smoke/heat overlays (RFC-0065)
-            DrawBimStructures(batcher); // PORT DEVIATION (GUO): RFC-0065 BIM-lite render pass
 
             Dss.Sight.FieldOfView.Draw(batcher, _world, _offset.X, _offset.Y, MAX_LAYER_DEPTH - 2); // dss RFC-0066
 

@@ -408,6 +408,17 @@ keeps the walls one sees light up to their top. Whoever goes out of sight stays 
 they were last seen and then fades; no key acts on them meanwhile. A ghost sees everything. The
 darkness does not know yet of walls that stand as live structures.
 
+## Buildings that stand live
+
+Some buildings are not on the map: the shard keeps them standing, wall by wall, and tells the client
+of them (dss RFC-0065). The client draws their walls, doors, windows and stairs among everything
+else, so who stands in front of a wall covers it (`Dss/Bim/`). Inside one, the storeys over your
+character are cut away with whoever is up there, and going upstairs brings them back. A room on fire
+has a glowing floor and smoke as thick as the shard says, which clears about three seconds after the shard
+stops telling of it. A wall with nothing left comes down to a low ruin, and a hole in it opens as wide as
+people can walk through. A shard without live buildings (`bim_structures` in the capabilities) shows
+none of this.
+
 ## The keyboard
 
 The chat line is shut until you press Y or Enter, so every letter does something: WASD walks (Shift

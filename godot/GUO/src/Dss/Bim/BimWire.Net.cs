@@ -26,7 +26,7 @@ namespace GUO.Dss.Bim
                 return;
             }
 
-            BimStructureStore.Shared.Apply(message);
+            BimStructureStore.Shared.Apply(message, Time.Ticks);
         }
     }
 }

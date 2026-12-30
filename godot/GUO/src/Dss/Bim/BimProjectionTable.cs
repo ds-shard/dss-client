@@ -82,6 +82,14 @@ namespace GUO.Dss.Bim
             return horizontal ? (ushort) 0x06A5 : (ushort) 0x06A7;
         }
 
+        /// <summary>
+        /// UO art graphic for a tile of a wall that has come down, whatever it was of: one of the four
+        /// low ruined walls that dss itself builds ruins of (<c>RUINS</c> in its palette), so that a
+        /// row of them does not repeat. They stand in the way, as what is left of the wall does.
+        /// </summary>
+        public static ushort ResolveFallenGraphic(int tileX, int tileY) =>
+            (ushort) (0x0277 + ((tileX + tileY) & 3));
+
         /// <summary>Fallback UO art graphic for vertical stair links (<c>StairsSync</c>).</summary>
         public static ushort ResolveStairGraphic(bool ascending) =>
             ascending ? (ushort) 0x0721 : (ushort) 0x0722;

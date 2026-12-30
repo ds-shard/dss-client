@@ -4,8 +4,6 @@
 using System.Collections.Generic;
 using GUO.Dss.Bim;
 using GUO.Dss.Map;
-using GUO.Compat;
-using GUO.Renderer;
 
 namespace GUO.Game.Scenes;
 
@@ -13,6 +11,8 @@ internal partial class GameScene
 {
     private readonly List<BimDrawCommand> _bimDrawCommands = new();
     private readonly List<BimAtmosphereOverlay> _bimAtmosphereOverlays = new();
+    private readonly List<BimPiece> _bimPieces = new();
+    private int _bimCutRevision;
     private Godot.CanvasLayer _dssMapLayer;
     private DssMapControl _dssMapControl;
 
@@ -74,89 +74,92 @@ internal partial class GameScene
         _dssMapControl = null;
     }
 
-    private void DrawBimStructures(UltimaBatcher2D batcher)
+    /// <summary>
+    /// Before the walk: when the player goes to another storey of a server building, what the last
+    /// frames kept of the walk no longer holds, as when the roofs over them change.
+    /// </summary>
+    private void SyncBimCut()
+    {
+        int revision = BimStructureStore.Shared.CutRevision(
+            (byte) _world.MapIndex, _world.Player.X, _world.Player.Y, _world.Player.Z);
+        if (revision != _bimCutRevision)
+        {
+            _bimCutRevision = revision;
+            _world.RoofPeeling.CutElsewhere();
+        }
+    }
+
+    /// <summary>
+    /// After the walk: the walls, portals and stairs of the server's buildings and the smoke and heat in
+    /// them join the world's own list, which draws each at its depth among everything else.
+    /// </summary>
+    private void QueueBimStructures()
     {
         BimStructureStore store = BimStructureStore.Shared;
-        if (store.Count == 0 || !_world.InGame || _world.Player == null)
+        if (store.Count == 0)
         {
             return;
         }
 
+        store.ClearStaleAir(Time.Ticks);
         int px = _world.Player.X;
         int py = _world.Player.Y;
-        int pz = _world.Player.Z;
         BimRenderPlanner.BuildFrame(
             store,
             (byte) _world.MapIndex,
             px,
             py,
-            pz,
+            _world.Player.Z,
             px - 36,
             py - 36,
             px + 36,
             py + 36,
             _bimDrawCommands,
-            _bimAtmosphereOverlays);
+            _bimAtmosphereOverlays,
+            Time.Ticks);
 
-        for (int i = 0; i < _bimDrawCommands.Count; i++)
+        int used = 0;
+        foreach (BimAtmosphereOverlay air in _bimAtmosphereOverlays)
         {
-            BimDrawCommand cmd = _bimDrawCommands[i];
-            Godot.Texture2D texture = null;
-            Rectangle uv = default;
-            if (!cmd.IsPortal && !cmd.IsStair
-                && BimProjectionTable.TryGetSpriteOverride(cmd.AssemblyId, cmd.Junction, out string assetPath)
-                && Godot.ResourceLoader.Exists(assetPath))
+            if (air.HeatGlowAlpha > 0)
             {
-                texture = Godot.ResourceLoader.Load<Godot.Texture2D>(assetPath);
-                if (texture != null)
-                {
-                    uv = new Rectangle(0, 0, texture.GetWidth(), texture.GetHeight());
-                }
-            }
-
-            if (texture == null)
-            {
-                ref readonly var artInfo = ref Client.Game.UO.Arts.GetArt(cmd.Graphic);
-                if (artInfo.Texture == null)
-                {
-                    continue;
-                }
-                texture = artInfo.Texture;
-                uv = artInfo.UV;
-            }
-
-            int sx = (cmd.TileX - cmd.TileY) * 22 - _offset.X;
-            int sy = (cmd.TileX + cmd.TileY) * 22 - (cmd.TileZ << 2) - _offset.Y;
-            Vector2 pos = new Vector2(sx - (uv.Width >> 1), sy - uv.Height + 22);
-            Vector3 hue = ShaderHueTranslator.GetHueVector(cmd.Hue);
-            batcher.Draw(texture, pos, uv, hue, cmd.DepthZ);
-        }
-
-        if (_bimAtmosphereOverlays.Count > 0)
-        {
-            var whiteTex = SolidColorTextureCache.GetTexture(Color.White);
-            for (int i = 0; i < _bimAtmosphereOverlays.Count; i++)
-            {
-                BimAtmosphereOverlay ov = _bimAtmosphereOverlays[i];
-                int sx = (ov.TileX - ov.TileY) * 22 - _offset.X;
-                int sy = (ov.TileX + ov.TileY) * 22 - (ov.TileZ << 2) - _offset.Y;
-                var rect = new Rectangle(sx - 22, sy - 22, 44, 44);
-                float atmoDepth = BimRenderPlanner.CalculateTileDepthZ(ov.TileX, ov.TileY, ov.TileZ + 12);
-
-                if (ov.SmokeAlpha > 0)
-                {
-                    float alpha = (ov.SmokeAlpha / 255f) * 0.55f;
-                    Vector3 smokeHue = ShaderHueTranslator.GetHueVector(0x038A, false, alpha);
-                    batcher.Draw(whiteTex, rect, smokeHue, atmoDepth);
-                }
-
-                if (ov.HeatGlowAlpha > 0)
-                {
-                    float alpha = (ov.HeatGlowAlpha / 255f) * 0.45f;
-                    Vector3 heatHue = ShaderHueTranslator.GetHueVector(0x002B, false, alpha);
-                    batcher.Draw(whiteTex, rect, heatHue, atmoDepth);
-                }
+                BimPiece heat = NextBimPiece(ref used);
+                heat.BecomeHeat(air);
+                QueueBimPiece(heat, isTransparent: true);
             }
         }
+        foreach (BimDrawCommand cmd in _bimDrawCommands)
+        {
+            BimPiece piece = NextBimPiece(ref used);
+            if (piece.Become(cmd))
+            {
+                QueueBimPiece(piece, isTransparent: false);
+            }
+        }
+        foreach (BimAtmosphereOverlay air in _bimAtmosphereOverlays)
+        {
+            if (air.SmokeAlpha > 0)
+            {
+                BimPiece smoke = NextBimPiece(ref used);
+                smoke.BecomeSmoke(air);
+                QueueBimPiece(smoke, isTransparent: true);
+            }
+        }
+    }
+
+    // The pieces are kept from frame to frame, and each stands somewhere else in the next one.
+    private BimPiece NextBimPiece(ref int used)
+    {
+        if (used == _bimPieces.Count)
+        {
+            _bimPieces.Add(new BimPiece(_world));
+        }
+        return _bimPieces[used++];
+    }
+
+    private void QueueBimPiece(BimPiece piece, bool isTransparent)
+    {
+        piece.UpdateRealScreenPosition(_offset.X, _offset.Y);
+        _renderLists.Add(piece, isTransparent);
     }
 }

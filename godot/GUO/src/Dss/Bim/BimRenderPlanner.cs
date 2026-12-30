@@ -117,7 +117,8 @@ namespace GUO.Dss.Bim
             int maxTileX,
             int maxTileY,
             List<BimDrawCommand> drawCommands,
-            List<BimAtmosphereOverlay> atmosphereOverlays)
+            List<BimAtmosphereOverlay> atmosphereOverlays,
+            long nowMs = 0)
         {
             drawCommands.Clear();
             atmosphereOverlays.Clear();
@@ -140,6 +141,8 @@ namespace GUO.Dss.Bim
                 {
                     continue;
                 }
+
+                int firstCommand = drawCommands.Count;
 
                 // Build per-level floor Z lookup from cells.
                 var levelZ = new Dictionary<short, int>();
@@ -195,6 +198,13 @@ namespace GUO.Dss.Bim
                     portalsByWall.TryGetValue(wall.Serial, out List<BimPortal> wallPortals);
                     var courseZs = new List<int>(4);
                     CollectWallCourseZs(tileZ, wall.HeightMm, courseZs);
+                    bool fallen = wall.MaxHp > 0 && wall.Hp == 0;
+                    if (fallen)
+                    {
+                        // A wall with nothing left has come down to a low ruin, with the hole in it
+                        // clear: the server still lets nobody through the rest.
+                        courseZs.RemoveRange(1, courseZs.Count - 1);
+                    }
 
                     if (horizontal)
                     {
@@ -211,7 +221,7 @@ namespace GUO.Dss.Bim
                             EmitWallOrPortalTile(
                                 structure.Serial, tx, ty, tileZ, courseZs, offsetQ,
                                 isCorner: i == 0, horizontal: true,
-                                visual, wallHue, wallPortals, drawCommands);
+                                visual, wallHue, fallen, wallPortals, drawCommands);
                         }
                     }
                     else
@@ -229,7 +239,7 @@ namespace GUO.Dss.Bim
                             EmitWallOrPortalTile(
                                 structure.Serial, tx, ty, tileZ, courseZs, offsetQ,
                                 isCorner: i == 0, horizontal: false,
-                                visual, wallHue, wallPortals, drawCommands);
+                                visual, wallHue, fallen, wallPortals, drawCommands);
                         }
                     }
                 }
@@ -262,8 +272,19 @@ namespace GUO.Dss.Bim
                 }
 
                 // 2. Project active cell smoke/heat overlays.
-                if (structure.Atmospheres.Count > 0)
+                float airLeft = BimStructureStore.AirLeft(structure, nowMs);
+                if (structure.Atmospheres.Count > 0 && airLeft > 0f)
                 {
+                    // Where a wall stands no smoke hangs: it would show in front of the wall's top.
+                    var walled = new HashSet<(int X, int Y, int Z)>();
+                    for (int i = firstCommand; i < drawCommands.Count; i++)
+                    {
+                        BimDrawCommand cmd = drawCommands[i];
+                        if (cmd.AssemblyId != 0)
+                        {
+                            walled.Add((cmd.TileX, cmd.TileY, cmd.TileZ));
+                        }
+                    }
                     foreach (BimCell cell in structure.Cells)
                     {
                         if (BimStructureStore.IsWallCutAtLevel(structure.Serial, cell.Level, activeStructure, activeLevel))
@@ -279,6 +300,8 @@ namespace GUO.Dss.Bim
                         long heatDelta = (long) atmo.HeatMilliC - 35_000;
                         long heatScaled = heatDelta <= 0 ? 0 : heatDelta * 255 / 215_000;
                         byte heatAlpha = (byte) (heatScaled > 255 ? 255 : heatScaled);
+                        smokeAlpha = (byte) (smokeAlpha * airLeft);
+                        heatAlpha = (byte) (heatAlpha * airLeft);
                         if (smokeAlpha == 0 && heatAlpha == 0)
                         {
                             continue;
@@ -294,7 +317,8 @@ namespace GUO.Dss.Bim
                             for (int tx = cx0; tx <= cx1; tx++)
                             {
                                 atmosphereOverlays.Add(new BimAtmosphereOverlay(
-                                    structure.Serial, tx, ty, tileZ, smokeAlpha, heatAlpha));
+                                    structure.Serial, tx, ty, tileZ,
+                                    walled.Contains((tx, ty, tileZ)) ? (byte) 0 : smokeAlpha, heatAlpha));
                             }
                         }
                     }
@@ -325,11 +349,18 @@ namespace GUO.Dss.Bim
             bool horizontal,
             BimAssemblyVisual visual,
             ushort wallHue,
+            bool fallen,
             List<BimPortal> wallPortals,
             List<BimDrawCommand> drawCommands)
         {
             BimJunctionKind junction = isCorner ? BimJunctionKind.L : BimJunctionKind.I;
             ushort wallGraphic = isCorner ? visual.CornerGraphic : visual.StraightGraphic;
+            ushort wallAssembly = visual.AssemblyId;
+            if (fallen)
+            {
+                // The ruin is no piece of the assembly: it takes neither its sprites nor the damaged hue.
+                (wallGraphic, wallHue, wallAssembly) = (BimProjectionTable.ResolveFallenGraphic(tx, ty), 0, 0);
+            }
 
             if (wallPortals != null)
             {
@@ -338,7 +369,9 @@ namespace GUO.Dss.Bim
                     BimPortal portal = wallPortals[p];
                     int pStart = portal.OffsetQ;
                     int pEnd = portal.OffsetQ + Math.Max(BimStructureStore.TileQ, (int) portal.WidthQ);
-                    if (offsetQ >= pStart && offsetQ < pEnd)
+                    // The server asks what is at the middle of a tile, and a breach starts anywhere.
+                    int middleQ = offsetQ + BimStructureStore.TileQ / 2;
+                    if (middleQ >= pStart && middleQ < pEnd)
                     {
                         ushort portalGraphic = BimProjectionTable.ResolvePortalGraphic(portal.Kind, portal.State, horizontal);
                         if (portalGraphic != 0)
@@ -366,7 +399,7 @@ namespace GUO.Dss.Bim
             {
                 drawCommands.Add(new BimDrawCommand(
                     structureSerial, tx, ty, courseZs[c], wallGraphic, wallHue,
-                    visual.AssemblyId, junction, isPortal: false, isStair: false));
+                    wallAssembly, junction, isPortal: false, isStair: false));
             }
         }
     }
