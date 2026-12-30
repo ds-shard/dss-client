@@ -239,6 +239,7 @@ static class ModTests
                     "Dss.Capabilities.CapabilityHandshake.Subcommand" => WireCommand("Dss/Capabilities/CapabilityHandshake.cs"),
                     "Dss.Body.BodyScale.Subcommand" => WireCommand("Dss/Body/BodyScale.cs"),
                     "Dss.Miasma.MiasmaFilter.Subcommand" => WireCommand("Dss/Miasma/MiasmaFilter.cs"),
+                    "Dss.LiveMap.OwnBase.Subcommand" => WireCommand("Dss/LiveMap/OwnBase.cs"),
                     "Dss.Sight.FieldOfView.Subcommand" => WireCommand("Dss/Sight/FieldOfView.cs"),
                     "Dss.Skills.SkillWire.Subcommand" => WireCommand("Dss/Skills/SkillWire.cs"),
                     "Dss.ShardUi.UiWire.UpdateSubcommand" => WireCommand("Dss/ShardUi/UiWire.cs", "UpdateSubcommand"),
