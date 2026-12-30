@@ -64,6 +64,14 @@ class StandInTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             make(self.folder)
 
+    def test_an_install_can_have_no_maps(self):
+        with tempfile.TemporaryDirectory() as temp:
+            names = {path.name for path in make(Path(temp) / "data", maps=False).iterdir()}
+        whole = {path.name for path in self.folder.iterdir()}
+        self.assertEqual({name.rstrip("012.mul") for name in whole - names},
+                         {"map", "staidx", "statics"})
+        self.assertEqual(command.main(["--no-maps", "walk"]), 2)
+
     def test_the_runner_takes_one_source_of_client_data(self):
         self.assertEqual(command.main(["--stand-in", "--uo-directory", "/x", "walk"]), 2)
 

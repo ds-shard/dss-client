@@ -21,6 +21,11 @@ internal static class DataRequirements
         new("fonts", new[] { "fonts.mul" }, System.Array.Empty<string>(), System.Array.Empty<string>()),
         new("cliloc", new[] { "cliloc.enu" }, System.Array.Empty<string>(), System.Array.Empty<string>()),
         new("skills", new[] { "skills.mul" }, System.Array.Empty<string>(), new[] { "skills.idx" }),
+    };
+
+    /// <summary>The first map: without it only a shard that names the land of its own maps can be played.</summary>
+    internal static readonly Entry[] Maps =
+    {
         new("map0", new[] { "map0.mul" }, new[] { "map0LegacyMUL.uop", "map0xLegacyMUL.uop" }, System.Array.Empty<string>()),
         new("statics0", new[] { "statics0.mul", "statics0x.mul" }, System.Array.Empty<string>(), new[] { "staidx0.mul", "staidx0x.mul" }),
     };

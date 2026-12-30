@@ -115,8 +115,9 @@ identically.
 
 ### Facet coverage
 
-Facets 0–5 are Felucca, Trammel, Ilshenar, Malas, Tokuno and TerMur. Only
-facet 0 is required to boot. Each facet contributes up to five entries:
+Facets 0–5 are Felucca, Trammel, Ilshenar, Malas, Tokuno and TerMur. None
+is required to boot: a shard may name the land of its own maps (dss-client
+#183). On any other shard the client needs facet 0, and leaves without it. Each facet contributes up to five entries:
 terrain (`mapN`), statics (`staticsN`), their two patch layers (`mapdifN`,
 `stadifN`) and facet metadata (`facetNN`).
 

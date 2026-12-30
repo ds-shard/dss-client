@@ -950,6 +950,11 @@ namespace GUO.Network
 
         private static void EnterWorld(World world, ref StackDataReader p)
         {
+            if (Dss.LiveMap.NoMaps.Refuse(world)) // dss-client #183
+            {
+                return;
+            }
+
             uint serial = p.ReadUInt32BE();
 
             world.CreatePlayer(serial);

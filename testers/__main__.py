@@ -31,6 +31,8 @@ def main(argv=None) -> int:
     ap.add_argument("--stand-in", action="store_true",
                     help="play on client data made for this run, with nothing of EA's "
                     "(testers/stand_in.py), in place of an install of the game")
+    ap.add_argument("--no-maps", action="store_true",
+                    help="with --stand-in: an install with no map files (#183)")
     ap.add_argument("--flat", action="store_true",
                     help="run the shard on a flat world instead of the client data's terrain")
     ap.add_argument("--dir", type=Path, help="where the runs go (default: a new temporary dir)")
@@ -51,6 +53,9 @@ def main(argv=None) -> int:
         print("error: --stand-in makes the client data, so --uo-directory has no use",
               file=sys.stderr)
         return 2
+    if args.no_maps and not args.stand_in:
+        print("error: --no-maps goes with --stand-in", file=sys.stderr)
+        return 2
     if not testers:
         print("no tester selected", file=sys.stderr)
         return 2
@@ -70,7 +75,7 @@ def main(argv=None) -> int:
     base = base / time.strftime("%Y%m%d-%H%M%S")
     print(f"runs in {base}", flush=True)
     if args.stand_in:
-        args.uo_directory = str(make(base / "stand-in").resolve())
+        args.uo_directory = str(make(base / "stand-in", maps=not args.no_maps).resolve())
     options = RunOptions(
         server=server,
         uo_directory=args.uo_directory,

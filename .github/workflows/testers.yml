@@ -102,6 +102,14 @@ jobs:
             --dir "$GITHUB_WORKSPACE/tester-runs" \
             "${selected[@]}"
 
+      - name: The same way in on an install with no map files (#183)
+        working-directory: client
+        run: |
+          python3 -m testers --stand-in --no-maps --no-build \
+            --server "$GITHUB_WORKSPACE/dss/target/debug/uo-server" \
+            --dir "$GITHUB_WORKSPACE/tester-runs" \
+            portal_loop
+
       - name: Upload tester run artifacts on failure
         if: failure()
         uses: actions/upload-artifact@v4

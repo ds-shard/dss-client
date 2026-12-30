@@ -17,7 +17,8 @@ Without an install of the game, pass `--stand-in`: the runner makes client data 
 files say (in the way or not, how high, worn where), the art is plain boxes, and the stock maps are
 open sea with a boulder in every block. Every tester below passes on it. It shows that shard and
 client agree, not how the game looks: with `--window` the client's windows are plain plates and
-its letters are blank.
+its letters are blank. With `--no-maps` as well, that install has no map files, as a player's may on a
+shard that names the land of its maps (#183).
 
 ## Running testers
 

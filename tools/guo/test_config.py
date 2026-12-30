@@ -11,7 +11,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from guo.config import find_repo_root, launcher_settings, load_config, parse_config_bat, parse_config_sh
 from guo import datasources
-from guo.formats import required_files
+from guo.formats import map_files, required_files
 
 
 class ConfigTests(unittest.TestCase):
@@ -357,6 +357,12 @@ class DataSourceTests(unittest.TestCase):
         self.assertFalse(datasources.validate_install(None).ok)
         self.assertFalse(datasources.validate_install(Path("")).ok)
 
+    def test_an_install_without_maps_is_valid(self):
+        """A shard may name the land of its maps (dss-client #183)."""
+        folder = make_install(self.dir / "nomaps")
+        self.assertFalse(any(f.is_satisfied(folder) for f in map_files()))
+        self.assertTrue(datasources.validate_install(folder).ok)
+
     def test_a_mul_without_its_index_is_not_valid(self):
         entry = next(f for f in required_files() if f.indexed_by and not f.uop)
         folder = make_install(self.dir / "noindex")
@@ -453,7 +459,7 @@ class DataSourceTests(unittest.TestCase):
         spec.loader.exec_module(run)
         have = (repo / run.GENERATED).read_text(encoding="utf-8").replace("\r\n", "\n")
         self.assertEqual(have, run.generated_cs(), "run: python tools/datasources/run.py gen-cs")
-        for f in required_files():
+        for f in required_files() + map_files():
             self.assertIn(f'new("{f.key}", ', have)
 
     def test_config_uses_the_same_order(self):

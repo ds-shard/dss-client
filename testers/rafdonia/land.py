@@ -31,6 +31,8 @@ def way(uo, x, y):
 
 def statics(folder, facet, bx, by):
     """The statics of a block of a floor's map in `folder`, as (x, y, graphic)."""
+    if not (folder / f"staidx{facet}.mul").exists():
+        return set()  # an install with no maps
     with open(folder / f"staidx{facet}.mul", "rb") as index:
         index.seek((bx * FLOOR_ROWS[facet] + by) * 12)
         at, size = struct.unpack("<II", index.read(8))
