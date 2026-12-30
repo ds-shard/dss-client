@@ -106,7 +106,50 @@ jobs:
             exit 1
           fi
 
+      - name: Web export tool is present
+        run: test -f tools/web/run.py && test -f tools/web/export_presets.template.cfg
+
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+      adapters: ${{ steps.filter.outputs.adapters }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Classify changed paths
+        id: filter
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            echo "adapters=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            range="${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}"
+          elif [ "${{ github.event.before }}" = "0000000000000000000000000000000000000000" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            echo "adapters=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          else
+            range="${{ github.event.before }}...${{ github.sha }}"
+          fi
+          changed=$(git diff --name-only "$range" || true)
+          if printf '%s\n' "$changed" | grep -vqE '^(docs/.*|.*\.md)$' || printf '%s\n' "$changed" | grep -q '^docs/port_status\.md$'; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          fi
+          if printf '%s\n' "$changed" | grep -qE '^(tools/server_adapters/|\.github/workflows/ci\.yml$)'; then
+            echo "adapters=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "adapters=false" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
+    needs: [changes]
+    if: needs.changes.outputs.code == 'true'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
@@ -149,13 +192,13 @@ jobs:
           dotnet-version: |
             8.0.x
             10.0.x
-      # NuGet packages per job, keyed on every project file (sources/ is upstream's).
+      # Shared NuGet cache per OS, keyed on every project file (sources/ is upstream's).
       - name: Cache NuGet
         uses: actions/cache@v6
         with:
           path: ~/.nuget/packages
-          key: nuget-${{ runner.os }}-${{ github.workflow }}-${{ github.job }}-${{ strategy.job-index }}-${{ hashFiles('**/*.csproj', '**/*.props', '**/*.targets', '!sources/**') }}
-          restore-keys: nuget-${{ runner.os }}-${{ github.workflow }}-${{ github.job }}-${{ strategy.job-index }}-
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/*.props', '**/*.targets', '!sources/**') }}
+          restore-keys: nuget-${{ runner.os }}-
 
       - uses: actions/setup-python@v7
         with:
@@ -181,51 +224,6 @@ jobs:
       - name: Port drift is marked
         run: python tools/port_drift/run.py --strict
 
-      # The Asset Store end to end: publish, serve, install with the C#
-      # installer, verify hashes, update and uninstall (ADR-0019).
-      # test_corpus.py runs the Python publisher and the C# installer over the
-      # same folder of malformed packs; they must agree (S6). It is a script,
-      # not a pytest module. smoke.py makes the headless C# build that the
-      # pooled step's test_content.py and test_shard_content.py use, so it
-      # runs first. test_store.py runs the web page's JavaScript under Node.
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '22'
-
-      - name: Asset Store corpus and smoke
-        run: |
-          python tools/asset_store/test_corpus.py
-          python tools/asset_store/smoke.py
-
-      # Every pytest module under tools/ in one pooled run (pytest.ini,
-      # conftest.py; launchers/dev/pytest_all runs the same). This covers the
-      # Asset Store, uopack, uodata_write, scenario_run, MapGen, muo_shard,
-      # modernuo, privacy_scan, editor_objects_proof, server_manager,
-      # git_hooks and evidence_archive suites, among the rest. No client data.
-      # One worker per core, one test file per worker at a time (loadfile): files
-      # keep their own fixtures and order; measured 400 s serial, 160 s on four.
-      - name: Python tests, pooled
-        run: |
-          python -m pip install --quiet pytest pytest-xdist jsonschema pillow pefile numpy scipy cryptography
-          python -m pytest -q -n auto --dist loadfile
-
-      # Every committed scenario against the JSON Schemas (section 34).
-      - name: Scenarios validate
-        run: python tools/scenario_run/run.py validate
-
-      # The engine-free C# test programs: each exits non-zero on a failure.
-      # network_tests (SF9) joins the step when its folder is on the branch.
-      - name: C# test programs
-        shell: bash
-        run: |
-          dotnet run --project tools/atomic_write_tests/AtomicWriteTests.csproj -c Release --nologo
-          dotnet run --project tools/server_manager/tests/ServerManager.Tests.csproj -c Release --nologo
-          if [ -f tools/network_tests/NetworkTests.csproj ]; then
-            dotnet run --project tools/network_tests/NetworkTests.csproj -c Release --nologo
-          else
-            echo "::notice::tools/network_tests is not on this branch yet"
-          fi
-
       # docs/port_status.md is generated. If it differs from a fresh audit
       # (ignoring its timestamp), someone ported without re-measuring.
       - name: Port audit is current
@@ -238,7 +236,72 @@ jobs:
             exit 1
           fi
 
+  python-tests:
+    needs: [changes]
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Cache NuGet
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/*.props', '**/*.targets', '!sources/**') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      # The Asset Store end to end: publish, serve, install with the C#
+      # installer, verify hashes, update and uninstall (ADR-0019).
+      # test_corpus.py runs the Python publisher and the C# installer over the
+      # same folder of malformed packs; they must agree (S6). smoke.py makes the
+      # headless C# build that the pooled step's test_content.py and
+      # test_shard_content.py use, so it runs first. test_store.py runs the web
+      # page's JavaScript under Node.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Asset Store corpus and smoke
+        run: |
+          python3 tools/asset_store/test_corpus.py
+          python3 tools/asset_store/smoke.py
+
+      # Every pytest module under tools/ in one pooled run (pytest.ini,
+      # conftest.py; launchers/dev/pytest_all runs the same) on Linux, in
+      # parallel with the Windows client build.
+      - name: Python tests, pooled
+        run: |
+          python3 -m pip install --quiet pytest pytest-xdist jsonschema pillow pefile numpy scipy cryptography
+          python3 -m pytest -q -n auto --dist loadfile
+
+      # Every committed scenario against the JSON Schemas (section 34).
+      - name: Scenarios validate
+        run: python3 tools/scenario_run/run.py validate
+
+      # The engine-free C# test programs: each exits non-zero on a failure.
+      - name: C# test programs
+        run: |
+          dotnet run --project tools/atomic_write_tests/AtomicWriteTests.csproj -c Release --nologo
+          dotnet run --project tools/server_manager/tests/ServerManager.Tests.csproj -c Release --nologo
+          if [ -f tools/network_tests/NetworkTests.csproj ]; then
+            dotnet run --project tools/network_tests/NetworkTests.csproj -c Release --nologo
+          else
+            echo "::notice::tools/network_tests is not on this branch yet"
+          fi
+
   server-adapters:
+    needs: [changes]
+    if: needs.changes.outputs.adapters == 'true'
     runs-on: windows-latest
     strategy:
       matrix:
@@ -252,8 +315,8 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.nuget/packages
-          key: nuget-${{ runner.os }}-${{ github.workflow }}-${{ github.job }}-${{ strategy.job-index }}-${{ hashFiles('**/*.csproj', '**/*.props', '**/*.targets', '!sources/**') }}
-          restore-keys: nuget-${{ runner.os }}-${{ github.workflow }}-${{ github.job }}-${{ strategy.job-index }}-
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/*.props', '**/*.targets', '!sources/**') }}
+          restore-keys: nuget-${{ runner.os }}-
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
