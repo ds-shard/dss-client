@@ -33,12 +33,13 @@ namespace GUO.Dss.Ui
             ["loja"] = ShopWindow.Sample,
             ["troca"] = TradeWindow.Sample,
             ["busca"] = PaletteWindow.Sample,
+            ["compacta-menu"] = GamePanel.TightWithMenu,
             ["barra"] = HotbarView.Sample,
             ["foco"] = Focus.VerbMenu.Sample,
             ["quebrada"] = Broken.Open,
         };
 
-        private const string Loose = "solta", Least = "menor", Drill = "janelas";
+        private const string Loose = "solta", Least = "menor", Small = "compacta", Drill = "janelas";
 
         private readonly string _to;
 
@@ -64,7 +65,7 @@ namespace GUO.Dss.Ui
             string Said(string flag, string otherwise) => args.LastOrDefault(arg => arg.StartsWith(flag, StringComparison.Ordinal))?[flag.Length..] ?? otherwise;
             IEnumerable<string> every = PanelMap.All.Select(entry => PanelMap.Slug(entry.Id)).Concat(Others.Keys)
                 .Append(Drill)
-                .Concat(PanelMap.All.SelectMany(entry => new[] { $"{Loose}-{PanelMap.Slug(entry.Id)}", $"{Least}-{PanelMap.Slug(entry.Id)}" }));
+                .Concat(PanelMap.All.SelectMany(entry => new[] { $"{Loose}-{PanelMap.Slug(entry.Id)}", $"{Least}-{PanelMap.Slug(entry.Id)}", $"{Small}-{PanelMap.Slug(entry.Id)}" }));
             string[] names = Said("--dss-pages=", "") is { Length: > 0 } some ? some.Split(',') : every.ToArray();
             float[] scales = Said("--dss-scales=", "1,2").Split(',').Select(s => float.Parse(s, CultureInfo.InvariantCulture)).ToArray();
             // The screen that goes with each scale.
@@ -112,6 +113,14 @@ namespace GUO.Dss.Ui
             if (own.Length == 2 && own[0] is Loose or Least && PanelMap.Named(own[1]) is PageId single)
             {
                 pane = GamePanel.Alone(single, least: own[0] == Least);
+            }
+            // The panel in its compact form.
+            else if (own.Length == 2 && own[0] == Small && PanelMap.Named(own[1]) is PageId tight)
+            {
+                GamePanel.Tight(true);
+                GamePanel.Open(tight);
+                GamePanel.Tight(false);
+                pane = ShardPane.Open.First();
             }
             else if (PanelMap.Named(name) is PageId id)
             {

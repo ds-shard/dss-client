@@ -27,7 +27,7 @@ namespace GUO.Dss.Ui
     /// </remarks>
     internal sealed partial class GamePanel : ShardPane
     {
-        private const int Wide = PanelSizeModel.FullWide, High = PanelSizeModel.FullHigh, RailWidth = 124, SignWide = 32, Margin = 16, Apart = 6;
+        private const int Wide = PanelSizeModel.FullWide, High = PanelSizeModel.FullHigh, RailWidth = 124, SignWide = 32, MenuWide = 68, Margin = 16, Apart = 6;
 
         /// <summary>How often a page reads the world, in seconds: the client tells nobody when something changes in it.</summary>
         private const double ReadEvery = 0.25;
@@ -68,7 +68,8 @@ namespace GUO.Dss.Ui
         private PanelPage _page;
         private Label _name;
         private Button _close, _minimize, _compactBtn, _railHide, _railShow, _out;
-        private Control _card;
+        private Control _card, _gap;
+        private HBoxContainer _foot;
         private Grip _grip;
         private bool _railHidden, _compact;
         private Vector2I _panelSize;
@@ -186,18 +187,39 @@ namespace GUO.Dss.Ui
             "aba" => pane.Where(pane._rail.First(tab => tab.Id != id && tab.Id == PageId.Map)),
             "nome" => pane.Where(pane._name),
             "canto" => pane.Where(pane._grip),
+            "menu" => pane.Where(pane._railShow.IsVisibleInTree() ? pane._railShow : pane._railHide),
+            "pagina" => pane.Where(pane._sheet),
             "voltar" => pane.Where(pane._out),
             _ => pane.Bounds,
         };
+
+        /// <summary>Where the name of a page is in the menu, in device pixels, or null while the menu is away.</summary>
+        internal static Rect2? TabOf(PageId id) => Current is { RailStands: true } panel ? panel.Where(panel._rail.First(tab => tab.Id == id)) : null;
 
         /// <summary>A page in a window of its own, for <c>tools/dss_ui</c>.</summary>
         internal static ShardPane Alone(PageId id, bool least)
         {
             Sized(id, least);
             Detach(id);
-            Remembered.Set(Kept(id, "solta"), "");
+            Unset(id);
             return With(id);
         }
+
+        /// <summary>Whether the panel opens in its compact form, for <c>tools/dss_ui</c>.</summary>
+        internal static void Tight(bool compact) => Remembered.Set(CompactKept, compact ? 1 : 0);
+
+        /// <summary>The compact panel with its menu unfolded, for <c>tools/dss_ui</c>.</summary>
+        internal static ShardPane TightWithMenu()
+        {
+            Tight(true);
+            Open(PageId.Party);
+            Tight(false);
+            Current.Menu(true);
+            return Current;
+        }
+
+        /// <summary>Forgets whether a page was taken out of the panel, for <c>tools/dss_ui</c>.</summary>
+        internal static void Unset(PageId id) => Remembered.Set(Kept(id, "solta"), "");
 
         internal static void Sized(PageId id, bool least)
         {
@@ -431,8 +453,7 @@ namespace GUO.Dss.Ui
 
         protected override IEnumerable<Control> Controls => _page.Controls
             .Where(control => control != null)
-            .Concat(_own != null || _compact || _railHidden ? Enumerable.Empty<Control>() : _rail.Cast<Control>())
-            .Concat(_own != null || _compact ? Enumerable.Empty<Control>() : new Control[] { _railHidden ? _railShow : _railHide })
+            .Concat(RailStands ? _rail.Append<Control>(_railHide) : new[] { _railShow })
             .Append(_out)
             .Concat(_own != null ? new Control[] { _grip } : new Control[] { _compactBtn, _minimize })
             .Append(_close);
@@ -466,15 +487,72 @@ namespace GUO.Dss.Ui
 
         private bool IsChrome(Control on) => on == _close || on == _minimize || on == _compactBtn || on == _railHide || on == _railShow || on == _out || on == _grip;
 
+        /// <summary>
+        /// Whether the menu of pages stands beside the page. A compact panel has it folded away, and unfolds
+        /// it until a page is picked; a page's own window has none, and its button goes to the panel.
+        /// </summary>
+        private bool RailStands => _own == null && (_compact ? _unfolded : !_railHidden);
+
+        /// <summary>The menu that a compact panel has unfolded is beside the page, and takes none of its room.</summary>
+        private int Unfolded => _compact && _unfolded ? RailWidth + Apart : 0;
+
+        private bool _unfolded;
+        private int _pageAt;
+
         private void ApplyRail()
         {
-            bool showRail = _own == null && !_compact && !_railHidden;
-            _side.Visible = showRail;
-            _railShow.Visible = _own == null && !_compact && _railHidden;
-            float rail = showRail ? RailWidth + Apart : 0;
-            _room = new Vector2(_panelSize.X - rail - Apart, _panelSize.Y);
+            _side.Visible = RailStands;
+            _railShow.Visible = !RailStands;
+            _room = new Vector2(_panelSize.X - (RailStands && !_compact ? RailWidth + Apart : 0) - Apart, _panelSize.Y);
             if (_own == null && !_compact)
                 Remembered.Set(RailMinKept, _railHidden ? 1 : 0);
+        }
+
+        /// <summary>Shows the menu of pages, or puts it away.</summary>
+        private void Menu(bool stands)
+        {
+            if (_own != null)
+            {
+                ToTheMenu();
+                return;
+            }
+            bool keyed = WindowKeys.IsIn(this);
+            if (_compact)
+                Unfold(stands);
+            else
+                _railHidden = !stands;
+            ApplyRail();
+            Hint();
+            if (keyed || WindowKeys.Pressing)
+                WindowKeys.GoSoon(this);
+        }
+
+        /// <summary>The page stays where it is on the screen: the menu comes out to its left.</summary>
+        private void Unfold(bool stands)
+        {
+            if (stands == _unfolded)
+                return;
+            // At the left edge the menu pushes the page aside, and it goes back unless the player moved it.
+            int page = !stands && Place.X == 0 ? _pageAt : Place.X + Unfolded;
+            _pageAt = page;
+            _unfolded = stands;
+            var size = new Vector2I(_panelSize.X + Unfolded, _panelSize.Y);
+            _card.Size = size;
+            Resize(size);
+            MoveTo(new Compat.Point(Math.Max(0, page - Unfolded), Place.Y));
+        }
+
+        /// <summary>From a page's own window: the panel comes to the front, with the menu of pages in sight.</summary>
+        private static void ToTheMenu()
+        {
+            if (Current == null)
+                Open(Last);
+            if (Current is not { } panel)
+                return;
+            panel.Raise();
+            if (!panel.RailStands)
+                panel.Menu(true);
+            panel.GoKeyed();
         }
 
         private void Minimize()
@@ -491,7 +569,7 @@ namespace GUO.Dss.Ui
         {
             if (_own is not PageId id)
             {
-                Remembered.Set(XKept, at.X);
+                Remembered.Set(XKept, at.X + Unfolded);
                 Remembered.Set(YKept, at.Y);
                 return;
             }
@@ -518,7 +596,9 @@ namespace GUO.Dss.Ui
 
         protected override void CloseByPlayer()
         {
-            if (_page.Back())
+            if (_compact && _unfolded)
+                Menu(false);
+            else if (_page.Back())
                 Refresh();
             else if (_trail.TryPop(out PageId from) && !IsOut(from))
                 Turn(from);
@@ -557,11 +637,7 @@ namespace GUO.Dss.Ui
             };
             side.AddThemeStyleboxOverride("panel", Guise.Night());
             VBoxContainer rail = Parts.Column(2);
-            rail.AddChild(_railHide = Parts.Press("« Menu", () =>
-            {
-                _railHidden = true;
-                ApplyRail();
-            }, RailWidth - 16));
+            rail.AddChild(_railHide = Parts.Press("« Menu", () => Menu(false), RailWidth - 16));
             foreach (PanelMap.Entry entry in PanelMap.All)
             {
                 RailTab tab = Parts.Tip(new RailTab(entry.Id, () => Open(entry.Id)), "Arraste para fora para abrir em outra janela");
@@ -577,17 +653,19 @@ namespace GUO.Dss.Ui
             VBoxContainer page = Parts.Column(6);
             HBoxContainer head = Parts.Row(8);
             _compact = _own == null && Remembered.Get(CompactKept, 0) != 0;
-            head.AddChild(_railShow = Parts.Press("» Menu", () =>
-            {
-                _railHidden = false;
-                ApplyRail();
-            }, 68));
             head.AddChild(_name = GameFont.Name(""));
             head.AddChild(_heads = Parts.Row(0));
-            // Signs, with their names beside the pointer: with words these two push the page out of a window at a scale of 2.
-            head.AddChild(_out = Parts.Tip(Sign.Press(_own != null ? Sign.In : Sign.Out, ComeOrGo, SignWide), _own != null ? "Voltar ao painel" : "Abrir em outra janela"));
-            head.AddChild(_compactBtn = Parts.Tip(Parts.Press(_compact ? "«»" : "»«", () => ToggleCompact(), SignWide), _compact ? "Expandir (Ctrl+M)" : "Compacto (Ctrl+M)"));
-            head.AddChild(_minimize = Parts.Tip(Parts.Press("–", Minimize, SignWide), "Minimizar"));
+            // Signs, with their names beside the pointer: with words these push the page out of a window at a scale of 2.
+            // A compact panel has no room for them beside the name of the page, and they stand at its foot.
+            HBoxContainer foot = Parts.Row(10), signs = _compact ? foot : head;
+            // At the foot too, where there is room for its name however narrow the window is.
+            foot.AddChild(_railShow = Parts.Press("» Menu", () => Menu(true), MenuWide));
+            foot.AddChild(_hints = Parts.Grid(12));
+            foot.AddChild(_gap = Parts.Gap());
+            _foot = foot;
+            signs.AddChild(_out = Parts.Tip(Sign.Press(_own != null ? Sign.In : Sign.Out, ComeOrGo, SignWide), _own != null ? "Voltar ao painel" : "Abrir em outra janela"));
+            signs.AddChild(_compactBtn = Parts.Tip(Parts.Press(_compact ? "«»" : "»«", () => ToggleCompact(), SignWide), _compact ? "Expandir (Ctrl+M)" : "Compacto (Ctrl+M)"));
+            signs.AddChild(_minimize = Parts.Tip(Parts.Press("–", Minimize, SignWide), "Minimizar"));
             head.AddChild(_close = Parts.Press("Fechar", Remove, 70));
             page.AddChild(head);
             page.AddChild(_bodies = new MarginContainer
@@ -595,8 +673,6 @@ namespace GUO.Dss.Ui
                 MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsVertical = Control.SizeFlags.ExpandFill, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             });
             _compactBtn.Visible = _minimize.Visible = _own == null;
-            HBoxContainer foot = Parts.Row(4);
-            foot.AddChild(_hints = Parts.Grid(12));
             if (_own != null)
                 foot.AddChild(_grip = new Grip());
             page.AddChild(foot);
@@ -658,6 +734,11 @@ namespace GUO.Dss.Ui
         private void Turn(PageId id)
         {
             bool keyed = WindowKeys.IsIn(this);
+            if (_compact && _unfolded)
+            {
+                Unfold(false);
+                ApplyRail();
+            }
             _page = PanelBook.Of(id);
             if (!_built.ContainsKey(id))
             {
@@ -690,8 +771,18 @@ namespace GUO.Dss.Ui
             else
                 _sheet.RemoveThemeStyleboxOverride("panel");
             // The keys of a book stand under its left page, clear of the fold.
+            // Beside a figure or a bag the sheet of a compact panel is narrow, and they have a line of their own.
+            bool above = _compact && _built[id].Beside != null;
+            Node home = above ? _foot.GetParent() : _foot;
+            if (_hints.GetParent() != home)
+            {
+                _hints.GetParent().RemoveChild(_hints);
+                home.AddChild(_hints);
+                home.MoveChild(_hints, above ? _foot.GetIndex() : 1);
+            }
+            _gap.Visible = above || _page.InBook;
             _hints.SizeFlagsHorizontal = _page.InBook ? Control.SizeFlags.ShrinkBegin : Control.SizeFlags.ExpandFill;
-            _hints.CustomMinimumSize = new Vector2(_page.InBook ? (_room.X + Apart) / 2 - Book.Gutter - _book.ContentMarginLeft : 0, 0);
+            _hints.CustomMinimumSize = new Vector2(_page.InBook ? (_room.X + Apart) / 2 - Book.Gutter - _book.ContentMarginLeft - (RailStands ? 0 : MenuWide + 10) : 0, 0);
             _name.Text = PanelMap.Name(id);
             _page.Fit(_room.X);
             foreach (RailTab tab in _rail)
@@ -729,8 +820,11 @@ namespace GUO.Dss.Ui
         private void Hint()
         {
             var hints = new List<(string Key, string Does)>(_page.Hints);
-            if (_page.Search != null)
+            if (_page.Search != null && !_compact)
                 hints.Add(("Ctrl+F", "Procurar"));
+            // The menu says this while it stands.
+            if (_own == null && !RailStands)
+                hints.Add(("Ctrl+Tab", "Próxima"));
             if (_own != null && Stuck)
                 hints.Add(("Shift", "Arrastar junto"));
             string leaves = _trail.Count > 0 ? "Voltar" : "Fechar", all = string.Join('\n', hints) + leaves;

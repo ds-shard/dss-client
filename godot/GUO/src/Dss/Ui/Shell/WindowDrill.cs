@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using GUO.Dss.ShardUi;
@@ -10,7 +11,7 @@ namespace GUO.Dss.Ui
 {
     /// <summary>
     /// Takes the map out of the panel with a made-up mouse, sticks it to another window, drags both, makes one
-    /// larger and puts it back, and says what went wrong. <c>tools/dss_ui/run.py cards --page janelas</c> runs it.
+    /// larger and puts it back, then goes to every page from the compact panel's menu, and says what went wrong. <c>tools/dss_ui/run.py cards --page janelas</c> runs it.
     /// </summary>
     internal static class WindowDrill
     {
@@ -112,6 +113,51 @@ namespace GUO.Dss.Ui
             Check(!GamePanel.IsOut(PageId.Map) && GamePanel.Shows(PageId.Map) && GamePanel.Shows(PageId.Character), "the map does not go back into the panel");
             GamePanel.Shut(PageId.Map);
             GamePanel.Shut(PageId.Character);
+
+            // From the compact panel every page is a press on the menu and one on its name away.
+            GamePanel.Unset(PageId.Character);
+            GamePanel.Unset(PageId.Map);
+            GamePanel.Tight(true);
+            GamePanel.Open(PageId.Character);
+            PageId open = PageId.Character;
+            foreach (PageId to in PanelMap.All.Select(entry => entry.Id).Where(id => id != PageId.Character).Append(PageId.Character))
+            {
+                await Settle();
+                Rect2 window = Of(open);
+                Check(GamePanel.TabOf(to) == null, $"{open}: the menu of a compact panel stands before it is asked for");
+                Button(Of(open, "menu").GetCenter(), true);
+                Button(at, false);
+                await Settle();
+                if (GamePanel.TabOf(to) is not { } tab)
+                {
+                    Check(false, $"{open}: the button does not bring the menu");
+                    break;
+                }
+                Check(Of(open).End.IsEqualApprox(window.End) || Of(open).Position.X == 0, $"{open}: the menu moves the page from {window.End} to {Of(open).End}");
+                if (to == PageId.Bag)
+                    await picture("menu-do-compacto");
+                Button(tab.GetCenter(), true);
+                Button(at, false);
+                await Settle();
+                Check(GamePanel.Shows(to) && GamePanel.TabOf(to) == null, $"{to}: its name in the menu does not open it, or leaves the menu there");
+                Check(Of(to) == window, $"{to}: with the menu away the panel is at {Of(to)}, and it was at {window}");
+                open = to;
+            }
+
+            // A page's own window has the way to the menu as well.
+            GamePanel.Tight(false);
+            GamePanel.Shut();
+            GamePanel.AsPlayed = true;
+            GamePanel.Unset(PageId.Map);
+            GamePanel.Open(PageId.Map);
+            await Settle();
+            Button(Of(PageId.Map, "menu").GetCenter(), true);
+            Button(at, false);
+            await Settle();
+            Check(GamePanel.TabOf(PageId.Bag) != null && GamePanel.Shows(PageId.Map), "the map's own window does not lead to the menu");
+            GamePanel.AsPlayed = false;
+            GamePanel.Shut();
+            ShardPane.Open.OfType<GamePanel>().ToList().ForEach(pane => pane.Remove());
             return faults;
         }
     }
