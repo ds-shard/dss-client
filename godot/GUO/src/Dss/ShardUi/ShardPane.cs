@@ -136,6 +136,9 @@ namespace GUO.Dss.ShardUi
         public Vector2 Pressed(Control control) =>
             control is IShaped shaped ? _picture.Position + control.GetGlobalTransform() * shaped.Inside : Where(control).GetCenter();
 
+        /// <summary>Its upper left corner, in client pixels.</summary>
+        protected Compat.Point Place => _at;
+
         /// <summary>The whole of it, in client pixels.</summary>
         protected Box Area => Box.Of(_at.X, _at.Y, Size.X, Size.Y);
 

@@ -33,12 +33,21 @@ namespace GUO.Dss.Ui
             ["loja"] = ShopWindow.Sample,
             ["troca"] = TradeWindow.Sample,
             ["busca"] = PaletteWindow.Sample,
+            ["compacta-menu"] = GamePanel.TightWithMenu,
             ["barra"] = HotbarView.Sample,
             ["foco"] = Focus.VerbMenu.Sample,
             ["quebrada"] = Broken.Open,
         };
 
-        private const string Loose = "solta", Least = "menor", Drill = "janelas", Ring = "anel", Pad = "controle";
+        private const string Loose = "solta", Least = "menor", Small = "compacta";
+
+        /// <summary>What is played on the whole screen, with a made-up hand, and says itself what went wrong.</summary>
+        private static readonly Dictionary<string, Func<Func<Task>, Func<string, Task>, Task<List<string>>>> Drills = new()
+        {
+            ["janelas"] = WindowDrill.Run,
+            ["anel"] = RingDrill.Run,
+            ["controle"] = PadDrill.Run,
+        };
 
         private readonly string _to;
 
@@ -63,8 +72,8 @@ namespace GUO.Dss.Ui
             string[] args = OS.GetCmdlineUserArgs();
             string Said(string flag, string otherwise) => args.LastOrDefault(arg => arg.StartsWith(flag, StringComparison.Ordinal))?[flag.Length..] ?? otherwise;
             IEnumerable<string> every = PanelMap.All.Select(entry => PanelMap.Slug(entry.Id)).Concat(Others.Keys)
-                .Append(Drill).Append(Ring).Append(Pad)
-                .Concat(PanelMap.All.SelectMany(entry => new[] { $"{Loose}-{PanelMap.Slug(entry.Id)}", $"{Least}-{PanelMap.Slug(entry.Id)}" }));
+                .Concat(Drills.Keys)
+                .Concat(PanelMap.All.SelectMany(entry => new[] { $"{Loose}-{PanelMap.Slug(entry.Id)}", $"{Least}-{PanelMap.Slug(entry.Id)}", $"{Small}-{PanelMap.Slug(entry.Id)}" }));
             string[] names = Said("--dss-pages=", "") is { Length: > 0 } some ? some.Split(',') : every.ToArray();
             float[] scales = Said("--dss-scales=", "1,2").Split(',').Select(s => float.Parse(s, CultureInfo.InvariantCulture)).ToArray();
             // The screen that goes with each scale.
@@ -92,7 +101,7 @@ namespace GUO.Dss.Ui
 
         private async Task<bool> Draw(string name, float scale)
         {
-            if (name is Drill or Ring or Pad)
+            if (Drills.TryGetValue(name, out var drill))
             {
                 string at = $"@{scale.ToString(CultureInfo.InvariantCulture)}";
                 async Task Picture(string called)
@@ -101,7 +110,7 @@ namespace GUO.Dss.Ui
                     using Image screen = GetViewport().GetTexture().GetImage();
                     screen.SavePng($"{_to}/{called}{at}.png");
                 }
-                List<string> wrong = name == Ring ? await RingDrill.Run(Frame, Picture) : name == Pad ? await PadDrill.Run(Frame, Picture) : await WindowDrill.Run(Frame, Picture);
+                List<string> wrong = await drill(Frame, Picture);
                 foreach (string fault in wrong)
                     GD.PrintErr($"[cards] FAILED: {name}{at}: {fault}");
                 Lettering.Forget();
@@ -113,6 +122,14 @@ namespace GUO.Dss.Ui
             if (own.Length == 2 && own[0] is Loose or Least && PanelMap.Named(own[1]) is PageId single)
             {
                 pane = GamePanel.Alone(single, least: own[0] == Least);
+            }
+            // The panel in its compact form.
+            else if (own.Length == 2 && own[0] == Small && PanelMap.Named(own[1]) is PageId tight)
+            {
+                GamePanel.Tight(true);
+                GamePanel.Open(tight);
+                GamePanel.Tight(false);
+                pane = ShardPane.Open.First();
             }
             else if (PanelMap.Named(name) is PageId id)
             {

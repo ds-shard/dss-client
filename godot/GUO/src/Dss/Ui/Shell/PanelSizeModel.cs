@@ -9,7 +9,7 @@ namespace GUO.Dss.Ui
     internal static class PanelSizeModel
     {
         public const int FullWide = 1120, FullHigh = 664;
-        public const int CompactWide = 660, CompactHigh = 460;
+        public const int CompactWide = 720, CompactHigh = 430;
 
         /// <summary>Fraction of the screen area covered by a panel of art size (<paramref name="wide"/>, <paramref name="high"/>) at <paramref name="scale"/>.</summary>
         public static double Coverage(int wide, int high, int scale, int screenWide, int screenHigh)
