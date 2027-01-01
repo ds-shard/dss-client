@@ -112,7 +112,7 @@ namespace GUO.Dss.Ui
             PageId.Skills or PageId.Labyrinth => new(800, 524, 740, 460),
             PageId.Journal => new(600, 420, 530, 320),
             PageId.Party => new(620, 440, 540, 380),
-            PageId.Map => new(420, 400, 316, 340),
+            PageId.Map => new(420, 400, 316, 346),
             _ => new(700, 500, 560, 360),
         };
 

@@ -17,6 +17,7 @@ It ends with the pictures it made and `OK`, or with what went wrong: an error in
 
 - words cut without "...", two controls over each other, a control that leaves its window or its list, and
   something to press that is smaller than `Parts.Smallest`;
+- paper that goes past its window, so that its edge is cut off;
 - a control the mouse can press and `Controls` does not name; one the keyboard cannot reach, with Tab and with
   the arrows; and one it cannot get away from;
 - Escape that does not empty the search first, or does not close the window in the end.

@@ -500,7 +500,10 @@ namespace GUO.Dss.Ui
         private bool RailStands => _own == null && (_compact ? _unfolded : !_railHidden);
 
         /// <summary>The menu that a compact panel has unfolded is beside the page, and takes none of its room.</summary>
-        private int Unfolded => _compact && _unfolded ? RailWidth + Apart : 0;
+        private int Unfolded => _compact && _unfolded ? RailWide + Apart : 0;
+
+        /// <summary>How wide the menu is: its letters may need more than it is given.</summary>
+        private int RailWide => Math.Max(RailWidth, (int) MathF.Ceiling(_side.GetCombinedMinimumSize().X));
 
         private bool _unfolded;
         private int _pageAt;
@@ -509,7 +512,7 @@ namespace GUO.Dss.Ui
         {
             _side.Visible = RailStands;
             _railShow.Visible = !RailStands;
-            _room = new Vector2(_panelSize.X - (RailStands && !_compact ? RailWidth + Apart : 0) - Apart, _panelSize.Y);
+            _room = new Vector2(_panelSize.X - (RailStands && !_compact ? RailWide + Apart : 0) - Apart, _panelSize.Y);
             if (_own == null && !_compact)
                 Remembered.Set(RailMinKept, _railHidden ? 1 : 0);
         }
@@ -707,17 +710,20 @@ namespace GUO.Dss.Ui
             card.Size = size;
             _panelSize = size;
             _railHidden = Remembered.Get(RailMinKept, 0) != 0;
-            ApplyRail();
-            Turn(id);
             if (_own != null)
             {
                 Compat.Point free = Free(size);
                 int x = Remembered.Get(Kept(id, "x"), -1), y = Remembered.Get(Kept(id, "y"), -1);
                 Show(card, size, x < 0 && y < 0 ? free : new Compat.Point(x, y));
-                return;
             }
-            Compat.Point middle = Centred(size);
-            Show(card, size, new Compat.Point(Remembered.Get(XKept, middle.X), Remembered.Get(YKept, middle.Y)));
+            else
+            {
+                Compat.Point middle = Centred(size);
+                Show(card, size, new Compat.Point(Remembered.Get(XKept, middle.X), Remembered.Get(YKept, middle.Y)));
+            }
+            // Shown first, for only then can it be told how much room the things on it take.
+            ApplyRail();
+            Turn(id);
         }
 
         /// <summary>The page leaves the panel, or comes back to it.</summary>
@@ -820,9 +826,31 @@ namespace GUO.Dss.Ui
                 _page.Read(world);
             _page.Fill();
             Hint();
+            GiveWay();
         }
 
         /// <summary>The page's own keys at its foot, and under the rail those that work on all of them.</summary>
+        /// <summary>
+        /// The paper keeps the room that the things on it take, which is known once they are filled. What lies
+        /// beside it, as the backpack, is made again so much narrower when the two do not fit the window.
+        /// </summary>
+        private void GiveWay()
+        {
+            (Control body, Control head, Control beside, Control marks) = _built[_page.Id];
+            float over = MathF.Ceiling(_all.GetCombinedMinimumSize().X - Size.X);
+            if (beside == null || over <= 0 || !_all.IsInsideTree())
+                return;
+            Vector2 room = beside.GetCombinedMinimumSize() - new Vector2(over, 0);
+            int at = beside.GetIndex();
+            _all.RemoveChild(beside);
+            beside.QueueFree();
+            beside = _page.Beside(room, Scale);
+            _built[_page.Id] = (body, head, beside, marks);
+            _all.AddChild(beside);
+            _all.MoveChild(beside, at);
+            _page.Fill();
+        }
+
         private void Hint()
         {
             var hints = new List<(string Key, string Does)>(_page.Hints);

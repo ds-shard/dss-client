@@ -41,8 +41,21 @@ namespace GUO.Dss.Ui
             var all = new List<Placed>();
             var faults = new List<string>();
             Look(root, -1);
+            if (Past(root) is { } wide)
+                faults.Add($"its paper ends at {wide.End.X:0.#}x{wide.End.Y:0.#} and the window at {size.X}x{size.Y}, so it is cut off");
             GD.Print($"[cards] {pane.Name}: {all.Count} things looked at, {pane.Spots.Count()} for the keyboard");
             return LayoutModel.Faults(Box.Of(0, 0, size.X, size.Y), all, Parts.Smallest).Concat(faults);
+
+            // The first thing that lies on paper of its own and is larger than the window. What scrolls may be.
+            Rect2? Past(Control on)
+            {
+                Rect2 at = on.GetGlobalRect();
+                at = new Rect2(at.Position / scale, at.Size / scale);
+                if (on is PanelContainer && (at.Position.X < -0.5f || at.Position.Y < -0.5f || at.End.X > size.X + 0.5f || at.End.Y > size.Y + 0.5f))
+                    return at;
+                return on is ScrollContainer ? null
+                    : on.GetChildren().OfType<Control>().Where(child => child.Visible).Select(Past).FirstOrDefault(found => found != null);
+            }
 
             void Look(Node node, int parent)
             {
