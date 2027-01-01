@@ -109,6 +109,7 @@ namespace GUO.Game
 
                     int blockX = block / mapHeightInBlocks;
                     int blockY = block % mapHeightInBlocks;
+                    Dss.LiveMap.ExploredLand.Here.Asked(mapId, blockX, blockY); // dss-client #188
 
                     //this will avoid going OVER the wrapsize, so that we have the ILLUSION of never going over the main world
                     mapWidthInBlocks = blockX < _UL.MapSizeWrapSize[mapId, 2] >> 3 ? _UL.MapSizeWrapSize[mapId, 2] >> 3 : mapWidthInBlocks;
@@ -541,11 +542,12 @@ namespace GUO.Game
             }
         }
 
-        // dss-client #42: the agent plans its walks on copies of the land.
+        // dss-client #42: the agent plans its walks on copies of the land, and #188: the map draws it.
         private static void ForgetPaths(int mapId, int block)
         {
             int rows = Client.Game.UO.FileManager.Maps.MapBlocksSize[mapId, 1];
             Dss.Agent.Capabilities.PathGrid.Forget(mapId, block / rows, block % rows);
+            Dss.LiveMap.ExploredLand.Here.Changed(mapId, block / rows, block % rows);
         }
 
         private static ushort GetBlockCrc(World world, uint block)

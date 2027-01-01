@@ -59,6 +59,9 @@ namespace GUO.Dss.Focus
 
         public static void Shut() => Menu?.Remove();
 
+        /// <summary>Whether a list is open.</summary>
+        public static bool IsUp => Menu != null;
+
         /// <summary>Whether the open list is about a thing.</summary>
         public static bool IsOf(uint serial) => Menu is { } menu && menu._serial == serial;
 
@@ -90,6 +93,7 @@ namespace GUO.Dss.Focus
                 menu._byKey = true;
                 menu._filled = false;
                 menu.Fill(menu._deeds);
+                WindowKeys.Navigate();
                 WindowKeys.Go(menu);
                 return true;
             }

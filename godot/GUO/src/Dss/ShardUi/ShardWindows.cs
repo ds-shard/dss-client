@@ -19,7 +19,7 @@ namespace GUO.Dss.ShardUi
     /// <remarks>
     /// When it is off the client does not announce <c>ui_tree</c>, and the shard says in text what a
     /// window would show. So it is off by default under <c>--agent</c>, which reads that text, and on a
-    /// touch screen, whose events do not reach <see cref="ShardPane"/>.
+    /// telephone (<see cref="GamePanel.Suits"/>).
     /// </remarks>
     internal static class ShardWindows
     {
@@ -29,7 +29,7 @@ namespace GUO.Dss.ShardUi
         public static readonly ShardUiStore Store = new();
 
         /// <summary>Whether to announce the bit. Read once, at the first connection.</summary>
-        public static bool Enabled => _enabled ??= !TouchInput.Enabled && PlayerOption.Read(
+        public static bool Enabled => _enabled ??= GamePanel.Suits && PlayerOption.Read(
             OS.GetCmdlineUserArgs(),
             "shard-windows",
             System.Environment.GetEnvironmentVariable("DSS_SHARD_WINDOWS"),

@@ -17,6 +17,7 @@ It ends with the pictures it made and `OK`, or with what went wrong: an error in
 
 - words cut without "...", two controls over each other, a control that leaves its window or its list, and
   something to press that is smaller than `Parts.Smallest`;
+- paper that goes past its window, so that its edge is cut off;
 - a control the mouse can press and `Controls` does not name; one the keyboard cannot reach, with Tab and with
   the arrows; and one it cannot get away from;
 - Escape that does not empty the search first, or does not close the window in the end.
@@ -26,8 +27,17 @@ walks, `LayoutModel.cs` and `Keys/WalkModel.cs` judge. The page `quebrada` has o
 not found there, the check itself is broken and the run fails.
 
 Besides the panel, a page is drawn in a window of its own at its first size (`--page solta-mapa`) and at its
-least (`menor-mapa`). `--page janelas` takes the map out of the panel with a made-up mouse, sticks it to
-another window, drags both, makes one larger and puts it back (`Ui/Shell/WindowDrill.cs`), and draws the screen.
+least (`menor-mapa`), and in the compact panel (`compacta-mapa`). `--page janelas` takes the map out of the panel with a made-up mouse, sticks it to
+another window, drags both, makes one larger and puts it back, goes to every page from the compact panel's menu, and draws the
+screen (`Ui/Shell/WindowDrill.cs`).
+
+`--page anel` goes about in windows by made-up keys and mouse, checks when the ring of the keyboard is seen
+(`Ui/Shell/RingDrill.cs`), and draws it on parchment, on leather and in a book.
+`--page controle` goes about in the panel and in a chest with a made-up gamepad and nothing else, in both of
+its presets (`Ui/Shell/PadDrill.cs`), and draws the foot of a page for three makes.
+`--page toque --size 2560x1600 --scale 3` goes about in the panel of a tablet with made-up fingers
+(`Ui/Shell/TouchDrill.cs`).
+`--page andar` walks a made-up floor of the Labyrinth on the map (`Ui/Pages/Map/FloorDrill.cs`).
 
 **Look at the pictures** all the same; the tool cannot see a colour nobody can read, or that a page is ugly.
 

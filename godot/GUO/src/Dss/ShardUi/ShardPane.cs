@@ -136,6 +136,9 @@ namespace GUO.Dss.ShardUi
         public Vector2 Pressed(Control control) =>
             control is IShaped shaped ? _picture.Position + control.GetGlobalTransform() * shaped.Inside : Where(control).GetCenter();
 
+        /// <summary>Its upper left corner, in client pixels.</summary>
+        protected Compat.Point Place => _at;
+
         /// <summary>The whole of it, in client pixels.</summary>
         protected Box Area => Box.Of(_at.X, _at.Y, Size.X, Size.Y);
 
@@ -356,23 +359,9 @@ namespace GUO.Dss.ShardUi
             switch (e)
             {
                 case InputEventScreenTouch touch:
-                    using (var button = new InputEventMouseButton
-                    {
-                        ButtonIndex = MouseButton.Left,
-                        Pressed = touch.Pressed,
-                        Position = touch.Position,
-                        GlobalPosition = touch.Position,
-                    })
-                        return HandleInput(button);
+                    return touch.Pressed ? Finger.Down(touch.Index, touch.Position) : Finger.Up(touch.Index, touch.Position);
                 case InputEventScreenDrag drag:
-                    using (var motion = new InputEventMouseMotion
-                    {
-                        Position = drag.Position,
-                        GlobalPosition = drag.Position,
-                        Relative = drag.Relative,
-                        ButtonMask = MouseButtonMask.Left,
-                    })
-                        return HandleInput(motion);
+                    return Finger.Moves(drag.Index, drag.Position);
                 case InputEventKey key:
                     return Panes.Count > 0 && HandleKey(key);
                 case InputEventMouseMotion motion:

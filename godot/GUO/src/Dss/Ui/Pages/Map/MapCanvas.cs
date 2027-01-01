@@ -33,11 +33,11 @@ namespace GUO.Dss.Ui
             Outline = new("0c0a08");
 
         private readonly MapModel _model;
+        private readonly MapSurface _surface;
         private readonly Action _changed;
         private readonly Action<int, int> _markAt;
 
-        private Texture2D _texture;
-        private bool _loading;
+        private string _banner;
         private bool _dragging;
         private bool _moved;
         private Vector2 _dragStart;
@@ -45,9 +45,10 @@ namespace GUO.Dss.Ui
         private Vector2? _hoverPos;
         private MapMarker? _hoveredMarker;
 
-        public MapCanvas(MapModel model, Action changed, Action<int, int> markAt)
+        public MapCanvas(MapModel model, MapSurface surface, Action changed, Action<int, int> markAt)
         {
             _model = model;
+            _surface = surface;
             _changed = changed;
             _markAt = markAt;
             ClipContents = true;
@@ -58,7 +59,7 @@ namespace GUO.Dss.Ui
             TextureFilter = TextureFilterEnum.Nearest;
         }
 
-        public string ReadOut => $"{MapModel.FacetName(_model.ViewMap)} · {MapModel.CoordinatesText((int) _model.CenterX, (int) _model.CenterY)} · {MapModel.ZoomText(_model.Zoom)}";
+        public string ReadOut => $"{_model.NameOf(_model.ViewMap)} · {MapModel.CoordinatesText((int) _model.CenterX, (int) _model.CenterY)} · {MapModel.ZoomText(_model.Zoom)}";
 
         /// <summary>World tile currently under the pointer, or null when the pointer is outside.</summary>
         public (int X, int Y)? CursorWorld =>
@@ -66,11 +67,18 @@ namespace GUO.Dss.Ui
                 ? _model.CanvasToWorld(pos.X, pos.Y, Size.X, Size.Y)
                 : null;
 
-        public void Present(Texture2D texture, bool loading)
+        /// <summary>Draws it all anew, with a word on it while there is no land to show.</summary>
+        public void Present(string banner)
         {
-            _texture = texture;
-            _loading = loading;
+            _banner = banner;
             QueueRedraw();
+        }
+
+        /// <summary>The land comes in pieces, and each is shown as it does.</summary>
+        public override void _Process(double delta)
+        {
+            if (_surface.Poll())
+                QueueRedraw();
         }
 
         public override void _Notification(int what)
@@ -248,33 +256,22 @@ namespace GUO.Dss.Ui
             DrawCompass();
             DrawHud();
 
-            if (_loading && _texture == null)
-                DrawBanner("Gerando o mapa...");
+            if (_banner != null)
+                DrawBanner(_banner);
         }
 
         private void DrawTerrain()
         {
-            if (_texture == null || !GodotObject.IsInstanceValid(_texture))
+            if (_surface.Map != _model.ViewMap)
                 return;
-
-            Vector2 texSize = _texture.GetSize();
-            float halfW = Size.X * 0.5f;
-            float halfH = Size.Y * 0.5f;
-            float radius = MathF.Sqrt(halfW * halfW + halfH * halfH) / _model.Zoom + 4f;
-            float cx = _model.CenterX + MapSurface.PixelOffset;
-            float cy = _model.CenterY + MapSurface.PixelOffset;
-
-            float minX = MathF.Max(0f, MathF.Floor(cx - radius));
-            float minY = MathF.Max(0f, MathF.Floor(cy - radius));
-            float maxX = MathF.Min(texSize.X, MathF.Ceiling(cx + radius));
-            float maxY = MathF.Min(texSize.Y, MathF.Ceiling(cy + radius));
-            if (maxX <= minX || maxY <= minY)
-                return;
-
-            DrawSetTransform(new Vector2(halfW, halfH), _model.FlipMap ? MathF.PI * 0.25f : 0f, new Vector2(_model.Zoom, _model.Zoom));
-            var src = new Rect2(minX, minY, maxX - minX, maxY - minY);
-            var dst = new Rect2(minX - cx, minY - cy, src.Size.X, src.Size.Y);
-            DrawTextureRectRegion(_texture, dst, src);
+            // The pieces lie on whole tiles, so that no line shows between two of them.
+            float turn = _model.FlipMap ? MathF.PI * 0.25f : 0f;
+            var middle = new Vector2(_model.CenterX, _model.CenterY);
+            DrawSetTransform(Size * 0.5f - (middle * _model.Zoom).Rotated(turn), turn, new Vector2(_model.Zoom, _model.Zoom));
+            float near = _model.Reach(Size.X, Size.Y) + LandPicture.Size;
+            foreach ((Vector2 at, Texture2D piece) in _surface.Pieces)
+                if (at.X < middle.X + near && at.X > middle.X - near && at.Y < middle.Y + near && at.Y > middle.Y - near)
+                    DrawTexture(piece, at);
             DrawSetTransform(Vector2.Zero);
         }
 
@@ -504,14 +501,14 @@ namespace GUO.Dss.Ui
             string left;
             if (CursorWorld is var (mx, my))
             {
-                left = $"{MapModel.FacetName(_model.ViewMap)} · Cursor {MapModel.CoordinatesText(mx, my)}";
+                left = $"{_model.NameOf(_model.ViewMap)} · Cursor {MapModel.CoordinatesText(mx, my)}";
             }
             else
             {
                 string pos = MapModel.CoordinatesText(_model.PlayerX, _model.PlayerY);
                 left = string.IsNullOrEmpty(_model.SextantText)
-                    ? $"{MapModel.FacetName(_model.ViewMap)} · {pos} (Z {_model.PlayerZ})"
-                    : $"{MapModel.FacetName(_model.ViewMap)} · {pos} · {_model.SextantText}";
+                    ? $"{_model.NameOf(_model.ViewMap)} · {pos} (Z {_model.PlayerZ})"
+                    : $"{_model.NameOf(_model.ViewMap)} · {pos} · {_model.SextantText}";
             }
 
             string right = _model.Following ? "Seguindo" : "Visão livre";
@@ -530,7 +527,7 @@ namespace GUO.Dss.Ui
             float w = textSize.X + 24f;
             float h = font.GetHeight(UoTheme.FontSize) + 14f;
             var rect = new Rect2(MathF.Round((Size.X - w) * 0.5f), MathF.Round((Size.Y - h) * 0.5f), w, h);
-            DrawRect(rect, PillBg);
+            DrawRect(rect, new Color(PillBg, 1f));
             DrawRect(rect, PillBorder, filled: false, width: 1f);
             float baseline = MathF.Round(rect.Position.Y + (h - font.GetHeight(UoTheme.FontSize)) * 0.5f + font.GetAscent(UoTheme.FontSize));
             this.Write(font, new Vector2(rect.Position.X + 12f, baseline), message, HorizontalAlignment.Left, -1, UoTheme.FontSize, UoTheme.Cream);

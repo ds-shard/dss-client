@@ -70,7 +70,8 @@ namespace GUO.Dss.Hud
         /// <summary>Once a frame: puts the bar on the screen when a character comes into the world, and keeps it true.</summary>
         public static void Update()
         {
-            if (!GamePanel.On)
+            // By touch the client has a bar of its own there.
+            if (!GamePanel.On || TouchInput.Enabled)
                 return;
             PlayerMobile player = Client.Game.UO.World.Player;
             if (_bar is { Gone: false } bar)
@@ -99,7 +100,7 @@ namespace GUO.Dss.Hud
         {
             if (_bar is not { Gone: false } bar)
                 return false;
-            if (WindowKeys.IsIn(bar) && bar.TakeInside(key, echo))
+            if (WindowKeys.IsIn(bar) && WindowKeys.Seen && bar.TakeInside(key, echo))
                 return true;
             if (HotbarModel.At(key) is not int at || GameKeys.Map.ActionOf(key, shift) != KeyAction.None)
                 return false;

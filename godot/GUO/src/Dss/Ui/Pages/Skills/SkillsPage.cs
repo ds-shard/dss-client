@@ -149,8 +149,12 @@ namespace GUO.Dss.Ui
             return _tabs;
         }
 
-        public override Control Head() =>
-            new Spread(Parts.Gap(), _search = Parts.Search(_model.Filter.Text, OnSearch, "Procurar..."));
+        public override Control Head()
+        {
+            _search = Parts.Search(_model.Filter.Text, OnSearch, "Procurar...");
+            _search.CustomMinimumSize = new Vector2(92, 0); // the page beside the fold is narrow on a tablet
+            return new Spread(Parts.Gap(), _search);
+        }
 
         public override Control Build()
         {

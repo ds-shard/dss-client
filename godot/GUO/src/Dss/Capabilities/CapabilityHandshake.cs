@@ -110,6 +110,7 @@ namespace GUO.Dss.Capabilities
             Answered = false;
             Miasma.MiasmaFilter.Reset();
             Sight.FieldOfView.Reset();
+            LiveMap.ExploredLand.Here.Reset();
             LiveMap.OwnBase.Reset();
         }
 

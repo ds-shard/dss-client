@@ -8,6 +8,7 @@ using GUO.Game.Managers;
 using GUO.Game.UI.Controls;
 using GUO.Game.UI.Gumps;
 using GUO.Input;
+using GUO.Input.Touch;
 using GUO.Dss.Focus;
 using GUO.Dss.ShardUi;
 using GUO.Dss.Ui.Kit;
@@ -19,7 +20,8 @@ namespace GUO.Dss.Keys
     /// <summary>
     /// The windows on the keyboard. A window opened by key takes the arrows: they move a gold ring from
     /// one thing in it to the next, Enter clicks it (and uses an item), Escape closes the window. Space
-    /// goes from window to window and back to the world, and a step in the world leaves them.
+    /// goes from window to window and back to the world, and a step in the world leaves them. The ring is
+    /// there for who goes about by key: <see cref="RingModel"/> says when it is seen.
     /// </summary>
     /// <remarks>
     /// The ring takes the client's pointer along, so what a window does under the mouse, such as an
@@ -37,6 +39,51 @@ namespace GUO.Dss.Keys
         private static HashSet<object> _before;
         private static ulong _until;
         private static KeyRing _ring;
+        private static readonly RingModel Shown = new();
+
+        /// <summary>Whether the last thing the player pressed was a button of the mouse. A window that comes of that leaves the keyboard where it is.</summary>
+        public static bool ByMouse { get; private set; }
+
+        /// <summary>Whether the player sees what the keyboard is on.</summary>
+        public static bool Seen => _window != null && Shown.Seen;
+
+        /// <summary>Tells of what the player presses and how the mouse moves, before it is done. What the ring does to the pointer does not come here.</summary>
+        public static void Note(InputEvent e)
+        {
+            switch (e)
+            {
+                case InputEventMouseButton { Pressed: true }:
+                    ByMouse = true;
+                    break;
+                case InputEventKey { Pressed: true }:
+                    ByMouse = false;
+                    break;
+                case InputEventMouseMotion motion:
+                    Shown.Mouse(motion.Relative.Length() / Math.Max(0.01f, Scale));
+                    break;
+            }
+        }
+
+        /// <summary>The player pressed a button of a pad.</summary>
+        public static void NotePad() => ByMouse = false;
+
+        /// <summary>Whether the keyboard, or the pad, is in one of our own windows.</summary>
+        public static bool InPane => _window is ShardPane;
+
+        /// <summary>What the ring is on, or null.</summary>
+        public static object On => _spot;
+
+        /// <summary>Whether one of our own windows is open, and not only what is part of the screen.</summary>
+        public static bool AnyPane => ShardPane.Open.Any(pane => !pane.Stays);
+
+        /// <summary>A key goes about in the windows. False when it only brought the ring, on what it was on already.</summary>
+        public static bool Navigate()
+        {
+            bool seen = Shown.Key();
+            if (!seen && _spot != null)
+                Point();
+            return seen || _spot == null;
+        }
 
         /// <summary>Whether the click that is being handled is Enter's.</summary>
         public static bool Pressing { get; private set; }
@@ -67,7 +114,8 @@ namespace GUO.Dss.Keys
             _window = _spot = null;
             _under = null;
             _before = null;
-            _ring?.Show(null, null);
+            Shown.Hide();
+            _ring?.Show(null);
         }
 
         /// <summary>Goes to the next window, and after the last one back to the world.</summary>
@@ -76,9 +124,26 @@ namespace GUO.Dss.Keys
             List<object> all = Windows().ToList();
             int at = _window == null ? 0 : all.IndexOf(_window) + 1;
             Leave();
-            if (at < all.Count)
-                Go(all[at]);
+            if (at >= all.Count)
+                return;
+            Shown.Key();
+            Go(all[at]);
         }
+
+        /// <summary>Goes to the next of our own windows, and after the last one back to the world.</summary>
+        public static void NextPane()
+        {
+            List<ShardPane> all = ShardPane.Open.Where(pane => !pane.Stays).ToList();
+            int at = _window is ShardPane now ? all.IndexOf(now) + 1 : 0;
+            Leave();
+            if (at >= all.Count)
+                return;
+            Shown.Key();
+            Go(all[at]);
+        }
+
+        /// <summary>One step back in the window the keyboard is in, which closes it in the end. It stays there as long as the window does.</summary>
+        public static void Back() => (_window as ShardPane)?.Dismiss();
 
         /// <summary>Closes the window the keyboard is in, else the one in front. False when none is open.</summary>
         public static bool CloseFront()
@@ -106,9 +171,32 @@ namespace GUO.Dss.Keys
                 gump.Dispose();
         }
 
+        /// <summary>Our windows at the last frame, while a pad is in use.</summary>
+        private static List<ShardPane> _panes = new();
+
+        /// <summary>
+        /// Whoever holds a pad has no pointer to go to a window with, so one that comes takes the arrows. The ring
+        /// is seen at once in a window that a button opened; in another, as a trade that somebody offers, the
+        /// first press only brings it.
+        /// </summary>
+        private static void MeetPanes()
+        {
+            List<ShardPane> open = ShardPane.Open.Where(pane => !pane.Stays).ToList();
+            if (InputMode.Current == InputKind.Gamepad && open.Find(pane => !_panes.Contains(pane)) is { } came)
+            {
+                if (PadKeys.JustPressed)
+                    Shown.Key();
+                if (_window != came)
+                    Go(came);
+            }
+            _panes = open;
+        }
+
         /// <summary>Once a frame: a window that came or went, and where the ring stands.</summary>
         public static void Update()
         {
+            MeetPanes();
+            PadKeys.Update();
             if (_before != null)
             {
                 object came = Windows().FirstOrDefault(w => !_before.Contains(w));
@@ -122,10 +210,13 @@ namespace GUO.Dss.Keys
             if (!Windows().Contains(_window))
             {
                 (object Window, object Spot)? under = _under;
+                bool seen = Shown.Seen;
                 Leave();
                 if (under is not { } back || !Windows().Contains(back.Window))
                     return;
                 _window = back.Window;
+                if (seen)
+                    Shown.Key();
                 if (Spots(_window).Contains(back.Spot))
                     Stand(back.Spot);
                 else
@@ -133,7 +224,8 @@ namespace GUO.Dss.Keys
             }
             if (_spot == null || !Spots(_window).Contains(_spot))
                 _spot = null;
-            Ring().Show(Bounds(_window), _spot == null ? null : Where(_window, _spot));
+            // A window with nothing in it to go to, as the client's own map, is told by its edge.
+            Ring().Show(!Shown.Seen ? null : _spot != null ? Where(_window, _spot) : Spots(_window).Any() ? null : Bounds(_window));
         }
 
         /// <summary>Takes a key that is for the window the keyboard is in.</summary>
@@ -143,27 +235,34 @@ namespace GUO.Dss.Keys
                 return false;
             switch (key)
             {
-                case "Up": return Move(0, -1);
-                case "Down": return Move(0, 1);
-                case "Left": return Move(-1, 0);
-                case "Right": return Move(1, 0);
-                case "Enter" or "KpEnter" when !echo && _spot != null: return Press();
+                case "Up": return !Navigate() || Move(0, -1);
+                case "Down": return !Navigate() || Move(0, 1);
+                case "Left": return !Navigate() || Move(-1, 0);
+                case "Right": return !Navigate() || Move(1, 0);
+                case "Enter" or "KpEnter" when !echo && _spot != null: return !Navigate() || Press();
                 case "Pageup": return Wheel(MouseButton.WheelUp);
                 case "Pagedown": return Wheel(MouseButton.WheelDown);
             }
             switch (GameKeys.Map.ActionOf(key, Keyboard.Shift))
             {
-                case KeyAction.Next: return Along(1);
-                case KeyAction.Previous: return Along(-1);
-                case KeyAction.Interact when !echo && _spot != null: return Press();
+                case KeyAction.Next: return !Navigate() || Along(1);
+                case KeyAction.Previous: return !Navigate() || Along(-1);
+                case KeyAction.Interact when !echo && _spot != null: return !Navigate() || Press();
                 case KeyAction.Actions:
-                    if (!echo && (_spot as ItemGump)?.LocalSerial is { } item)
-                        WorldFocus.ActionsOf(item, byKey: true);
-                    else if (!echo && _spot is ItemCell { Serial: not 0 } cell)
-                        WorldFocus.ActionsOf(cell.Serial, byKey: true);
+                    if (!echo)
+                        Actions();
                     return true;
                 default: return false;
             }
+        }
+
+        /// <summary>Shows what can be done with the item that the ring is on.</summary>
+        public static void Actions()
+        {
+            if ((_spot as ItemGump)?.LocalSerial is { } item)
+                WorldFocus.ActionsOf(item, byKey: true);
+            else if (_spot is ItemCell { Serial: not 0 } cell)
+                WorldFocus.ActionsOf(cell.Serial, byKey: true);
         }
 
         // --- which windows, and what is in them ------------------------------------------------
@@ -304,7 +403,7 @@ namespace GUO.Dss.Keys
                 foreach (ScrollContainer scroll in Scrolls(control))
                     scroll.EnsureControlVisible(control);
             (_window as ShardPane)?.Stood(spot as Godot.Control);
-            if (spot != null)
+            if (spot != null && Shown.Seen)
                 Point();
         }
 
@@ -381,33 +480,30 @@ namespace GUO.Dss.Keys
         }
     }
 
-    /// <summary>Draws the window the keyboard is in and the thing in it that Enter would click.</summary>
+    /// <summary>Draws a thin line around what Enter would click: gold, with a dark edge so that it is seen on parchment as well as on leather.</summary>
     internal sealed partial class KeyRing : Godot.Control
     {
-        private static readonly Color Gold = new("f2c14e"), Dim = new("f2c14e", 0.45f);
+        private static readonly Color Edge = new(UoTheme.Ink, 0.75f);
 
-        private Rect2? _window, _spot;
+        private Rect2? _spot;
 
         public KeyRing() => MouseFilter = MouseFilterEnum.Ignore;
 
-        public void Show(Rect2? window, Rect2? spot)
+        public void Show(Rect2? spot)
         {
-            if (window == _window && spot == _spot)
+            if (spot == _spot)
                 return;
-            (_window, _spot) = (window, spot);
+            _spot = spot;
             QueueRedraw();
         }
 
         public override void _Draw()
         {
             float line = Math.Max(1f, MathF.Round(GUO.Client.Game.DpiScale));
-            if (_window is Rect2 window)
-                DrawRect(window.Grow(line), Dim, filled: false, width: line);
-            if (_spot is Rect2 spot)
-            {
-                DrawRect(spot.Grow(2 * line), Colors.Black, filled: false, width: 3 * line);
-                DrawRect(spot.Grow(2 * line), Gold, filled: false, width: line);
-            }
+            if (_spot is not Rect2 spot)
+                return;
+            DrawRect(spot.Grow(2.5f * line), Edge, filled: false, width: line);
+            DrawRect(spot.Grow(1.5f * line), UoTheme.Gold, filled: false, width: line);
         }
     }
 }
