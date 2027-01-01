@@ -168,7 +168,8 @@ namespace GUO.Dss.Ui
         {
             var pane = new ContainerPane(rootSerial, kind) { Name = "DssContainer" };
             pane.BuildPane();
-            WindowKeys.GoSoon(pane);
+            if (!WindowKeys.ByMouse)
+                WindowKeys.GoSoon(pane);
             return pane;
         }
 
@@ -873,7 +874,8 @@ namespace GUO.Dss.Ui
             if (!_model.Side(side).GoUp())
                 return;
             Fill();
-            WindowKeys.GoSoon(this);
+            if (!WindowKeys.ByMouse)
+                WindowKeys.GoSoon(this);
         }
 
         private void OnCellClicked(ContainerSide side, ItemCell cell)
@@ -958,7 +960,8 @@ namespace GUO.Dss.Ui
             if (Client.Game?.UO?.World is { InGame: true } world && !item.Opened)
                 AskOpen(world, item.Look.Serial);
             Fill();
-            WindowKeys.GoSoon(this);
+            if (!WindowKeys.ByMouse)
+                WindowKeys.GoSoon(this);
         }
 
         private void OpenSelected()

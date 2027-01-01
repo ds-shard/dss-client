@@ -29,6 +29,9 @@ Besides the panel, a page is drawn in a window of its own at its first size (`--
 least (`menor-mapa`). `--page janelas` takes the map out of the panel with a made-up mouse, sticks it to
 another window, drags both, makes one larger and puts it back (`Ui/Shell/WindowDrill.cs`), and draws the screen.
 
+`--page anel` goes about in windows by made-up keys and mouse, checks when the ring of the keyboard is seen
+(`Ui/Shell/RingDrill.cs`), and draws it on parchment, on leather and in a book.
+
 **Look at the pictures** all the same; the tool cannot see a colour nobody can read, or that a page is ugly.
 
 | Setting | What it is |

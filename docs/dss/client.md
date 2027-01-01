@@ -417,8 +417,9 @@ you can do with it, Tab goes on to the next thing around, Q attacks, and one let
 there you change them: choose one, press the key you want. Your choices are in `teclas.json` beside
 the client's settings.
 
-A window you open by key takes the arrows: they move a gold ring in it, Enter clicks what the ring is
-on, PgUp and PgDn scroll. Space goes from one window to the next and back to the world, and Esc shuts
+A window you open by key takes the arrows. The first of them shows a thin gold ring around a thing in it and
+the next ones move it; Enter clicks what the ring is on, PgUp and PgDn scroll. The ring goes away when you
+turn to the mouse, and Enter brings it back before it clicks anything. Space goes from one window to the next and back to the world, and Esc shuts
 the window. A key with Ctrl or Alt, and one you have a macro on, stays the game's, but for the
 panel's own (Ctrl+Tab, Ctrl+F).
 
