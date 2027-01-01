@@ -17,6 +17,18 @@ internal static class MapTests
         check(model.Zoom == 1f && MapModel.ZoomText(model.Zoom) == "100%",
             "default zoom starts at 100%");
 
+        // Whoever was looking elsewhere and goes through a portal sees where they came out.
+        model.FocusPoint(900, 900);
+        model.SetPlayer(1401, 1600, 10, 1, "Joana", "", 6144, 4096);
+        check(!model.Following && model.CenterX == 900, "a step on the same map leaves the free view alone");
+        model.SetPlayer(1877, 164, 0, 2, "Joana", "", 2304, 1600);
+        check(model.Following && model.ViewMap == 2 && model.CenterX == 1877 && model.CenterY == 164 && model.MapWidth == 2304,
+            "on another map the view goes with the player");
+        model.SwitchViewMap(1, 6144, 4096);
+        model.SetPlayer(1878, 164, 0, 2, "Joana", "", 2304, 1600);
+        check(!model.Following && model.ViewMap == 1, "another map that is looked at stays until the player leaves theirs");
+        model.SetPlayer(1400, 1600, 10, 1, "Joana", "10° 00'S, 20° 00'E", 6144, 4096);
+
         // Zoom stepping and clamping.
         check(model.StepZoom(1) && model.Zoom == 1.5f && MapModel.ZoomText(model.Zoom) == "150%",
             "stepping zoom in advances to next level");
@@ -140,6 +152,12 @@ internal static class MapTests
             "Portuguese distance labels handle zero, singular and plural");
         check(MapModel.FacetName(0) == "Felucca" && MapModel.FacetName(1) == "Trammel" && MapModel.FacetName(9) == "Mapa 9",
             "facet names map known facets and fall back cleanly");
+
+        check(model.NameOf(1) == "Trammel", "the maps of the client's files keep their names");
+        model.OwnLand = true;
+        check(model.NameOf(0) == "Rafdonia" && model.NameOf(2) == "2º andar do Labirinto", "a shard with land of its own has the city and the floors");
+        model.OwnLand = false;
+        check(model.Reach(600, 800) == 504, "a corner of the canvas is half its diagonal away");
 
         // Sample fills realistic edge cases for cards.
         model.FillSample();

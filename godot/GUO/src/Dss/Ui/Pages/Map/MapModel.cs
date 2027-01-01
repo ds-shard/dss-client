@@ -101,6 +101,9 @@ namespace GUO.Dss.Ui
         public uint? SelectedCompanion { get; set; }
         public bool IsSample { get; private set; }
 
+        /// <summary>Whether the shard has maps of its own, and not those of the client's files.</summary>
+        public bool OwnLand { get; set; }
+
         public IReadOnlyList<MapMarker> PackMarkers => _packMarkers;
         public IReadOnlyList<MapMarker> UserMarkers => _userMarkers;
         public IReadOnlyList<MapCompanion> Companions => _companions;
@@ -120,15 +123,14 @@ namespace GUO.Dss.Ui
             SextantText = sextant ?? "";
             bool mapChanged = PlayerMap != mapId;
             PlayerMap = mapId;
-            if (Following || mapChanged)
+            // Whoever goes through a portal wants to see where they came out, wherever they were looking.
+            Following |= mapChanged;
+            if (Following)
             {
-                if (Following)
-                {
-                    ViewMap = mapId;
-                    SetMapBounds(mapWidth, mapHeight);
-                    CenterX = Clamp(x, 0, MapWidth);
-                    CenterY = Clamp(y, 0, MapHeight);
-                }
+                ViewMap = mapId;
+                SetMapBounds(mapWidth, mapHeight);
+                CenterX = Clamp(x, 0, MapWidth);
+                CenterY = Clamp(y, 0, MapHeight);
             }
             else if (ViewMap == mapId)
             {
@@ -239,6 +241,10 @@ namespace GUO.Dss.Ui
             // Moving the camera toward screenDir means the map content shifts in the opposite direction.
             PanByCanvasDelta(-screenDirX * pixels, -screenDirY * pixels);
         }
+
+        /// <summary>How many tiles from the middle a corner of the canvas is.</summary>
+        public float Reach(float canvasWidth, float canvasHeight) =>
+            MathF.Sqrt(canvasWidth * canvasWidth + canvasHeight * canvasHeight) * 0.5f / Zoom + 4f;
 
         // --- coordinate projection ----------------------------------------------------------------------
 
@@ -428,6 +434,13 @@ namespace GUO.Dss.Ui
         public static string ZoomText(float zoom) =>
             $"{(int) MathF.Round(zoom * 100f)}%";
 
+        /// <summary>What a map is called here.</summary>
+        public string NameOf(int mapId) => OwnLand ? OwnName(mapId) : FacetName(mapId);
+
+        /// <summary>The maps of a shard with its own land: the city, and under it the floors of the Labyrinth.</summary>
+        public static string OwnName(int mapId) => mapId == 0 ? "Rafdonia" : $"{mapId}º andar do Labirinto";
+
+        /// <summary>The maps of the client's files.</summary>
         public static string FacetName(int mapId) => mapId switch
         {
             0 => "Felucca",

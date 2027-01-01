@@ -9,7 +9,7 @@ corner until it is wide, and the search and the side tabs are there too.
 
 ## What the player sees
 
-- **Map canvas**: the current facet rendered and cached through `LiveMap/MapPicture`, with the
+- **Map canvas**: the land the client has, which grows while the player walks, with the
   player crosshair, compass rose, nearby creatures, party and guild companions (with health bars
   and edge indicators when off-screen), markers, tile grid at high zoom, and a coordinate bar at
   the foot showing facet, tile position, sextant reading, and cursor coordinates on hover.
@@ -23,7 +23,20 @@ corner until it is wide, and the search and the side tabs are there too.
   - **Aliados**: party and guild companions with health bars, distance, and facet. Clicking one
     centers the map on them.
   - **Camadas**: toggles for 45° rotation, markers, marker labels, companions, nearby creatures,
-    coordinates, and zoom grid, plus facet buttons and **Recarregar imagem**.
+    coordinates, and zoom grid, plus a button for each other map.
+
+## The land
+
+- `LandPicture` draws the land in pieces of 256x256 tiles and `MapSurface` keeps those of one map. Only what is
+  looked at is drawn, in the background, the piece in the middle first.
+- `LiveMap/ExploredLand` hears of each block the shard sends (the hooks are in `Game/UltimaLive.cs`) and says
+  which pieces to draw again. Nothing is kept on the disk: the land changes as the player walks.
+- On another map the view goes with the character, and no other map's land is ever shown.
+- On a shard with land of its own (dss RFC-0017) the maps are called **Rafdonia** and **1º andar do Labirinto**.
+  A floor shows only where the player has been since they came down to it. Each cycle digs it anew (dss
+  RFC-0040), so its map is empty again back in the city, and when it is dug anew under the player.
+- The square in the corner of the screen (`Dss/Map/DssMapControl.cs`) shows the same land.
+- `python3 tools/dss_ui/run.py cards --page andar` goes down to a made-up floor, walks, and has it dug anew.
 
 ## Mouse and keyboard
 

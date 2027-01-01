@@ -54,8 +54,11 @@ namespace GUO.Dss.LiveMap
                 return;
             }
 
-            _maps = maps;
+            Take(maps);
         }
+
+        /// <summary>Takes the land of the shard's maps as named, as a rehearsal without a shard does.</summary>
+        internal static void Take(Dictionary<int, Land> maps) => _maps = maps;
 
         /// <summary>Reads the packet; <paramref name="p"/> sits after the subcommand.</summary>
         public static bool TryRead(ref StackDataReader p, out Dictionary<int, Land> maps)
@@ -75,6 +78,9 @@ namespace GUO.Dss.LiveMap
 
             return true;
         }
+
+        /// <summary>Whether the shard named the land of <paramref name="map"/>.</summary>
+        public static bool Names(int map) => _maps.ContainsKey(map);
 
         /// <summary>Forgets the shard's word, for a new connection.</summary>
         public static void Reset() => _maps = new();
