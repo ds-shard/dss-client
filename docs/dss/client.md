@@ -320,6 +320,14 @@ a step and in the end shuts it; the foot of a page says which keys do something 
 of it works with the mouse alone and with the keyboard alone. Ctrl+F goes to the search of a page that
 has one.
 
+With a gamepad, a window you open takes the D-pad: it goes to the nearest thing, and goes on while it is
+held. A presses it and uses an item, B goes back a step and in the end closes, and Y lists what can be
+done with the item. LB and RB turn the panel's pages, and scroll in any other window. View goes to the
+next window and after the last one back to the world, and back again. The left stick walks all the
+while. The foot of a page shows the buttons as they are printed on your gamepad, and the keys again once
+you touch the keyboard. In our windows the buttons are always these, whatever they are bound to in the
+world.
+
 Any page can have a window of its own, to stand beside the others: press the button with the arrow beside
 "Fechar", or drag the page's name out of the menu. The map has one from the start, so M does not close the
 page you are on. The same button, or dropping the window on the menu, puts the page back into the panel.
@@ -417,8 +425,9 @@ you can do with it, Tab goes on to the next thing around, Q attacks, and one let
 there you change them: choose one, press the key you want. Your choices are in `teclas.json` beside
 the client's settings.
 
-A window you open by key takes the arrows: they move a gold ring in it, Enter clicks what the ring is
-on, PgUp and PgDn scroll. Space goes from one window to the next and back to the world, and Esc shuts
+A window you open by key takes the arrows. The first of them shows a thin gold ring around a thing in it and
+the next ones move it; Enter clicks what the ring is on, PgUp and PgDn scroll. The ring goes away when you
+turn to the mouse, and Enter brings it back before it clicks anything. Space goes from one window to the next and back to the world, and Esc shuts
 the window. A key with Ctrl or Alt, and one you have a macro on, stays the game's, but for the
 panel's own (Ctrl+Tab, Ctrl+F).
 

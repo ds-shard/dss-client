@@ -99,7 +99,7 @@ namespace GUO.Dss.Hud
         {
             if (_bar is not { Gone: false } bar)
                 return false;
-            if (WindowKeys.IsIn(bar) && bar.TakeInside(key, echo))
+            if (WindowKeys.IsIn(bar) && WindowKeys.Seen && bar.TakeInside(key, echo))
                 return true;
             if (HotbarModel.At(key) is not int at || GameKeys.Map.ActionOf(key, shift) != KeyAction.None)
                 return false;

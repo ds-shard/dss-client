@@ -34,7 +34,7 @@ file that no longer differs. Keep each change as small as a hook into our own co
 | `docs/ui/uo_godot_style.md` | Documents the plate, disabled caption, title, scrollbar thumb, and stamina meter readability adjustments (#136) |
 | `godot/GUO/src/Input/Touch/JournalReader.cs` | Knows the lines of the system by their name in Portuguese too (`Dss/Text/Portuguese`) |
 | `godot/GUO/src/Input/GodotInput.cs` | `ToKeycode` is internal: the keyboard layer asks whether the player has a macro on a key (`Dss/Keys/GameKeys`) |
-| `godot/GUO/src/Input/Gamepad/GamepadInput.cs` | A pad's click reaches the shard's windows before the game (`Dss/ShardUi/ShardPane`) |
+| `godot/GUO/src/Input/Gamepad/GamepadInput.cs` | A pad's click reaches the shard's windows before the game (`Dss/ShardUi/ShardPane`); in both presets `Dss/Keys/PadKeys` is asked first about each button, for our windows (#201) |
 | `godot/GUO/src/Input/Gamepad/PadWizard.cs` | The offer of "Set controls" says that Escape puts it away (`Dss/Keys/PadWizardExit`) |
 | `godot/GUO/src/Game/Scenes/GameScene.Camera.cs` | A step by key runs while Shift is down (`Dss/Keys/GameKeys`) |
 | `godot/GUO/src/Game/GameCursor.cs` | No classic tooltip over the thing in focus: its card says it (`Dss/Focus/FocusView`) |

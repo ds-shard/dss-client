@@ -38,7 +38,7 @@ namespace GUO.Dss.Ui
             ["quebrada"] = Broken.Open,
         };
 
-        private const string Loose = "solta", Least = "menor", Drill = "janelas";
+        private const string Loose = "solta", Least = "menor", Drill = "janelas", Ring = "anel", Pad = "controle";
 
         private readonly string _to;
 
@@ -63,7 +63,7 @@ namespace GUO.Dss.Ui
             string[] args = OS.GetCmdlineUserArgs();
             string Said(string flag, string otherwise) => args.LastOrDefault(arg => arg.StartsWith(flag, StringComparison.Ordinal))?[flag.Length..] ?? otherwise;
             IEnumerable<string> every = PanelMap.All.Select(entry => PanelMap.Slug(entry.Id)).Concat(Others.Keys)
-                .Append(Drill)
+                .Append(Drill).Append(Ring).Append(Pad)
                 .Concat(PanelMap.All.SelectMany(entry => new[] { $"{Loose}-{PanelMap.Slug(entry.Id)}", $"{Least}-{PanelMap.Slug(entry.Id)}" }));
             string[] names = Said("--dss-pages=", "") is { Length: > 0 } some ? some.Split(',') : every.ToArray();
             float[] scales = Said("--dss-scales=", "1,2").Split(',').Select(s => float.Parse(s, CultureInfo.InvariantCulture)).ToArray();
@@ -92,15 +92,16 @@ namespace GUO.Dss.Ui
 
         private async Task<bool> Draw(string name, float scale)
         {
-            if (name == Drill)
+            if (name is Drill or Ring or Pad)
             {
                 string at = $"@{scale.ToString(CultureInfo.InvariantCulture)}";
-                List<string> wrong = await WindowDrill.Run(Frame, async called =>
+                async Task Picture(string called)
                 {
                     await Frame();
                     using Image screen = GetViewport().GetTexture().GetImage();
                     screen.SavePng($"{_to}/{called}{at}.png");
-                });
+                }
+                List<string> wrong = name == Ring ? await RingDrill.Run(Frame, Picture) : name == Pad ? await PadDrill.Run(Frame, Picture) : await WindowDrill.Run(Frame, Picture);
                 foreach (string fault in wrong)
                     GD.PrintErr($"[cards] FAILED: {name}{at}: {fault}");
                 Lettering.Forget();
