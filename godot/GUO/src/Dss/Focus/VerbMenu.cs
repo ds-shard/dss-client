@@ -90,6 +90,7 @@ namespace GUO.Dss.Focus
                 menu._byKey = true;
                 menu._filled = false;
                 menu.Fill(menu._deeds);
+                WindowKeys.Navigate();
                 WindowKeys.Go(menu);
                 return true;
             }
