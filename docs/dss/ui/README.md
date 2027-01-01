@@ -43,7 +43,10 @@ It is a `PanelPage`. The comments there say when each member is called; the shor
 - **A page can have a window of its own**, and be smaller there than in the panel. `WindowSize` (`Ui/Shell/WindowModel.cs`)
   says how large it is at first and at least, and `Fit(wide)` tells the page how much room it has: the map leaves
   its list out when it is narrow. A page is only ever in one place, so ask `Shown`, not which page the panel is on.
-  `run.py cards` draws both sizes, as `solta-mapa` and `menor-mapa`.
+  `run.py cards` draws both sizes, as `solta-mapa` and `menor-mapa`, and every page in the compact panel, as
+  `compacta-mapa`.
+- **However the panel stands, something with a name leads to all the pages**: the menu itself, or "» Menu" at the
+  foot. What a new form of it hides, that button has to bring back.
 - **`Back()` undoes one step**: closes a detail, clears a search. The panel closes when it says false.
 - **A page takes the client's window** when `Ready` is true and `Takes(gump)` says which. A `PageToCome` is
   not ready; the page that is done is a `PanelPage` of its own.

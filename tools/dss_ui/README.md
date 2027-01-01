@@ -26,8 +26,9 @@ walks, `LayoutModel.cs` and `Keys/WalkModel.cs` judge. The page `quebrada` has o
 not found there, the check itself is broken and the run fails.
 
 Besides the panel, a page is drawn in a window of its own at its first size (`--page solta-mapa`) and at its
-least (`menor-mapa`). `--page janelas` takes the map out of the panel with a made-up mouse, sticks it to
-another window, drags both, makes one larger and puts it back (`Ui/Shell/WindowDrill.cs`), and draws the screen.
+least (`menor-mapa`), and in the compact panel (`compacta-mapa`). `--page janelas` takes the map out of the panel with a made-up mouse, sticks it to
+another window, drags both, makes one larger and puts it back, goes to every page from the compact panel's menu, and draws the
+screen (`Ui/Shell/WindowDrill.cs`).
 
 **Look at the pictures** all the same; the tool cannot see a colour nobody can read, or that a page is ugly.
 

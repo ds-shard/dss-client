@@ -320,6 +320,11 @@ a step and in the end shuts it; the foot of a page says which keys do something 
 of it works with the mouse alone and with the keyboard alone. Ctrl+F goes to the search of a page that
 has one.
 
+The names of the pages can be put away with "« Menu", and "» Menu" at the foot of the page brings them back.
+Ctrl+M, or the button "»«", makes the panel compact, so that more of the world is in sight. There the menu is
+away until you ask for it: it comes out beside the page, and goes again when you pick one. A page in a window
+of its own has "» Menu" too, and it opens the panel.
+
 Any page can have a window of its own, to stand beside the others: press the button with the arrow beside
 "Fechar", or drag the page's name out of the menu. The map has one from the start, so M does not close the
 page you are on. The same button, or dropping the window on the menu, puts the page back into the panel.
