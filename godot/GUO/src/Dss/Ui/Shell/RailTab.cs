@@ -58,7 +58,7 @@ namespace GUO.Dss.Ui
             const int textSize = 13, capSize = 11, capHeight = 15;
             float line = MathF.Round((Size.Y - font.GetHeight(textSize)) / 2f + font.GetAscent(textSize));
             this.Write(font, new Vector2(8, line), _name, HorizontalAlignment.Left, -1, textSize, ink);
-            if (_key.Length == 0 || InputMode.Current == InputKind.Gamepad)
+            if (_key.Length == 0 || InputMode.Current != InputKind.KeyboardMouse)
                 return;
             float wide = MathF.Max(15, UoTheme.Font.GetStringSize(_key, HorizontalAlignment.Left, -1, capSize).X + 6);
             var cap = new Rect2(Size.X - 6 - wide, MathF.Round((Size.Y - capHeight) / 2f), wide, capHeight);

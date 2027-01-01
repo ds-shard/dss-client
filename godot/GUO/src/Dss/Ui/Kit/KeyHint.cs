@@ -10,7 +10,8 @@ namespace GUO.Dss.Ui.Kit
 {
     /// <summary>
     /// A key and what it does, small and faint. While a pad is in use it is the button that does the same, as it is
-    /// printed on that pad, and what no button does is not told of (<see cref="PadModel.Stands"/>).
+    /// printed on that pad, and what no button does is not told of (<see cref="PadModel.Stands"/>). A finger taps
+    /// what it sees, and is told of nothing.
     /// </summary>
     internal sealed partial class KeyHint : HBoxContainer
     {
@@ -41,7 +42,7 @@ namespace GUO.Dss.Ui.Kit
         private void Fill(InputKind by)
         {
             PadDeed button = by == InputKind.Gamepad ? PadModel.Stands(_key) : PadDeed.None;
-            Visible = by != InputKind.Gamepad || button != PadDeed.None;
+            Visible = by == InputKind.KeyboardMouse || button != PadDeed.None;
             if (_cap != null)
             {
                 RemoveChild(_cap);

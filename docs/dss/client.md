@@ -308,7 +308,7 @@ it. It opens again where you left it. One too tall for the client's window scrol
 
 `--no-shard-windows` after `--` (or `DSS_SHARD_WINDOWS=0`) goes without them, and the shard
 answers in text. It is so under `--agent`, which reads that text, unless you add `--shard-windows`,
-and always in a client that starts on a touch screen.
+and always on a telephone.
 
 ## The panel
 
@@ -328,6 +328,13 @@ while. The foot of a page shows the buttons as they are printed on your gamepad,
 you touch the keyboard. In our windows the buttons are always these, whatever they are bound to in the
 world.
 
+On a tablet the panel is there as well, and all of it goes by finger. A tap presses, and a push moves a list.
+A push sideways takes an item out of the list, to be dropped where it should go. A long press on an item lists
+what can be done with it, and on a button it shows the words that the mouse brings up. Windows move by their
+paper, stick to each other, and grow by their lower right corner. The menu of pages is put away at first, for
+the page to have the room. A screen that is less than 9.5 centimetres (3.75 inches) across, or stands upright,
+has the client's old windows.
+
 The names of the pages can be put away with "« Menu", and "» Menu" at the foot of the page brings them back.
 Ctrl+M, or the button "»«", makes the panel compact, so that more of the world is in sight. There the menu is
 away until you ask for it: it comes out beside the page, and goes again when you pick one. A page in a window
@@ -346,7 +353,7 @@ opens that window too. A page that is done opens in place of the client's window
 What each does is in [`ui/`](ui/README.md).
 
 `--no-panel` after `--` (or `DSS_PANEL=0`) goes without it, and every window is the client's own. It is
-so under `--agent`, which reads those, unless you add `--panel`, and always on a touch screen.
+so under `--agent`, which reads those, unless you add `--panel`, and always on a telephone.
 
 ## The fonts
 

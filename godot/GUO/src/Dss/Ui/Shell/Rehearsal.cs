@@ -48,6 +48,7 @@ namespace GUO.Dss.Ui
             ["anel"] = RingDrill.Run,
             ["controle"] = PadDrill.Run,
             ["andar"] = FloorDrill.Run,
+            ["toque"] = TouchDrill.Run,
         };
 
         private readonly string _to;

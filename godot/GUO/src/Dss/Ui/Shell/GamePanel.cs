@@ -30,6 +30,9 @@ namespace GUO.Dss.Ui
     {
         private const int Wide = PanelSizeModel.FullWide, High = PanelSizeModel.FullHigh, RailWidth = 124, SignWide = 32, MenuWide = 68, Margin = 16, Apart = 6;
 
+        /// <summary>A screen narrower than this, in client pixels, has the menu of pages put away at first.</summary>
+        private const int Tablet = 900;
+
         /// <summary>How often a page reads the world, in seconds: the client tells nobody when something changes in it.</summary>
         private const double ReadEvery = 0.25;
 
@@ -38,11 +41,23 @@ namespace GUO.Dss.Ui
         private static bool? _on;
 
         /// <summary>Whether there is a panel. An agent reads the client's own windows, and a touch screen has its own.</summary>
-        public static bool On => _on ??= !TouchInput.Enabled && PlayerOption.Read(
+        public static bool On => _on ??= Suits && PlayerOption.Read(
             OS.GetCmdlineUserArgs(),
             "panel",
             System.Environment.GetEnvironmentVariable("DSS_PANEL"),
             byDefault: !AgentOptions.Enabled);
+
+        /// <summary>Whether the screen is large enough for a finger, where fingers are what there is.</summary>
+        public static bool Suits
+        {
+            get
+            {
+                if (!TouchInput.Enabled || !OS.HasFeature("mobile"))
+                    return true;
+                Vector2I screen = DisplayServer.WindowGetSize();
+                return FingerModel.Suits(screen.X, screen.Y, DisplayServer.ScreenGetDpi(), Client.Game?.DpiScale ?? 1);
+            }
+        }
 
         /// <summary>The panel itself, with the rail; or null.</summary>
         private static GamePanel Current => Front<GamePanel>(pane => pane._own == null);
@@ -709,7 +724,8 @@ namespace GUO.Dss.Ui
             }
             card.Size = size;
             _panelSize = size;
-            _railHidden = Remembered.Get(RailMinKept, 0) != 0;
+            // On a tablet the page needs the room, and the menu is a tap away.
+            _railHidden = Remembered.Get(RailMinKept, Screen.X < Tablet ? 1 : 0) != 0;
             if (_own != null)
             {
                 Compat.Point free = Free(size);
