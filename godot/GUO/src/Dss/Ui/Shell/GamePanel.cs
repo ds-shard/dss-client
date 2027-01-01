@@ -11,6 +11,7 @@ using GUO.Dss.Text;
 using GUO.Dss.Ui.Kit;
 using GUO.Game;
 using GUO.Input.Touch;
+using GUO.Input;
 
 namespace GUO.Dss.Ui
 {
@@ -103,6 +104,8 @@ namespace GUO.Dss.Ui
                 open._trail.Clear();
                 open.Raise();
                 open.Turn(id);
+                if (InputMode.Current == InputKind.Gamepad)
+                    WindowKeys.GoSoon(open);
             }
             else
             {
@@ -368,7 +371,7 @@ namespace GUO.Dss.Ui
         /// <summary>Ctrl+Tab: the next page, or with Shift the one before. It opens the panel when it is shut.</summary>
         public static bool Step(int by)
         {
-            if (!On)
+            if (!On && Staged == null)
                 return false;
             if (Current is { } open)
             {
@@ -419,6 +422,9 @@ namespace GUO.Dss.Ui
             if (Active is { } open)
                 WindowKeys.GoSoon(open);
         }
+
+        /// <summary>Whether the keyboard is in the panel itself, and not in a page's own window.</summary>
+        public static bool Keyed => Front<GamePanel>(WindowKeys.IsIn) is { _own: null };
 
         /// <summary>Gives the page that the keyboard is in a key.</summary>
         public static bool Take(string key, bool shift, bool echo) =>

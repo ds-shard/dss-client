@@ -31,6 +31,8 @@ another window, drags both, makes one larger and puts it back (`Ui/Shell/WindowD
 
 `--page anel` goes about in windows by made-up keys and mouse, checks when the ring of the keyboard is seen
 (`Ui/Shell/RingDrill.cs`), and draws it on parchment, on leather and in a book.
+`--page controle` goes about in the panel and in a chest with a made-up gamepad and nothing else, in both of
+its presets (`Ui/Shell/PadDrill.cs`), and draws the foot of a page for three makes.
 
 **Look at the pictures** all the same; the tool cannot see a colour nobody can read, or that a page is ugly.
 

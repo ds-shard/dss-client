@@ -453,6 +453,11 @@ namespace GUO.Input.Gamepad
                 return;
             }
 
+            if (GUO.Dss.Keys.PadKeys.Take(printed.Value, e.Pressed)) // dss: our windows by pad
+            {
+                return;
+            }
+
             var input = PadInput.Button(printed.Value);
 
             if (!e.Pressed && _swallow.Remove(input.Id))
@@ -1008,6 +1013,11 @@ namespace GUO.Input.Gamepad
             {
                 _swallow.Remove(input.Id);
                 HandleLayeredBumper(printed.Value, e.Pressed);
+                return;
+            }
+
+            if (GUO.Dss.Keys.PadKeys.Take(printed.Value, e.Pressed)) // dss: our windows by pad
+            {
                 return;
             }
 

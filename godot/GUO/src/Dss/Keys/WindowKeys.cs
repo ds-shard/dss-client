@@ -64,6 +64,18 @@ namespace GUO.Dss.Keys
             }
         }
 
+        /// <summary>The player pressed a button of a pad.</summary>
+        public static void NotePad() => ByMouse = false;
+
+        /// <summary>Whether the keyboard, or the pad, is in one of our own windows.</summary>
+        public static bool InPane => _window is ShardPane;
+
+        /// <summary>What the ring is on, or null.</summary>
+        public static object On => _spot;
+
+        /// <summary>Whether one of our own windows is open, and not only what is part of the screen.</summary>
+        public static bool AnyPane => ShardPane.Open.Any(pane => !pane.Stays);
+
         /// <summary>A key goes about in the windows. False when it only brought the ring, on what it was on already.</summary>
         public static bool Navigate()
         {
@@ -118,6 +130,21 @@ namespace GUO.Dss.Keys
             Go(all[at]);
         }
 
+        /// <summary>Goes to the next of our own windows, and after the last one back to the world.</summary>
+        public static void NextPane()
+        {
+            List<ShardPane> all = ShardPane.Open.Where(pane => !pane.Stays).ToList();
+            int at = _window is ShardPane now ? all.IndexOf(now) + 1 : 0;
+            Leave();
+            if (at >= all.Count)
+                return;
+            Shown.Key();
+            Go(all[at]);
+        }
+
+        /// <summary>One step back in the window the keyboard is in, which closes it in the end. It stays there as long as the window does.</summary>
+        public static void Back() => (_window as ShardPane)?.Dismiss();
+
         /// <summary>Closes the window the keyboard is in, else the one in front. False when none is open.</summary>
         public static bool CloseFront()
         {
@@ -144,9 +171,32 @@ namespace GUO.Dss.Keys
                 gump.Dispose();
         }
 
+        /// <summary>Our windows at the last frame, while a pad is in use.</summary>
+        private static List<ShardPane> _panes = new();
+
+        /// <summary>
+        /// Whoever holds a pad has no pointer to go to a window with, so one that comes takes the arrows. The ring
+        /// is seen at once in a window that a button opened; in another, as a trade that somebody offers, the
+        /// first press only brings it.
+        /// </summary>
+        private static void MeetPanes()
+        {
+            List<ShardPane> open = ShardPane.Open.Where(pane => !pane.Stays).ToList();
+            if (InputMode.Current == InputKind.Gamepad && open.Find(pane => !_panes.Contains(pane)) is { } came)
+            {
+                if (PadKeys.JustPressed)
+                    Shown.Key();
+                if (_window != came)
+                    Go(came);
+            }
+            _panes = open;
+        }
+
         /// <summary>Once a frame: a window that came or went, and where the ring stands.</summary>
         public static void Update()
         {
+            MeetPanes();
+            PadKeys.Update();
             if (_before != null)
             {
                 object came = Windows().FirstOrDefault(w => !_before.Contains(w));
@@ -199,13 +249,20 @@ namespace GUO.Dss.Keys
                 case KeyAction.Previous: return !Navigate() || Along(-1);
                 case KeyAction.Interact when !echo && _spot != null: return !Navigate() || Press();
                 case KeyAction.Actions:
-                    if (!echo && (_spot as ItemGump)?.LocalSerial is { } item)
-                        WorldFocus.ActionsOf(item, byKey: true);
-                    else if (!echo && _spot is ItemCell { Serial: not 0 } cell)
-                        WorldFocus.ActionsOf(cell.Serial, byKey: true);
+                    if (!echo)
+                        Actions();
                     return true;
                 default: return false;
             }
+        }
+
+        /// <summary>Shows what can be done with the item that the ring is on.</summary>
+        public static void Actions()
+        {
+            if ((_spot as ItemGump)?.LocalSerial is { } item)
+                WorldFocus.ActionsOf(item, byKey: true);
+            else if (_spot is ItemCell { Serial: not 0 } cell)
+                WorldFocus.ActionsOf(cell.Serial, byKey: true);
         }
 
         // --- which windows, and what is in them ------------------------------------------------

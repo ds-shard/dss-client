@@ -160,13 +160,7 @@ namespace GUO.Dss.Ui.Kit
         /// <summary>A key and what it does, for the foot of a window.</summary>
         public static HBoxContainer Hint(string key, string does, Color? ink = null)
         {
-            HBoxContainer hint = Row(5);
-            hint.SizeFlagsHorizontal = Control.SizeFlags.Fill;
-            hint.AddChild(FocusView.Cap(key, ink ?? UoTheme.Ink));
-            Label said = Text(does, new Color(ink ?? UoTheme.Ink, FocusView.HintSeen));
-            said.AddThemeFontSizeOverride("font_size", FocusView.HintSize);
-            hint.AddChild(said);
-            return hint;
+            return new KeyHint(key, does, ink ?? UoTheme.Ink);
         }
 
         /// <summary>Gives a control some words that come up when the pointer or the keyboard rests on it.</summary>
