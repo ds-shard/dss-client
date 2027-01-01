@@ -34,6 +34,7 @@ screen (`Ui/Shell/WindowDrill.cs`).
 (`Ui/Shell/RingDrill.cs`), and draws it on parchment, on leather and in a book.
 `--page controle` goes about in the panel and in a chest with a made-up gamepad and nothing else, in both of
 its presets (`Ui/Shell/PadDrill.cs`), and draws the foot of a page for three makes.
+`--page andar` walks a made-up floor of the Labyrinth on the map (`Ui/Pages/Map/FloorDrill.cs`).
 
 **Look at the pictures** all the same; the tool cannot see a colour nobody can read, or that a page is ugly.
 

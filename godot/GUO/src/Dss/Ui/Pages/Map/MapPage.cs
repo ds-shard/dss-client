@@ -7,6 +7,7 @@ using System.Linq;
 using Godot;
 using GUO.Assets;
 using GUO.Configuration;
+using GUO.Dss.LiveMap;
 using GUO.Dss.Ui.Kit;
 using GUO.Game;
 using GUO.Game.Data;
@@ -18,7 +19,7 @@ using GUO.Input.Touch;
 namespace GUO.Dss.Ui
 {
     /// <summary>
-    /// The world map inside the panel: terrain built on <see cref="LiveMap.MapPicture"/>, zoom,
+    /// The world map inside the panel: the land of a <see cref="MapSurface"/>, zoom,
     /// drag/keyboard panning, markers, party companions and display options.
     /// </summary>
     internal sealed class MapPage : PanelPage
@@ -64,7 +65,6 @@ namespace GUO.Dss.Ui
         private Button _markColor, _markSave, _markCancel;
         private Label _markError;
         private CheckBox _flipBox, _markersBox, _namesBox, _partyBox, _mobilesBox, _coordsBox, _gridBox;
-        private Button _reloadButton;
 
         public MapPage() : base(PageId.Map) => LoadRemembered();
 
@@ -123,7 +123,6 @@ namespace GUO.Dss.Ui
                     yield return _gridBox;
                     foreach (Button facet in _facetButtons)
                         yield return facet;
-                    yield return _reloadButton;
                     yield return _optionsScroll?.GetVScrollBar();
                 }
             }
@@ -224,7 +223,7 @@ namespace GUO.Dss.Ui
                 SizeFlagsVertical = Control.SizeFlags.ExpandFill,
             };
             frame.AddThemeStyleboxOverride("panel", UoTheme.Frame(UoTheme.DarkFrame, 4));
-            _canvas = new MapCanvas(_model, OnCanvasChanged, OpenAddFormAt);
+            _canvas = new MapCanvas(_model, _surface, OnCanvasChanged, OpenAddFormAt);
             frame.AddChild(_canvas);
             body.AddChild(_frame = frame);
 
@@ -362,22 +361,17 @@ namespace GUO.Dss.Ui
             list.AddChild(_gridBox = Parts.Tick("Grade ao aproximar", _model.ShowGrid, on => SetOption(GridKey, on, v => _model.ShowGrid = v)));
 
             list.AddChild(new HSeparator { MouseFilter = Control.MouseFilterEnum.Ignore });
-            list.AddChild(Parts.Heading("Mapa (faceta)"));
+            list.AddChild(Parts.Heading("Outros mapas"));
             HFlowContainer facets = Parts.Grid(4);
             for (int i = 0; i < Math.Min(6, MapLoader.MAPS_COUNT); i++)
             {
                 int mapId = i;
-                Button button = Parts.Press(MapModel.FacetName(mapId), () => SwitchFacet(mapId), 100);
+                Button button = Parts.Press(_model.NameOf(mapId), () => SwitchFacet(mapId), 100);
                 Guise.Opened(button);
                 _facetButtons.Add(button);
                 facets.AddChild(button);
             }
             list.AddChild(facets);
-
-            list.AddChild(new HSeparator { MouseFilter = Control.MouseFilterEnum.Ignore });
-            _reloadButton = Parts.Tip(Parts.Press("Recarregar imagem", ReloadMapImage), "Gera novamente a imagem deste mapa");
-            _reloadButton.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            list.AddChild(_reloadButton);
 
             _optionsScroll = Parts.Scroll(list);
             return Parts.Sheet(_optionsScroll);
@@ -397,8 +391,10 @@ namespace GUO.Dss.Ui
                 _model.SetMarkers(user, packs);
             }
 
+            _model.OwnLand = OwnBase.Names(0);
             (int width, int height) = MapDimensions(world.MapIndex);
-            string sextant = Sextant.FormatString(new Compat.Point(world.Player.X, world.Player.Y), world.Map, out string formatted)
+            // A sextant reads the sky, and there is none over a floor.
+            string sextant = !ExploredLand.Here.IsFloor(world.MapIndex) && Sextant.FormatString(new Compat.Point(world.Player.X, world.Player.Y), world.Map, out string formatted)
                 ? formatted.Replace("o ", "° ")
                 : "";
             _model.SetPlayer(world.Player.X, world.Player.Y, world.Player.Z, world.MapIndex, world.Player.Name, sextant, width, height);
@@ -413,19 +409,22 @@ namespace GUO.Dss.Ui
 
             ReadCompanions(world);
             ReadMobiles(world);
-            _surface.Ensure(world, _model.ViewMap);
-            _surface.Poll();
+            Look(world);
         }
+
+        /// <summary>The land of the cards, and how many blocks a side it has. A drill puts its own here.</summary>
+        internal static LandPicture.Reader SampleLand = MapSurface.Island;
+        internal static int SampleBlocks = 64;
 
         public override void Sample()
         {
             _markersLoaded = true;
             _model.FillSample();
+            _model.OwnLand = OwnBase.Names(0);
         }
 
         public override void Fill()
         {
-            _surface.Poll();
             _zoomLabel.Text = MapModel.ZoomText(_model.Zoom);
             _zoomOut.Disabled = _model.ZoomIndex <= 0;
             _zoomIn.Disabled = _model.ZoomIndex >= MapModel.Zooms.Length - 1;
@@ -440,8 +439,10 @@ namespace GUO.Dss.Ui
             FillParty();
             FillOptions();
 
-            Texture2D texture = _model.IsSample ? _surface.SampleTexture() : _surface.Texture;
-            _canvas.Present(texture, !_model.IsSample && _surface.IsLoading);
+            if (_model.IsSample)
+                _surface.Stage(_model.ViewMap, SampleLand, SampleBlocks);
+            _canvas.Present(!ExploredLand.Here.Any(_model.ViewMap) ? "Você ainda não andou por aqui."
+                : _surface.Map == _model.ViewMap && _surface.Pieces.Any() ? null : "Gerando o mapa...");
             Divide();
         }
 
@@ -594,7 +595,7 @@ namespace GUO.Dss.Ui
                     }
                     else if (companion.MapId != _model.ViewMap)
                     {
-                        below = $"{role} · em {MapModel.FacetName(companion.MapId)}";
+                        below = $"{role} · em {_model.NameOf(companion.MapId)}";
                         said = $"{companion.HealthPercent}%";
                         far = companion.HealthPercent / 100f;
                     }
@@ -622,8 +623,11 @@ namespace GUO.Dss.Ui
             _coordsBox.SetPressedNoSignal(_model.ShowCoordinates);
             _gridBox.SetPressedNoSignal(_model.ShowGrid);
             for (int i = 0; i < _facetButtons.Count; i++)
+            {
+                _facetButtons[i].Text = _model.NameOf(i);
+                _facetButtons[i].Visible = !_model.OwnLand || OwnBase.Names(i);
                 _facetButtons[i].Disabled = i == _model.ViewMap;
-            _reloadButton.Disabled = _model.IsSample || _surface.IsLoading;
+            }
         }
 
         private void ReadCompanions(World world)
@@ -686,44 +690,47 @@ namespace GUO.Dss.Ui
             if (!_model.StepZoom(delta))
                 return;
             Remembered.Set(ZoomKey, _model.ZoomIndex);
-            Fill();
+            Moved();
         }
 
         private void Pan(int dx, int dy)
         {
             _model.PanStep(dx, dy);
-            Fill();
+            Moved();
         }
 
         private void CenterOnPlayer()
         {
-            int previousMap = _model.ViewMap;
             _model.CenterOnPlayer();
-            if (previousMap != _model.ViewMap && Client.Game?.UO?.World is { InGame: true } world)
-                _surface.Ensure(world, _model.ViewMap);
-            Fill();
+            Moved();
         }
 
         private void SwitchFacet(int mapId)
         {
             (int width, int height) = MapDimensions(mapId);
             _model.SwitchViewMap(mapId, width, height);
-            if (Client.Game?.UO?.World is { InGame: true } world)
-                _surface.Ensure(world, mapId);
+            Moved();
+        }
+
+        /// <summary>Asks for the land that came into sight, and shows what there is.</summary>
+        private void Moved()
+        {
+            Look(Client.Game?.UO?.World);
             Fill();
         }
 
-        private void ReloadMapImage()
+        private void Look(World world)
         {
-            if (Client.Game?.UO?.World is { InGame: true } world)
-                _surface.Ensure(world, _model.ViewMap, force: true);
-            Fill();
+            if (_model.IsSample)
+                return;
+            Vector2 seen = _canvas is { } canvas && GodotObject.IsInstanceValid(canvas) ? canvas.Size : new Vector2(600, 400);
+            _surface.Look(world, _model.ViewMap, _model.CenterX, _model.CenterY, _model.Reach(seen.X, seen.Y));
         }
 
         private void OnCanvasChanged()
         {
             Remembered.Set(ZoomKey, _model.ZoomIndex);
-            Fill();
+            Moved();
         }
 
         private void PickMarker(int index)
@@ -734,7 +741,7 @@ namespace GUO.Dss.Ui
             _model.SelectedMarker = marker;
             _model.SelectedCompanion = null;
             _model.FocusPoint(marker.X, marker.Y, marker.MapId);
-            Fill();
+            Moved();
         }
 
         private void PickCompanion(int index)
@@ -750,7 +757,7 @@ namespace GUO.Dss.Ui
                     SwitchFacet(companion.MapId);
                 _model.FocusPoint(companion.X, companion.Y, companion.MapId);
             }
-            Fill();
+            Moved();
         }
 
         private void OpenAddFormAt(int x, int y)

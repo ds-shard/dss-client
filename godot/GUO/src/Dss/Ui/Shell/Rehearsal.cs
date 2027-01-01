@@ -47,6 +47,7 @@ namespace GUO.Dss.Ui
             ["janelas"] = WindowDrill.Run,
             ["anel"] = RingDrill.Run,
             ["controle"] = PadDrill.Run,
+            ["andar"] = FloorDrill.Run,
         };
 
         private readonly string _to;
