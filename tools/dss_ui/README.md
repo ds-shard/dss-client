@@ -26,7 +26,7 @@ walks, `LayoutModel.cs` and `Keys/WalkModel.cs` judge. The page `quebrada` has o
 not found there, the check itself is broken and the run fails.
 
 Besides the panel, a page is drawn in a window of its own at its first size (`--page solta-mapa`) and at its
-least (`menor-mapa`). `--page janelas` takes the map out of the panel with a made-up mouse, sticks it to
+least (`menor-mapa`). `--page andar` walks a made-up floor of the Labyrinth on the map. `--page janelas` takes the map out of the panel with a made-up mouse, sticks it to
 another window, drags both, makes one larger and puts it back (`Ui/Shell/WindowDrill.cs`), and draws the screen.
 
 **Look at the pictures** all the same; the tool cannot see a colour nobody can read, or that a page is ugly.

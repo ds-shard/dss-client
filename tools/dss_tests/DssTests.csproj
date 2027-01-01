@@ -25,6 +25,8 @@
     <Compile Include="../../godot/GUO/src/Dss/LiveMap/OwnCopy.cs" Link="Dss/OwnCopy.cs" />
     <Compile Include="../../godot/GUO/src/Dss/LiveMap/OwnBase.cs" Link="Dss/OwnBase.cs" />
     <Compile Include="../../godot/GUO/src/Dss/LiveMap/MapPicture.cs" Link="Dss/MapPicture.cs" />
+    <Compile Include="../../godot/GUO/src/Dss/LiveMap/ExploredLand.cs" Link="Dss/ExploredLand.cs" />
+    <Compile Include="../../godot/GUO/src/Dss/Ui/Pages/Map/LandPicture.cs" Link="Dss/LandPicture.cs" />
     <Compile Include="../../godot/GUO/src/Dss/Text/FontPath.cs" Link="Dss/FontPath.cs" />
     <Compile Include="../../godot/GUO/src/Dss/Text/AccentedLetters.cs" Link="Dss/AccentedLetters.cs" />
     <Compile Include="../../godot/GUO/src/Dss/Text/Drawing.cs" Link="Dss/Drawing.cs" />

@@ -3,13 +3,16 @@
 using System;
 using Godot;
 using GUO.Dss.Bim;
+using GUO.Dss.LiveMap;
+using GUO.Dss.Ui;
+using GUO.Game;
 
 namespace GUO.Dss.Map
 {
     /// <summary>
     /// Native Godot 4 <see cref="Control"/> rendering the dss corner radar minimap and
     /// M-key fullscreen pan/zoom map with live <see cref="BimStructureStore"/> floor,
-    /// wall, portal, stair, and smoke/heat overlays.
+    /// wall, portal, stair, and smoke/heat overlays, over the same land as the map page shows.
     /// </summary>
     internal partial class DssMapControl : Control
     {
@@ -17,7 +20,12 @@ namespace GUO.Dss.Map
         private const float MinimapMargin = 14f;
         private const float HeaderHeight = 22f;
 
+        /// <summary>Milliseconds between two looks at whether the land changed.</summary>
+        private const ulong LandEvery = 250;
+
         private readonly DssMapOverlayFrame _overlay = new();
+        private readonly MapSurface _land = new();
+        private ulong _landAt;
         private BimStructureStore _store = BimStructureStore.Shared;
         private bool _dragging;
         private int _lastStoreRevision = -1;
@@ -37,11 +45,12 @@ namespace GUO.Dss.Map
             Name = "DssMapControl";
             MouseFilter = MouseFilterEnum.Stop;
             ClipContents = true;
+            TextureFilter = TextureFilterEnum.Nearest;
             SetProcessUnhandledInput(true);
             UpdateLayoutForMode();
         }
 
-        public void SyncFromGame(byte facet, int playerX, int playerY, int playerZ, byte direction, BimStructureStore store)
+        public void SyncFromGame(World world, byte facet, int playerX, int playerY, int playerZ, byte direction, BimStructureStore store)
         {
             _store = store ?? BimStructureStore.Shared;
             Vector2 vpSize = GetViewportRect().Size;
@@ -68,6 +77,17 @@ namespace GUO.Dss.Map
                 _lastStoreRevision = _store.Revision;
                 Model.UpdatePlayer(facet, playerX, playerY, playerZ, direction, _store);
                 QueueRedraw();
+            }
+
+            ulong now = Godot.Time.GetTicksMsec();
+            if (now - _landAt >= LandEvery)
+            {
+                _landAt = now;
+                float reach = Size.Length() * 0.5f / Model.PixelsPerTile + 1f;
+                if (_land.Look(world, facet, Model.CenterX, Model.CenterY, reach))
+                {
+                    QueueRedraw();
+                }
             }
         }
 
@@ -238,7 +258,10 @@ namespace GUO.Dss.Map
 
             // 1. Dark stone backdrop & border.
             DrawRect(new Rect2(0f, 0f, w, h), new Color(0.08f, 0.09f, 0.11f, Model.Mode == DssMapMode.Fullscreen ? 0.94f : 0.86f));
-            DrawExploredGrid(w, h);
+            if (!DrawLand(w, h))
+            {
+                DrawExploredGrid(w, h);
+            }
 
             // 2. Live BIM floor footprints, atmosphere, walls, portals, stairs, and pins.
             Model.BuildOverlay(_store, Model.Facet, w, h, _overlay);
@@ -269,6 +292,35 @@ namespace GUO.Dss.Map
             }
 
             DrawRect(new Rect2(0.5f, 0.5f, w - 1f, h - 1f), new Color(0.42f, 0.38f, 0.30f, 0.95f), filled: false, width: 1.5f);
+        }
+
+        /// <summary>The land as the map page shows it. False while there is none to show.</summary>
+        private bool DrawLand(float w, float h)
+        {
+            if (_land.Map != Model.Facet || !ExploredLand.Here.Any(_land.Map))
+            {
+                return false;
+            }
+            Vector2 Seen(float x, float y)
+            {
+                Model.WorldToScreen(x, y, w, h, out float sx, out float sy);
+                return new Vector2(sx, sy);
+            }
+            Vector2 from = Seen(0f, 0f);
+            DrawSetTransformMatrix(new Transform2D(Seen(1f, 0f) - from, Seen(0f, 1f) - from, from));
+            var sight = new Rect2(Vector2.Zero, Size);
+            bool any = false;
+            foreach ((Vector2 at, Texture2D piece) in _land.Pieces)
+            {
+                Vector2 end = at + piece.GetSize();
+                if (sight.Intersects(new Rect2(Seen(at.X, at.Y), Vector2.Zero).Expand(Seen(end.X, end.Y))))
+                {
+                    DrawTexture(piece, at);
+                    any = true;
+                }
+            }
+            DrawSetTransform(Vector2.Zero);
+            return any;
         }
 
         private void DrawExploredGrid(float w, float h)

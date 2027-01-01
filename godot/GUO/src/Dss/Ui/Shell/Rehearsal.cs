@@ -38,7 +38,7 @@ namespace GUO.Dss.Ui
             ["quebrada"] = Broken.Open,
         };
 
-        private const string Loose = "solta", Least = "menor", Drill = "janelas";
+        private const string Loose = "solta", Least = "menor", Drill = "janelas", Floor = "andar";
 
         private readonly string _to;
 
@@ -63,7 +63,7 @@ namespace GUO.Dss.Ui
             string[] args = OS.GetCmdlineUserArgs();
             string Said(string flag, string otherwise) => args.LastOrDefault(arg => arg.StartsWith(flag, StringComparison.Ordinal))?[flag.Length..] ?? otherwise;
             IEnumerable<string> every = PanelMap.All.Select(entry => PanelMap.Slug(entry.Id)).Concat(Others.Keys)
-                .Append(Drill)
+                .Append(Drill).Append(Floor)
                 .Concat(PanelMap.All.SelectMany(entry => new[] { $"{Loose}-{PanelMap.Slug(entry.Id)}", $"{Least}-{PanelMap.Slug(entry.Id)}" }));
             string[] names = Said("--dss-pages=", "") is { Length: > 0 } some ? some.Split(',') : every.ToArray();
             float[] scales = Said("--dss-scales=", "1,2").Split(',').Select(s => float.Parse(s, CultureInfo.InvariantCulture)).ToArray();
@@ -92,10 +92,11 @@ namespace GUO.Dss.Ui
 
         private async Task<bool> Draw(string name, float scale)
         {
-            if (name == Drill)
+            if (name is Drill or Floor)
             {
                 string at = $"@{scale.ToString(CultureInfo.InvariantCulture)}";
-                List<string> wrong = await WindowDrill.Run(Frame, async called =>
+                Func<Func<Task>, Func<string, Task>, Task<List<string>>> drill = name == Floor ? FloorDrill.Run : WindowDrill.Run;
+                List<string> wrong = await drill(Frame, async called =>
                 {
                     await Frame();
                     using Image screen = GetViewport().GetTexture().GetImage();

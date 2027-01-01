@@ -46,6 +46,7 @@ internal partial class GameScene
         if (_dssMapControl != null && Godot.GodotObject.IsInstanceValid(_dssMapControl))
         {
             _dssMapControl.SyncFromGame(
+                _world,
                 (byte) _world.MapIndex,
                 _world.Player.X,
                 _world.Player.Y,
